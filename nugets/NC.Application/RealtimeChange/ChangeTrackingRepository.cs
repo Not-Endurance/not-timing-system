@@ -10,8 +10,9 @@ namespace NC.Application.RealtimeChange;
 /// </summary>
 /// <remarks>
 /// The ports report a rejected write only through logging, so a rejected update or delete is applied anyway. It stays
-/// in the cache until that aggregate changes again. A created aggregate is not applied here, because its Id is not
-/// returned. Its own change notice brings it into the cache instead.
+/// in the cache until that aggregate changes again. A created aggregate is not applied here, because the port does not
+/// return its Id. It reaches the cache only through a change notice for it, and the server does not send one for every
+/// create. See docs/adr/0002-write-through-change-cache.md.
 /// </remarks>
 public sealed class ChangeTrackingRepository<T> : IRepository<T>
     where T : class, IIdentifiable
