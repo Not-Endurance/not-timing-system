@@ -64,6 +64,6 @@ public class UiRpcClient : RpcClient, IPresentlistActionPublisher, IScoped
             return;
         }
 
-        await _domainEventDispatcher.Dispatch(new ParticipationChanged(participation, null, isRemote));
+        await _domainEventDispatcher.Dispatch(new ParticipationChanged(participation, isRemote));
     }
 }

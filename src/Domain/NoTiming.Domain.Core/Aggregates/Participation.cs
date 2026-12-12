@@ -58,6 +58,22 @@ public class Participation : Aggregate, IEventScoped
         return new Total(Phases);
     }
 
+    /// <summary>The last phase whose start time is before the given time. Phases that have not started are not included.</summary>
+    public Phase? LastStartedPhase(DateTimeOffset now)
+    {
+        return Phases.LastOrDefault(x => x.StartTime != null && x.StartTime.ToDateTimeOffset() < now);
+    }
+
+    /// <summary>
+    /// A handout is due when the last started phase is complete and is not the final phase. A phase's next phase starts
+    /// after its rest, so the handout is due while the participation is resting.
+    /// </summary>
+    public bool IsHandoutDue(DateTimeOffset now)
+    {
+        var phase = LastStartedPhase(now);
+        return phase != null && !phase.IsFinal && phase.IsComplete();
+    }
+
     public override string ToString()
     {
         return Combine(Combination.GetDisplayName(Competition.EnglishNames), Phases, Eliminated);

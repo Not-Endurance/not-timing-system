@@ -90,19 +90,18 @@ public class HandoutsService
     }
 
     /// <summary>
-    /// A handout is made when a phase completes and the next phase is not the final one. A change counts as a completed
-    /// phase when the number of completed phases went up compared with the state before it.
+    /// A handout is made for a participation whose last started phase is complete and not the final phase. A handout
+    /// already made for the participation is replaced, so each participation has one handout.
     /// </summary>
     public async Task Handle(ParticipationChanged notification, CancellationToken cancellationToken)
     {
-        if (!ParticipationChangeRules.PhaseCompleted(notification) || notification.Participation.Phases.Current.IsFinal)
+        if (!notification.Participation.IsHandoutDue(DateTimeOffset.Now))
         {
             return;
         }
 
         await CreateDocument(notification.Participation);
     }
-
 
     async Task<IEnumerable<Combination>> SafeGetCombinations()
     {

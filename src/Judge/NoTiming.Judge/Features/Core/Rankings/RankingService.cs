@@ -119,16 +119,6 @@ public class RankingService
 
     public async Task Handle(ParticipationChanged notification, CancellationToken cancellationToken)
     {
-        // A stored ranking keeps the participation as it was when the ranking last changed. Only the changes that have
-        // always updated rankings are applied, so the stored rankings do not move with every other change.
-        if (
-            !ParticipationChangeRules.PhaseCompleted(notification)
-            && !ParticipationChangeRules.EliminationChanged(notification)
-        )
-        {
-            return;
-        }
-
         await _coalesced.Invoke(() => UpdateRanklist(notification));
     }
 

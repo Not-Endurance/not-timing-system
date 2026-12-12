@@ -206,10 +206,8 @@ public class JudgeParticipationService
     {
         var list = Participations.ToList();
         var index = list.FindIndex(x => x.Id == participation.Id);
-        Participation? previous = null;
         if (index >= 0)
         {
-            previous = list[index];
             list[index] = participation;
         }
         else
@@ -229,7 +227,7 @@ public class JudgeParticipationService
             _recentlyChanged.Add(number);
         }
 
-        await _domainEventDispatcher.Dispatch(new ParticipationChanged(participation, previous, isRemote));
+        await _domainEventDispatcher.Dispatch(new ParticipationChanged(participation, isRemote));
     }
 
     Participation? ResolveSelectedParticipation(Participation? selected)

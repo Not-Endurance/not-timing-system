@@ -20,7 +20,7 @@ public sealed class StartlistServiceTests
         var repository = new FakeParticipationRepository(eliminatedParticipation);
         var service = new StartlistService(repository);
 
-        await service.Handle(new ParticipationChanged(eliminatedParticipation, null, false), CancellationToken.None);
+        await service.Handle(new ParticipationChanged(eliminatedParticipation, false), CancellationToken.None);
 
         Assert.DoesNotContain(service.Upcoming, x => x.Number == 301);
         Assert.Contains(service.History, x => x.Number == 301);
@@ -33,10 +33,10 @@ public sealed class StartlistServiceTests
         var restoredParticipation = CreateParticipationWithHistoryAndFutureStart(301);
         var repository = new FakeParticipationRepository(eliminatedParticipation);
         var service = new StartlistService(repository);
-        await service.Handle(new ParticipationChanged(eliminatedParticipation, null, false), CancellationToken.None);
+        await service.Handle(new ParticipationChanged(eliminatedParticipation, false), CancellationToken.None);
 
         await repository.Update(restoredParticipation);
-        await service.Handle(new ParticipationChanged(restoredParticipation, eliminatedParticipation, false), CancellationToken.None);
+        await service.Handle(new ParticipationChanged(restoredParticipation, false), CancellationToken.None);
 
         Assert.Contains(service.Upcoming, x => x.Number == 301);
     }
