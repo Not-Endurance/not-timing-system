@@ -4,7 +4,8 @@ Clients keep a cache of each aggregate type and apply their own writes to it dir
 
 Decided tradeoffs, accepted:
 - The write ports report a rejected update or delete only through logging, so the cache applies it anyway. The rejected value stays until that aggregate changes again or the client reloads.
-- A created aggregate is not applied from the write, because the port does not return its Id, so the caller's object keeps no Id. The server announces participation updates only, so a participation created during event setup reaches a client's cache on reload, not through a notice.
+- A created aggregate is not applied from the write, because the port does not return its Id, so the caller's object keeps no Id.
+- Event setup does not announce participation creates. A participation created during setup reaches a client's cache on reload, not through a notice. Announcing creates would close this, and we chose not to.
 - A notice lost to a failed publish, or to a client that is disconnected when it is sent, is not replayed. Reload on initial load and on reconnect is the planned recovery and is not built yet.
 
 Rejected: changing the write ports to return the stored aggregate. It would close the first two gaps directly, but every repository implementation would change for a rare failure.
