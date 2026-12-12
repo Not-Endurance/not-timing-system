@@ -1,7 +1,7 @@
 namespace NC.Application.RealtimeChange;
 
 /// <summary>Records how many remote changes had been applied when a write began. Created by <see cref="ChangeListener{T}.BeginWrite"/>.</summary>
-public readonly struct WriteTicket
+internal readonly struct WriteTicket
 {
     internal WriteTicket(long remoteChanges)
     {

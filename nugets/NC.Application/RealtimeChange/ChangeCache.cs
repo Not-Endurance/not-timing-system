@@ -19,6 +19,11 @@ public sealed class ChangeCache<T> : IReadOnlyList<T>, IObservable
 
     public IEventSubscriber ObservableEvent => _items.ObservableEvent;
 
+    internal bool Contains(int id)
+    {
+        return _items.Any(item => item.Id == id);
+    }
+
     internal void Put(T item)
     {
         _items.AddOrReplace(item);

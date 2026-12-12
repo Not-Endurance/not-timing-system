@@ -34,7 +34,7 @@ public sealed class ChangeListener<T>
     public static string Kind => typeof(T).Name;
 
     /// <summary>Marks the start of a write. Pass the ticket to <see cref="ApplyWritten"/> or <see cref="ApplyDeleted"/> once the write has succeeded.</summary>
-    public WriteTicket BeginWrite()
+    internal WriteTicket BeginWrite()
     {
         lock (_gate)
         {
@@ -43,26 +43,33 @@ public sealed class ChangeListener<T>
     }
 
     /// <summary>Applies the state a successful write returned. The Id comes from the state itself.</summary>
-    public Task ApplyWritten(WriteTicket ticket, T state)
+    internal Task ApplyWritten(WriteTicket ticket, T state)
     {
         return ApplyLocal(ticket, state.Id, state);
     }
 
     /// <summary>Applies a successful delete.</summary>
-    public Task ApplyDeleted(WriteTicket ticket, int id)
+    internal Task ApplyDeleted(WriteTicket ticket, int id)
     {
         return ApplyLocal(ticket, id, null);
     }
 
-    /// <summary>Handles a notice. Only a change from another client of this type is fetched; the rest are ignored.</summary>
+    /// <summary>
+    /// Handles a notice. A change from another client is fetched. Our own write is not, because we applied it, unless
+    /// the aggregate is not cached yet. That case is how a created aggregate reaches the cache.
+    /// </summary>
     public Task Handle(ChangeNotice notice, bool isRemote)
     {
-        if (!isRemote || notice.Kind != Kind)
+        if (notice.Kind != Kind)
         {
             return Task.CompletedTask;
         }
 
         var id = notice.Id;
+        if (!isRemote && Cache.Contains(id))
+        {
+            return Task.CompletedTask;
+        }
         return _fetches.Invoke(id, () => FetchAndStore(id));
     }
 
@@ -115,6 +122,8 @@ public sealed class ChangeListener<T>
                     continue;
                 }
                 Store(id, state);
+                // Every fetched state counts as a remote change, including our own create's. A write in flight
+                // then re-reads once more than strictly needed, which is the safe side.
                 _remoteChanges++;
                 return;
             }
