@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NC.Application.CRUD.Ports;
 using NC.Application.HTTP;
 using NC.Application.RPC;
 using NC.Application.RPC.Clients;
@@ -16,7 +17,6 @@ using NoTiming.Domain.Aggregates;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.IntegrationTests.Infrastructure;
 using NoTiming.Judge;
-using NoTiming.Judge.Contracts.Features.Core.Dashboard;
 using NoTiming.Storage;
 
 namespace NoTiming.IntegrationTests.Drivers;
@@ -25,12 +25,11 @@ internal sealed class JudgeDriver : IAsyncDisposable
 {
     readonly ServiceProvider _provider;
     readonly INoTimingSocketService _socketService;
-    readonly IJudgeSnapshotService _snapshotService;
     readonly IParticipationContext _participationContext;
-    readonly IEventScopedRepository<Participation> _participationRepository;
+    readonly IRepository<Participation> _participationRepository;
     readonly IOptions<NHttpSettings> _httpSettings;
 
-    public JudgeDriver(Uri noTimingBaseUrl)
+    public JudgeDriver(Uri noTimingBaseUrl, TimeProvider? time = null)
     {
         var configuration = DriverConfiguration.Create(
             noTimingBaseUrl,
@@ -40,20 +39,22 @@ internal sealed class JudgeDriver : IAsyncDisposable
         var services = new ServiceCollection();
 
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Warning));
+        // Registered before AddNoTimingJudge, which only adds the system clock when none is registered.
+        services.AddSingleton(time ?? TimeProvider.System);
         services.ConfigureNoTimingStorage(configuration).AddRestApiStorage();
         services.AddNoTimingJudge(configuration, typeof(NoTimingJudgeServices).Assembly);
         services.AddNotifier();
 
         _provider = services.BuildServiceProvider();
         _socketService = _provider.GetRequiredService<INoTimingSocketService>();
-        _snapshotService = _provider.GetRequiredService<IJudgeSnapshotService>();
         _participationContext = _provider.GetRequiredService<IParticipationContext>();
-        _participationRepository = _provider.GetRequiredService<IEventScopedRepository<Participation>>();
+        _participationRepository = _provider.GetRequiredService<IRepository<Participation>>();
         _httpSettings = _provider.GetRequiredService<IOptions<NHttpSettings>>();
     }
 
     public IReadOnlyList<Participation> Participations => _participationContext.Participations;
-    public IReadOnlyList<int> RecentlyTimed => _participationContext.RecentlyTimed;
+    public IReadOnlyList<int> RecentlyChanged => _participationContext.RecentlyChanged;
+    public int SelectedId => _participationContext.RequireSelected().Id;
     public bool IsConnected => _socketService.IsConnected;
     public string ParticipationRepositoryType => _participationRepository.GetType().FullName ?? "unknown";
     public string HttpBaseUrl => _httpSettings.Value.Url ?? "";
@@ -95,11 +96,6 @@ internal sealed class JudgeDriver : IAsyncDisposable
     public Task Disconnect()
     {
         return _socketService.IsConnected ? _socketService.Disconnect() : Task.CompletedTask;
-    }
-
-    public Task Record(Snapshot snapshot)
-    {
-        return _snapshotService.Record(snapshot);
     }
 
     public async ValueTask DisposeAsync()

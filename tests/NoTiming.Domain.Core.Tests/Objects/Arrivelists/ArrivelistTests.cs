@@ -10,13 +10,15 @@ namespace NoTiming.Domain.Core.Tests.Objects.Arrivelists;
 
 public sealed class ArrivelistTests
 {
-    static readonly DateTimeOffset Yesterday = DateTimeOffset.Now.AddDays(-1);
+    /// <summary>The fixed time the arrivelists in these tests are built for.</summary>
+    static readonly DateTimeOffset Now = new(2026, 12, 26, 12, 0, 0, TimeSpan.FromHours(2));
+    static readonly DateTimeOffset Yesterday = Now.AddDays(-1);
     static readonly DateTimeOffset Start = new DateTimeOffset(Yesterday.Date.AddHours(10), Yesterday.Offset);
 
     [Fact]
     public void Entries_WhenParticipationsAreInMixedStates_ShouldIncludeOnlyStartedUnarrivedActive()
     {
-        var now = DateTimeOffset.Now;
+        var now = Now;
         var onCourse = CreateParticipation(1, [CreatePhase(20, now.AddMinutes(-30), isFinal: true)]);
         var future = CreateParticipation(2, [CreatePhase(20, now.AddMinutes(30), isFinal: true)]);
         var arrived = CreateParticipation(3, [CreatePhase(20, now.AddMinutes(-30), now.AddMinutes(-5), isFinal: true)]);
@@ -30,7 +32,7 @@ public sealed class ArrivelistTests
             eliminated: new Retired()
         );
 
-        var arrivelist = new Arrivelist([onCourse, future, arrived, complete, eliminated]);
+        var arrivelist = new Arrivelist([onCourse, future, arrived, complete, eliminated], now);
 
         Assert.Equal([1], arrivelist.Entries.Select(x => x.Number));
         var entry = Assert.Single(arrivelist.Entries);
@@ -41,11 +43,11 @@ public sealed class ArrivelistTests
     [Fact]
     public void Entries_WhenPreviousPhasesAreCompleted_ShouldEstimateArrivalsFromWholeJourney()
     {
-        var day = DateTimeOffset.Now.AddDays(-1).Date;
-        var completedStart = new DateTimeOffset(day.AddHours(8), DateTimeOffset.Now.Offset);
-        var completedArrive = new DateTimeOffset(day.AddHours(9), DateTimeOffset.Now.Offset);
-        var completedPresent = new DateTimeOffset(day.AddHours(9).AddMinutes(10), DateTimeOffset.Now.Offset);
-        var currentStart = new DateTimeOffset(day.AddHours(10), DateTimeOffset.Now.Offset);
+        var day = Yesterday.Date;
+        var completedStart = new DateTimeOffset(day.AddHours(8), Now.Offset);
+        var completedArrive = new DateTimeOffset(day.AddHours(9), Now.Offset);
+        var completedPresent = new DateTimeOffset(day.AddHours(9).AddMinutes(10), Now.Offset);
+        var currentStart = new DateTimeOffset(day.AddHours(10), Now.Offset);
         var participation = CreateParticipation(
             10,
             [
@@ -55,7 +57,7 @@ public sealed class ArrivelistTests
             PhaseAverage(min: 10, max: 20)
         );
 
-        var entry = Assert.Single(new Arrivelist([participation]).Entries);
+        var entry = Assert.Single(new Arrivelist([participation], Now).Entries);
 
         Assert.Equal(currentStart.AddMinutes(50), entry.Fast!.ToDateTimeOffset());
         Assert.Equal(currentStart.AddMinutes(70), entry.Average!.ToDateTimeOffset());
@@ -65,14 +67,14 @@ public sealed class ArrivelistTests
     [Fact]
     public void Entries_WhenNoCompletedDistance_ShouldOmitAverageEstimate()
     {
-        var start = DateTimeOffset.Now.AddMinutes(-30);
+        var start = Now.AddMinutes(-30);
         var participation = CreateParticipation(
             20,
             [CreatePhase(20, start, isFinal: true)],
             PhaseAverage(min: 10, max: 20)
         );
 
-        var entry = Assert.Single(new Arrivelist([participation]).Entries);
+        var entry = Assert.Single(new Arrivelist([participation], Now).Entries);
 
         Assert.NotNull(entry.Fast);
         Assert.Null(entry.Average);
@@ -82,24 +84,24 @@ public sealed class ArrivelistTests
     [Fact]
     public void Entries_WhenEstimatesAreAvailableForSomeEntries_ShouldSortByFirstAvailableEstimate()
     {
-        var day = DateTimeOffset.Now.AddDays(-1).Date;
-        var currentStart = new DateTimeOffset(day.AddHours(10), DateTimeOffset.Now.Offset);
+        var day = Yesterday.Date;
+        var currentStart = new DateTimeOffset(day.AddHours(10), Now.Offset);
         var slowestOnly = CreateParticipation(1, [CreatePhase(10, currentStart, isFinal: true)], PhaseAverage(min: 20));
         var averageOnly = CreateParticipation(
             2,
             [
                 CreatePhase(
                     30,
-                    new DateTimeOffset(day.AddHours(8), DateTimeOffset.Now.Offset),
-                    new DateTimeOffset(day.AddHours(9), DateTimeOffset.Now.Offset),
-                    new DateTimeOffset(day.AddHours(9), DateTimeOffset.Now.Offset)
+                    new DateTimeOffset(day.AddHours(8), Now.Offset),
+                    new DateTimeOffset(day.AddHours(9), Now.Offset),
+                    new DateTimeOffset(day.AddHours(9), Now.Offset)
                 ),
                 CreatePhase(10, currentStart, isFinal: true),
             ]
         );
         var fastestOnly = CreateParticipation(3, [CreatePhase(10, currentStart, isFinal: true)], PhaseAverage(max: 15));
 
-        var arrivelist = new Arrivelist([fastestOnly, slowestOnly, averageOnly]);
+        var arrivelist = new Arrivelist([fastestOnly, slowestOnly, averageOnly], Now);
 
         Assert.Equal([2, 1, 3], arrivelist.Entries.Select(x => x.Number));
     }
@@ -107,10 +109,10 @@ public sealed class ArrivelistTests
     [Fact]
     public void Entries_WhenJourneyStartedBeforeCurrentPhase_ShouldNotClampEstimateToPhaseStart()
     {
-        var day = DateTimeOffset.Now.AddDays(-1).Date;
-        var completedStart = new DateTimeOffset(day.AddHours(6), DateTimeOffset.Now.Offset);
-        var completedArrive = new DateTimeOffset(day.AddHours(10), DateTimeOffset.Now.Offset);
-        var currentStart = new DateTimeOffset(day.AddHours(12), DateTimeOffset.Now.Offset);
+        var day = Yesterday.Date;
+        var completedStart = new DateTimeOffset(day.AddHours(6), Now.Offset);
+        var completedArrive = new DateTimeOffset(day.AddHours(10), Now.Offset);
+        var currentStart = new DateTimeOffset(day.AddHours(12), Now.Offset);
         var participation = CreateParticipation(
             30,
             [
@@ -120,7 +122,7 @@ public sealed class ArrivelistTests
             PhaseAverage(max: 20)
         );
 
-        var entry = Assert.Single(new Arrivelist([participation]).Entries);
+        var entry = Assert.Single(new Arrivelist([participation], Now).Entries);
 
         Assert.Equal(currentStart.AddHours(-2), entry.Fast!.ToDateTimeOffset());
         Assert.True(entry.Fast.ToDateTimeOffset() < currentStart);
@@ -131,7 +133,7 @@ public sealed class ArrivelistTests
     {
         var participation = CreateParticipation(1, [CreatePhase(20, Start)], Loop(max: 20));
 
-        var entry = Assert.Single(new Arrivelist([participation]).Entries);
+        var entry = Assert.Single(new Arrivelist([participation], Now).Entries);
 
         Assert.Equal(Start.AddMinutes(60), entry.Fast!.ToDateTimeOffset());
     }
@@ -141,7 +143,7 @@ public sealed class ArrivelistTests
     {
         var participation = CreateParticipation(1, [CreatePhase(20, Start, maxRecovery: 40)], Phase(max: 20));
 
-        var entry = Assert.Single(new Arrivelist([participation]).Entries);
+        var entry = Assert.Single(new Arrivelist([participation], Now).Entries);
 
         Assert.Equal(Start.AddMinutes(20), entry.Fast!.ToDateTimeOffset());
     }
@@ -151,7 +153,7 @@ public sealed class ArrivelistTests
     {
         var participation = CreateParticipation(1, [CreatePhase(20, Start, maxRecovery: 40)], Phase(min: 10));
 
-        var entry = Assert.Single(new Arrivelist([participation]).Entries);
+        var entry = Assert.Single(new Arrivelist([participation], Now).Entries);
 
         Assert.Equal(Start.AddMinutes(120), entry.Slow!.ToDateTimeOffset());
     }
@@ -161,7 +163,7 @@ public sealed class ArrivelistTests
     {
         var participation = CreateParticipation(1, [CreatePhase(20, Start, isFinal: true)], Phase(max: 20));
 
-        var entry = Assert.Single(new Arrivelist([participation]).Entries);
+        var entry = Assert.Single(new Arrivelist([participation], Now).Entries);
 
         Assert.Equal(Start.AddMinutes(60), entry.Fast!.ToDateTimeOffset());
     }
@@ -175,7 +177,7 @@ public sealed class ArrivelistTests
             new SpeedRestrictions(10, 20, 15, 20, null, null, null, null)
         );
 
-        var entry = Assert.Single(new Arrivelist([participation]).Entries);
+        var entry = Assert.Single(new Arrivelist([participation], Now).Entries);
 
         Assert.Equal(Start.AddMinutes(60), entry.Fast!.ToDateTimeOffset());
         Assert.Equal(Start.AddMinutes(80), entry.Slow!.ToDateTimeOffset());
@@ -192,7 +194,7 @@ public sealed class ArrivelistTests
             new SpeedRestrictions(null, null, null, null, null, 15, null, null)
         );
 
-        var entry = Assert.Single(new Arrivelist([participation]).Entries);
+        var entry = Assert.Single(new Arrivelist([participation], Now).Entries);
 
         Assert.Equal(Start.AddMinutes(100), entry.Fast!.ToDateTimeOffset());
     }
@@ -202,7 +204,7 @@ public sealed class ArrivelistTests
     {
         var participation = CreateParticipation(1, [CreatePhase(20, Start, isFinal: true)], Loop(min: 0, max: 0));
 
-        var entry = Assert.Single(new Arrivelist([participation]).Entries);
+        var entry = Assert.Single(new Arrivelist([participation], Now).Entries);
 
         Assert.Null(entry.Fast);
         Assert.Null(entry.Slow);

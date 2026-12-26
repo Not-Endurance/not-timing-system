@@ -9,13 +9,15 @@ public record Startlist : ValueObject
     static readonly TimeSpan HISTORY_THRESHOLD = TimeSpan.FromMinutes(15);
     static readonly TimeSpan WARNING_THRESHOLD = TimeSpan.FromMinutes(5);
 
-    public Startlist(IEnumerable<Participation> participations)
+    /// <param name="now">The time the startlist is built for. Starts before it are late, and old ones are history.</param>
+    public Startlist(IEnumerable<Participation> participations, DateTimeOffset now)
     {
+        var at = new Timestamp(now);
         var upcoming = new List<Starter>();
         var history = new List<Starter>();
         foreach (var participation in new UniqueParticipations(participations))
         {
-            Add(participation, upcoming, history);
+            Add(participation, upcoming, history, at);
         }
 
         Upcoming = OrderUpcoming(upcoming);
@@ -28,7 +30,7 @@ public record Startlist : ValueObject
 
     public IReadOnlyDictionary<int, IReadOnlyList<Starter>> HistoryByStage => GroupByStage(History);
 
-    void Add(Participation participation, ICollection<Starter> upcoming, ICollection<Starter> history)
+    void Add(Participation participation, ICollection<Starter> upcoming, ICollection<Starter> history, Timestamp now)
     {
         var phases = participation.Phases;
         for (var phaseIndex = 0; phaseIndex < phases.Count; phaseIndex++)
@@ -41,7 +43,7 @@ public record Startlist : ValueObject
             }
 
             var entry = CreateStarter(participation, phaseIndex, start);
-            Add(entry, phase.IsComplete(), participation.IsEliminated(), upcoming, history);
+            Add(entry, phase.IsComplete(), participation.IsEliminated(), upcoming, history, now);
         }
     }
 
@@ -82,10 +84,11 @@ public record Startlist : ValueObject
         bool forceHistory,
         bool skipUpcoming,
         ICollection<Starter> upcoming,
-        ICollection<Starter> history
+        ICollection<Starter> history,
+        Timestamp now
     )
     {
-        if (forceHistory || IsHistory(entry))
+        if (forceHistory || IsHistory(entry, now))
         {
             history.Add(entry);
             return;
@@ -96,18 +99,19 @@ public record Startlist : ValueObject
             return;
         }
 
-        SetState(entry);
+        SetState(entry, now);
         upcoming.Add(entry);
     }
 
-    bool IsHistory(Starter entry)
+    static bool IsHistory(Starter entry, Timestamp now)
     {
-        return entry.Start + HISTORY_THRESHOLD < Timestamp.Now();
+        return entry.Start + HISTORY_THRESHOLD < now;
     }
 
+    // The number breaks ties, so the order does not depend on the order the starts were given in.
     List<Starter> OrderByTimeThenPhase(IEnumerable<Starter> starts)
     {
-        return starts.OrderBy(s => s.Start).ThenBy(s => s.PhaseNumber).ToList();
+        return starts.OrderBy(s => s.Start).ThenBy(s => s.PhaseNumber).ThenBy(s => s.Number).ToList();
     }
 
     List<Starter> OrderUpcoming(IEnumerable<Starter> starts)
@@ -116,12 +120,12 @@ public record Startlist : ValueObject
             .OrderBy(s => s.State == StartlistEntryState.Late ? 1 : 0)
             .ThenBy(s => s.Start)
             .ThenBy(s => s.PhaseNumber)
+            .ThenBy(s => s.Number)
             .ToList();
     }
 
-    void SetState(Starter entry)
+    static void SetState(Starter entry, Timestamp now)
     {
-        var now = Timestamp.Now();
         if (entry.Start < now)
         {
             entry.State = StartlistEntryState.Late;

@@ -1,6 +1,6 @@
-using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components.Authorization;
+using NC.Application.CRUD.Ports;
 using NC.Application.HTTP;
 using NC.Serialization.JSON;
 
@@ -38,11 +38,11 @@ public sealed class SessionAuthenticationStateProvider : AuthenticationStateProv
     {
         try
         {
-            var json = (await _client.GetJson(PROFILE_ENDPOINT)).Data!;
+            var json = (await _client.GetJson(PROFILE_ENDPOINT)).EnsureSuccess().Text;
             var profile = json.FromJson<SessionProfile>();
             return new AuthenticationState(new ClaimsPrincipal(profile.ToIdentity()));
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        catch (UnauthorizedException)
         {
             return Anonymous();
         }

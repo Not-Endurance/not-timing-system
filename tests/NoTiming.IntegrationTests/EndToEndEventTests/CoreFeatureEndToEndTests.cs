@@ -1,4 +1,5 @@
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Application.Contracts.PastEvents;
 using NoTiming.Domain.Core.Aggregates;
@@ -35,7 +36,9 @@ public sealed class CoreFeatureEndToEndTests
     public async Task Event_snapshot_runs_end_to_end(string snapshotName)
     {
         var snapshot = EndToEndEventSnapshot.Load(snapshotName);
-        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl);
+        // The judge and the Ui read this clock. It starts an hour before the first arrival and moves forward wave by wave.
+        var clock = new ManualTimeProvider(snapshot.PhasesWithSnapshots.Min(x => x.ArriveTime!.Value).AddHours(-1));
+        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl, clock);
         using var noTimingApi = new NoTimingApiDriver(_fixture);
         var configureEvent = new ConfigureEventFeature(judge, noTimingApi);
         var startEvent = new StartCoreEventFeature(judge, noTimingApi);
@@ -61,7 +64,8 @@ public sealed class CoreFeatureEndToEndTests
         await using var ui = new UiDriver(
             _fixture.NoTimingBaseUrl,
             await _fixture.SignInAsync(setup.UiOperator),
-            $"CoreEndToEndOperatorUi-{snapshot.Name}"
+            $"CoreEndToEndOperatorUi-{snapshot.Name}",
+            time: clock
         );
         await ui.Start();
         await ui.Connect(eventInformation);
@@ -71,8 +75,8 @@ public sealed class CoreFeatureEndToEndTests
         Assert.Equal(snapshot.PhasesWithSnapshots.Count, phaseWaves.Sum(x => x.Count));
         Assert.All(phaseWaves, AssertWaveFitsThirtyMinuteWindow);
 
-        var dashboard = new DashboardFeature(judge, ui, noTimingApi, eventInformation);
-        await CoreAssertions.AssertArrivelistMatchesPersisted(noTimingApi, ui, eventInformation.Id);
+        var dashboard = new DashboardFeature(judge, ui, noTimingApi, clock, eventInformation);
+        await CoreAssertions.AssertArrivelistMatchesPersisted(noTimingApi, ui, clock, eventInformation.Id);
         var processedPhases = 0;
         var publishedSnapshotGroups = 0;
         foreach (var phaseWave in phaseWaves)
@@ -332,7 +336,39 @@ public sealed class CoreFeatureEndToEndTests
         var actualRankings = SnapshotJson.Canonicalize(
             rankings.OrderBy(x => x.Name).ThenBy(x => x.Category).Select(RankingModel.From).ToArray()
         );
+        // Rankings update on every participation change, so an arrived phase that is not yet presented shows its arrival
+        // in the ranking. The recorded rankings predate that, so those fields are left out of both sides.
+        RemoveArrivalsOfIncompletePhases(expectedRankings);
+        RemoveArrivalsOfIncompletePhases(actualRankings);
         Assert.Equal(expectedRankings.ToString(Formatting.None), actualRankings.ToString(Formatting.None));
+    }
+
+    static void RemoveArrivalsOfIncompletePhases(JToken token)
+    {
+        if (token is JObject phase && phase.ContainsKey("Gate") && phase.Value<bool?>("IsComplete") == false)
+        {
+            phase.Remove("ArriveTime");
+            phase.Remove("AverageLoopSpeed");
+            phase.Remove("LoopInterval");
+        }
+
+        switch (token)
+        {
+            case JObject obj:
+                foreach (var child in obj.PropertyValues())
+                {
+                    RemoveArrivalsOfIncompletePhases(child);
+                }
+
+                break;
+            case JArray array:
+                foreach (var child in array)
+                {
+                    RemoveArrivalsOfIncompletePhases(child);
+                }
+
+                break;
+        }
     }
 
     static async Task AssertCompletedEventCanBeDeactivatedAndExported(

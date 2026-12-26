@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using NC.Application.CRUD.Ports;
 using NC.Application.HTTP;
+using NC.Application.RealtimeChange;
 using NC.Domain.Abstractions;
 using NC.Exceptions;
 using NC.Krud.Abstractions;
@@ -15,8 +16,13 @@ public abstract class EventScopedApiRepository<T, TModel> : ApiRepository<T, TMo
     where T : class, IEntity, IEventScoped
     where TModel : class, IEventScoped, IKrudModel<T>, new()
 {
-    protected EventScopedApiRepository(string endpoint, NHttpClient client, EventScopeFactory<T> eventScopeFactory)
-        : base(endpoint, client, eventScopeFactory) { }
+    protected EventScopedApiRepository(
+        string endpoint,
+        NHttpClient client,
+        EventScopeFactory<T> eventScopeFactory,
+        ChangeListener<T>? changes = null
+    )
+        : base(endpoint, client, eventScopeFactory, changes) { }
 }
 
 public class EventScopeFactory<T> : IRepositoryScopeFactory<T>

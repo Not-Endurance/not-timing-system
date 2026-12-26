@@ -6,11 +6,6 @@ public sealed record Timestamp : IComparable<Timestamp>
 {
     public static readonly Timestamp DEFAULT = new(new DateTimeOffset());
 
-    public static Timestamp Now()
-    {
-        return new Timestamp(DateTimeOffset.Now);
-    }
-
     public static Timestamp? Create(DateTimeOffset? dateTimeOffset)
     {
         if (dateTimeOffset == null)

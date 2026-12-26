@@ -1,5 +1,6 @@
 using MediatR;
 using NC.Application.Behinds.Adapters;
+using NC.Application.RealtimeChange;
 using NC.Async;
 using NC.Exceptions;
 using NC.Injection;
@@ -10,7 +11,6 @@ using NoTiming.Application.Contracts.Socket;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Events;
 using NoTiming.Domain.Core.Objects.Documents;
-using NoTiming.Domain.Core.Objects.Payloads;
 using NoTiming.Judge.Features.Core.State;
 
 namespace NoTiming.Judge.Features.Core.Rankings;
@@ -22,9 +22,7 @@ public class RankingService
         IRankingMenuService,
         IResultsDocumentService,
         ICoreDependentObservables,
-        INotificationHandler<PhaseCompleted>,
-        INotificationHandler<ParticipationEliminated>,
-        INotificationHandler<ParticipationRestored>,
+        INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
         INotificationHandler<EventDisconnected>,
         IScoped
@@ -33,18 +31,21 @@ public class RankingService
     readonly IEventScopedRepository<Ranking> _rankings;
     readonly IEventScopedRepository<Official> _officials;
     readonly CoalesceInvoker _coalesced;
+    readonly ChangeCache<Participation> _changes;
     Ranking? _current;
     IReadOnlyList<Official> _loadedOfficials = [];
 
     public RankingService(
         INoTimingSocketContext socketContext,
         IEventScopedRepository<Ranking> rankings,
-        IEventScopedRepository<Official> officials
+        IEventScopedRepository<Official> officials,
+        ChangeCache<Participation> changes
     )
     {
         _socketContext = socketContext;
         _rankings = rankings;
         _officials = officials;
+        _changes = changes;
         _coalesced = new();
     }
 
@@ -119,19 +120,9 @@ public class RankingService
         EmitChanged();
     }
 
-    public async Task Handle(PhaseCompleted notification, CancellationToken cancellationToken)
+    public async Task Handle(Changed<Participation> notification, CancellationToken cancellationToken)
     {
-        await _coalesced.Invoke(() => UpdateRanklist(notification));
-    }
-
-    public async Task Handle(ParticipationEliminated notification, CancellationToken cancellationToken)
-    {
-        await _coalesced.Invoke(() => UpdateRanklist(notification));
-    }
-
-    public async Task Handle(ParticipationRestored notification, CancellationToken cancellationToken)
-    {
-        await _coalesced.Invoke(() => UpdateRanklist(notification));
+        await _coalesced.Invoke(() => UpdateRanklist(notification.Id));
     }
 
     public async Task Handle(EventConnected notification, CancellationToken cancellationToken)
@@ -148,7 +139,7 @@ public class RankingService
         return Task.CompletedTask;
     }
 
-    async Task UpdateRanklist(ParticipationPayload payload)
+    async Task UpdateRanklist(int participationId)
     {
         await Load();
 
@@ -157,11 +148,18 @@ public class RankingService
             return;
         }
 
+        // Read here, not when the notification arrives, so a coalesced update applies the latest state.
+        var participation = _changes.Find(participationId);
+        if (participation is null)
+        {
+            return;
+        }
+
         var currentId = _current?.Id;
         var isUpdated = false;
         foreach (var ranking in Rankings)
         {
-            if (!ranking.Update(payload.Participation))
+            if (!ranking.Update(participation))
             {
                 continue;
             }

@@ -73,7 +73,10 @@ public class ObservableList<T> : IReadOnlyList<T>, IObservable
         lock (_lock)
         {
             var result = _dictionary.Remove(id);
-            _changed.Emit();
+            if (result)
+            {
+                _changed.Emit();
+            }
             return result;
         }
     }
@@ -151,7 +154,11 @@ public class ObservableList<T> : IReadOnlyList<T>, IObservable
 
     public IEnumerator<T> GetEnumerator()
     {
-        return _dictionary.Values.GetEnumerator();
+        // Enumerate a snapshot: a writer on another thread must not invalidate an enumeration in progress.
+        lock (_lock)
+        {
+            return _dictionary.Values.ToList().GetEnumerator();
+        }
     }
 
     void Add(IEnumerable<T> items)

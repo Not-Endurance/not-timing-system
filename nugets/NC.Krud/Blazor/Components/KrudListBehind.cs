@@ -83,8 +83,18 @@ public class KrudListBehind<T, TModel, TShell> : NStatefulComponent
 
     protected override async Task OnInitializedAsync()
     {
-        _entities = await Service.ReadMany().ToList();
-        IsLoading = false;
+        try
+        {
+            _entities = await Service.ReadMany().ToList();
+        }
+        catch (Exception ex)
+        {
+            Handle(ex);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 
     protected override void OnParametersSet()
@@ -131,24 +141,33 @@ public class KrudListBehind<T, TModel, TShell> : NStatefulComponent
 
     protected async Task DeleteSafe(T entity)
     {
-        var impact = await Service.PreviewDelete(entity);
-        if (impact.HasUsages)
+        try
         {
-            if (!await KrudDialogs.ShowCascadingDeleteConfirmation(impact))
+            var impact = await Service.PreviewDelete(entity);
+            if (impact.HasUsages)
             {
-                return;
+                if (!await KrudDialogs.ShowCascadingDeleteConfirmation(impact))
+                {
+                    return;
+                }
+                await Service.DeleteCascade(entity);
             }
-            await Service.DeleteCascade(entity);
+            else
+            {
+                if (!await KrudDialogs.ShowDeleteConfirmation(entity.ToString()))
+                {
+                    return;
+                }
+                await Service.Delete(entity);
+            }
+
+            // Removed only once the store has confirmed the delete: a failed delete leaves the row in place.
+            _entities.Remove(entity);
         }
-        else
+        catch (Exception ex)
         {
-            if (!await KrudDialogs.ShowDeleteConfirmation(entity.ToString()))
-            {
-                return;
-            }
-            await Service.Delete(entity);
+            Handle(ex);
         }
-        _entities.Remove(entity);
     }
 
     protected bool SearchEntity(T entity, string term)

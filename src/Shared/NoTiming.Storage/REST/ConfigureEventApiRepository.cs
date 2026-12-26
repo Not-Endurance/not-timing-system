@@ -19,7 +19,7 @@ public class ConfigureEventApiRepository : ApiRepository<ConfigureEvent, Configu
         _domainEventDispatcher = domainEventDispatcher;
     }
 
-    protected override async Task<Result<ConfigureEventModel>> UpdateCore(ConfigureEvent item)
+    protected override async Task<NHttpResponse> UpdateCore(ConfigureEvent item)
     {
         var result = await base.UpdateCore(item);
         await DispatchUpdated(item);

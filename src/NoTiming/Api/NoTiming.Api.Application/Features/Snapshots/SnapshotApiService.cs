@@ -1,0 +1,107 @@
+using NC.Domain.Exceptions;
+using NC.Storage.Mongo;
+using NoTiming.Api.Application.Features.Participations;
+using NoTiming.Api.Application.Features.Ui.Authorization;
+using NoTiming.Application.Contracts.Core.Models;
+using NoTiming.Application.Contracts.Watcher.Models;
+using NoTiming.Domain.Aggregates;
+using NoTiming.Domain.Core.Aggregates;
+using NoTiming.Domain.Enums;
+using NoTiming.Domain.Objects;
+
+namespace NoTiming.Api.Application.Features.Snapshots;
+
+/// <summary>Applies snapshots to participations. Each applied snapshot is announced to clients.</summary>
+public sealed class SnapshotApiService
+{
+    readonly ILogger<SnapshotApiService> _logger;
+    readonly EventWriteLocks _locks;
+    readonly IMongoRepository<ParticipationModel> _participations;
+    readonly IReceiveSnapshotAccessPolicy _receiveAccessPolicy;
+
+    public SnapshotApiService(
+        IReceiveSnapshotAccessPolicy receiveAccessPolicy,
+        IMongoRepository<ParticipationModel> participations,
+        EventWriteLocks locks,
+        ILogger<SnapshotApiService> logger
+    )
+    {
+        _receiveAccessPolicy = receiveAccessPolicy;
+        _participations = participations;
+        _logger = logger;
+        _locks = locks;
+    }
+
+    /// <summary>A witness's snapshots. Only authorized event staff may send them.</summary>
+    public async Task<IReadOnlyList<ParticipationModel>> Apply(int userId, int eventId, SnapshotGroupModel group)
+    {
+        if (!await _receiveAccessPolicy.CanReceiveSnapshots(userId, eventId))
+        {
+            throw new DomainException("Only authorized event staff can send snapshots for this event.");
+        }
+
+        return await Apply(eventId, group);
+    }
+
+    async Task<IReadOnlyList<ParticipationModel>> Apply(int eventId, SnapshotGroupModel group)
+    {
+        if (group.Entries.Length == 0)
+        {
+            return [];
+        }
+
+        return await _locks.Run(
+            eventId,
+            async () =>
+            {
+                var applied = new List<ParticipationModel>();
+                foreach (var entry in group.Entries.Where(x => x.Timestamp != null))
+                {
+                    try
+                    {
+                        var model = await ApplyEntry(eventId, group.Type, entry);
+                        if (model != null)
+                        {
+                            applied.Add(model);
+                        }
+                    }
+                    catch (DomainException exception)
+                    {
+                        // A snapshot that breaks a timing rule stops the group, as it always has: the entries after it are
+                        // not applied. The witness is still told the group was accepted.
+                        _logger.LogWarning(
+                            exception,
+                            "Snapshot for #{Number} in event {EventId} was refused.",
+                            entry.Number,
+                            eventId
+                        );
+                        break;
+                    }
+                }
+
+                return (IReadOnlyList<ParticipationModel>)applied;
+            }
+        );
+    }
+
+    async Task<ParticipationModel?> ApplyEntry(int eventId, SnapshotType type, SnapshotModel entry)
+    {
+        var document = await _participations.Read(x => x.EventId == eventId && x.Combination.Number == entry.Number);
+        if (document == null)
+        {
+            return null;
+        }
+
+        var participation = document.MapToEntity();
+        var snapshot = new Snapshot(entry.Number, type, SnapshotMethod.Manual, new Timestamp(entry.Timestamp!));
+        var result = participation.Process(snapshot);
+        if (result.Type != SnapshotResultType.Applied)
+        {
+            return null;
+        }
+
+        var model = ParticipationModel.MapFrom(participation);
+        await _participations.Update(model);
+        return model;
+    }
+}

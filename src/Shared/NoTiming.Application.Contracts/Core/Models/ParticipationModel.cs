@@ -1,11 +1,13 @@
-﻿using NC.Krud.Abstractions;
+﻿using NC.Application.Outbox;
+using NC.Application.RPC.Changes;
+using NC.Krud.Abstractions;
 using NoTiming.Application.Contracts.Shared;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Enums;
 
 namespace NoTiming.Application.Contracts.Core.Models;
 
-public class ParticipationModel : IEventScoped, ISoftDeletableDocument, IKrudModel<Participation>
+public class ParticipationModel : IEventScoped, ISoftDeletableDocument, IKrudModel<Participation>, IOutbox
 {
     public static ParticipationModel MapFrom(Participation participation)
     {
@@ -25,6 +27,9 @@ public class ParticipationModel : IEventScoped, ISoftDeletableDocument, IKrudMod
         };
     }
 
+    // Explicit so the group is not a property the API or Mongo sees.
+    string IOutbox.GroupId => EventId.ToString();
+
     public int DomainVersion { get; set; }
 
     public int Id { get; set; }
@@ -38,6 +43,21 @@ public class ParticipationModel : IEventScoped, ISoftDeletableDocument, IKrudMod
     public EliminatedModel? Eliminated { get; set; }
     public bool IsDeleted { get; set; }
     public int? DeletedVersion { get; set; }
+
+    // Outbox. A write that changes the participation for clients adds a pending notice in the same update; the event bus takes them all off.
+    // Not part of the API's JSON: clients never read these.
+    [Newtonsoft.Json.JsonIgnore]
+    public OutboxNotice[] PendingNotices { get; set; } = [];
+
+    public ChangeNotice ToEvent(OutboxNotice pending)
+    {
+        return new ChangeNotice
+        {
+            Id = Id,
+            Kind = nameof(Participation),
+            WriterId = pending.WriterId,
+        };
+    }
 
     public Participation MapToEntity()
     {

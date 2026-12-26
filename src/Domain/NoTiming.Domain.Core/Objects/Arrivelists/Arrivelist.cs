@@ -9,21 +9,26 @@ public record Arrivelist : ValueObject
 {
     List<ArrivelistEntry> _entries = [];
 
-    public Arrivelist(IEnumerable<Participation> participations)
+    /// <param name="now">The time the arrivelist is built for. A phase that starts after it is not yet on course.</param>
+    public Arrivelist(IEnumerable<Participation> participations, DateTimeOffset now)
     {
-        _entries = OrderEntries(new UniqueParticipations(participations).Select(CreateEntry).OfType<ArrivelistEntry>());
+        _entries = OrderEntries(
+            new UniqueParticipations(participations)
+                .Select(participation => CreateEntry(participation, now))
+                .OfType<ArrivelistEntry>()
+        );
     }
 
     public IReadOnlyList<ArrivelistEntry> Entries => _entries;
 
-    static ArrivelistEntry? CreateEntry(Participation participation)
+    static ArrivelistEntry? CreateEntry(Participation participation, DateTimeOffset now)
     {
         if (participation.IsEliminated() || participation.IsComplete())
         {
             return null;
         }
 
-        var activePhase = FindActivePhase(participation);
+        var activePhase = FindActivePhase(participation, now);
         if (activePhase == null)
         {
             return null;
@@ -53,7 +58,7 @@ public record Arrivelist : ValueObject
         );
     }
 
-    static (Phase Phase, int Index)? FindActivePhase(Participation participation)
+    static (Phase Phase, int Index)? FindActivePhase(Participation participation, DateTimeOffset now)
     {
         for (var index = 0; index < participation.Phases.Count; index++)
         {
@@ -63,7 +68,7 @@ public record Arrivelist : ValueObject
                 continue;
             }
 
-            if (phase.StartTime.ToDateTimeOffset() > DateTimeOffset.Now)
+            if (phase.StartTime.ToDateTimeOffset() > now)
             {
                 return null;
             }

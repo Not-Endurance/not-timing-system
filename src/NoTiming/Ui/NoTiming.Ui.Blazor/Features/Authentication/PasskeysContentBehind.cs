@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using MudBlazor;
+using NC.Application.CRUD.Ports;
 using NC.Blazor.Client.Authentication;
 using NC.Blazor.Components.Abstractions;
 using NC.Blazor.Dialogs;
@@ -146,7 +147,7 @@ public class PasskeysContentBehind : NComponent
             Passkeys = await PasskeyService.ListAsync();
             NotSignedIn = false;
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        catch (UnauthorizedException)
         {
             NotSignedIn = true;
         }

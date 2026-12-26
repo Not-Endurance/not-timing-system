@@ -1,5 +1,4 @@
 using NC.Application.Behinds.Adapters;
-using NC.Observables.Structures;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Enums;
 using NoTiming.Domain.Objects;
@@ -9,7 +8,7 @@ namespace NoTiming.Ui.Contracts.Features.Snapshots;
 
 public interface ISnapshotService : IStatefulService
 {
-    ObservableList<Participation> Participations { get; }
+    IReadOnlyList<Participation> Participations { get; }
     IReadOnlyList<Participation> ParticipationsToSnapshot { get; }
     IReadOnlyList<Snapshot> Snapshots { get; }
     IReadOnlyList<SnapshotGroup> History { get; }

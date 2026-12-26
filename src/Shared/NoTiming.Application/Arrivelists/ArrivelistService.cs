@@ -1,6 +1,6 @@
 using MediatR;
 using NC.Application.Behinds.Adapters;
-using NC.Collections;
+using NC.Application.RealtimeChange;
 using NoTiming.Application.Contracts.Arrivelists;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Socket;
@@ -8,75 +8,53 @@ using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations.Objects;
 using NoTiming.Domain.Core.Events;
 using NoTiming.Domain.Core.Objects.Arrivelists;
-using NoTiming.Domain.Core.Objects.Payloads;
 
 namespace NoTiming.Application.Arrivelists;
 
 public class ArrivelistService
     : NStatefulService,
         IArrivelistService,
-        INotificationHandler<ParticipationArrived>,
-        INotificationHandler<PhaseCompleted>,
-        INotificationHandler<ParticipationRestored>,
-        INotificationHandler<ParticipationEliminated>,
+        INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
         INotificationHandler<EventDisconnected>
 {
-    readonly IEventScopedRepository<Participation> _participations;
+    readonly ChangeListener<Participation> _changes;
     readonly INoTimingSocketContext? _socketContext;
-    UniqueParticipations _state = new();
+    readonly TimeProvider _time;
 
-    public ArrivelistService(IEventScopedRepository<Participation> participations)
-        : this(participations, null) { }
+    public ArrivelistService(ChangeListener<Participation> changes, TimeProvider time)
+        : this(changes, time, null) { }
 
     public ArrivelistService(
-        IEventScopedRepository<Participation> participations,
+        ChangeListener<Participation> changes,
+        TimeProvider time,
         INoTimingSocketContext? socketContext
     )
     {
-        _participations = participations;
+        _changes = changes;
+        _time = time;
         _socketContext = socketContext;
     }
 
-    public Arrivelist Arrivelist { get; private set; } = new([]);
+    public Arrivelist Arrivelist { get; private set; } = new([], DateTimeOffset.MinValue);
     public IReadOnlyList<ArrivelistEntry> Entries => Arrivelist.Entries;
 
     protected override async Task<bool> InitializeState()
     {
         if (_socketContext?.Event == null && _socketContext != null)
         {
-            _state.Clear();
-            Arrivelist = new Arrivelist([]);
+            Arrivelist = Empty();
             return false;
         }
 
-        var participations = await _participations.ReadMany(x => !x.IsComplete() && !x.IsEliminated());
-        _state = new UniqueParticipations(participations);
-        Arrivelist = new Arrivelist(_state);
+        await _changes.Reload();
+        Arrivelist = Build();
         return Entries.Any();
     }
 
-    public Task Handle(ParticipationArrived notification, CancellationToken cancellationToken)
+    public Task Handle(Changed<Participation> notification, CancellationToken cancellationToken)
     {
-        Update(notification.Participation, NCollectionAction.AddOrUpdate);
-        return Task.CompletedTask;
-    }
-
-    public Task Handle(PhaseCompleted notification, CancellationToken cancellationToken)
-    {
-        Update(notification.Participation, NCollectionAction.AddOrUpdate);
-        return Task.CompletedTask;
-    }
-
-    public Task Handle(ParticipationRestored notification, CancellationToken cancellationToken)
-    {
-        Update(notification.Participation, NCollectionAction.AddOrUpdate);
-        return Task.CompletedTask;
-    }
-
-    public Task Handle(ParticipationEliminated notification, CancellationToken cancellationToken)
-    {
-        Update(notification.Participation, NCollectionAction.Remove);
+        Tick();
         return Task.CompletedTask;
     }
 
@@ -87,38 +65,25 @@ public class ArrivelistService
 
     public Task Handle(EventDisconnected notification, CancellationToken cancellationToken)
     {
-        _state.Clear();
-        Arrivelist = new Arrivelist([]);
+        Arrivelist = Empty();
         ClearState();
         return Task.CompletedTask;
     }
 
     public void Tick()
     {
-        Arrivelist = new Arrivelist(_state);
+        Arrivelist = Build();
         EmitChanged();
     }
 
-    void Update(Participation participation, NCollectionAction action)
+    Arrivelist Build()
     {
-        switch (action)
-        {
-            case NCollectionAction.AddOrUpdate:
-                if (!participation.IsComplete() && !participation.IsEliminated())
-                {
-                    _state.Upsert(participation);
-                }
-                else
-                {
-                    _state.Remove(participation);
-                }
-                break;
-            case NCollectionAction.Remove:
-                _state.Remove(participation);
-                break;
-        }
+        var inProgress = _changes.Cache.Where(x => !x.IsComplete() && !x.IsEliminated());
+        return new Arrivelist(new UniqueParticipations(inProgress), _time.GetLocalNow());
+    }
 
-        Arrivelist = new Arrivelist(_state);
-        EmitChanged();
+    Arrivelist Empty()
+    {
+        return new Arrivelist([], _time.GetLocalNow());
     }
 }

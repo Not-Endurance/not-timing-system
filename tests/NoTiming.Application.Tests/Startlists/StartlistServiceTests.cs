@@ -1,11 +1,11 @@
-using System.Linq.Expressions;
-using NoTiming.Application.Contracts.Core;
+using NC.Application.RealtimeChange;
+using NC.Application.Retries;
 using NoTiming.Application.Startlists;
 using NoTiming.Domain.Aggregates;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations.Entities;
 using NoTiming.Domain.Core.Aggregates.Participations.Objects;
-using NoTiming.Domain.Core.Objects.Payloads;
+using NoTiming.Domain.Core.Events;
 using NoTiming.Domain.Enums;
 using NoTiming.Domain.Objects;
 
@@ -13,15 +13,16 @@ namespace NoTiming.Application.Tests.Startlists;
 
 public sealed class StartlistServiceTests
 {
-    [Fact]
-    public async Task Handle_WhenParticipationEliminated_ShouldRefreshFromRepositoryAndExcludeFromUpcoming()
-    {
-        var payloadParticipation = CreateParticipationWithHistoryAndFutureStart(301);
-        var eliminatedParticipation = CreateParticipationWithHistoryAndFutureStart(301, new Withdrawn());
-        var repository = new FakeParticipationRepository(eliminatedParticipation);
-        var service = new StartlistService(repository);
+    /// <summary>The fixed time the startlists in these tests are built for.</summary>
+    static readonly DateTimeOffset Now = new(2026, 12, 26, 10, 0, 0, TimeSpan.FromHours(2));
 
-        await service.Handle(new ParticipationEliminated(payloadParticipation), CancellationToken.None);
+    [Fact]
+    public async Task Handle_WhenParticipationEliminated_ShouldExcludeFromUpcoming()
+    {
+        var eliminatedParticipation = CreateParticipationWithHistoryAndFutureStart(301, new Withdrawn());
+        var service = new StartlistService(ListenerOf(eliminatedParticipation), new FixedTime(Now));
+
+        await service.Handle(new Changed<Participation>(eliminatedParticipation.Id), CancellationToken.None);
 
         Assert.DoesNotContain(service.Upcoming, x => x.Number == 301);
         Assert.Contains(service.History, x => x.Number == 301);
@@ -30,22 +31,34 @@ public sealed class StartlistServiceTests
     [Fact]
     public async Task Handle_WhenParticipationRestored_ShouldReturnParticipationToUpcoming()
     {
-        var payloadParticipation = CreateParticipationWithHistoryAndFutureStart(301);
         var eliminatedParticipation = CreateParticipationWithHistoryAndFutureStart(301, new Withdrawn());
         var restoredParticipation = CreateParticipationWithHistoryAndFutureStart(301);
-        var repository = new FakeParticipationRepository(eliminatedParticipation);
-        var service = new StartlistService(repository);
-        await service.Handle(new ParticipationEliminated(payloadParticipation), CancellationToken.None);
+        var listener = ListenerOf(eliminatedParticipation);
+        var service = new StartlistService(listener, new FixedTime(Now));
+        await service.Handle(new Changed<Participation>(eliminatedParticipation.Id), CancellationToken.None);
 
-        await repository.Update(restoredParticipation);
-        await service.Handle(new ParticipationRestored(eliminatedParticipation), CancellationToken.None);
+        await listener.Apply(restoredParticipation);
+        await service.Handle(new Changed<Participation>(restoredParticipation.Id), CancellationToken.None);
 
         Assert.Contains(service.Upcoming, x => x.Number == 301);
     }
 
+    /// <summary>A listener whose cache already holds the given states, as a load at start-up would leave it.</summary>
+    static ChangeListener<Participation> ListenerOf(params Participation[] items)
+    {
+        var retry = new TransientRetry(
+            [TimeSpan.Zero],
+            TransientReadFailures.IsTransient,
+            (_, _) => Task.CompletedTask
+        );
+        var listener = new ChangeListener<Participation>(_ => Task.FromResult<Participation?>(null), retry);
+        listener.Replace(items);
+        return listener;
+    }
+
     static Participation CreateParticipationWithHistoryAndFutureStart(int number, Eliminated? eliminated = null)
     {
-        var now = DateTimeOffset.Now;
+        var now = Now;
         var firstStart = now.AddHours(-2);
         var firstArrive = firstStart.AddHours(1);
         var firstPresent = firstArrive.AddMinutes(5);
@@ -95,74 +108,19 @@ public sealed class StartlistServiceTests
         );
     }
 
-    sealed class FakeParticipationRepository : IEventScopedRepository<Participation>
+    sealed class FixedTime : TimeProvider
     {
-        readonly List<Participation> _items;
+        // GetLocalNow converts from UTC, so the fake must return a UTC instant.
+        readonly DateTimeOffset _now;
 
-        public FakeParticipationRepository(params Participation[] items)
+        public FixedTime(DateTimeOffset now)
         {
-            _items = items.ToList();
+            _now = now.ToUniversalTime();
         }
 
-        public Task Create(Participation item)
+        public override DateTimeOffset GetUtcNow()
         {
-            _items.Add(item);
-            return Task.CompletedTask;
-        }
-
-        public Task<Participation?> Read(int id)
-        {
-            return Task.FromResult(_items.FirstOrDefault(x => x.Id == id));
-        }
-
-        public Task<Participation?> Read(Expression<Func<Participation, bool>> filter)
-        {
-            return Task.FromResult(_items.AsQueryable().FirstOrDefault(filter));
-        }
-
-        public Task<IEnumerable<Participation>> ReadMany()
-        {
-            return Task.FromResult<IEnumerable<Participation>>(_items);
-        }
-
-        public Task<IEnumerable<Participation>> ReadMany(Expression<Func<Participation, bool>> filter)
-        {
-            return Task.FromResult<IEnumerable<Participation>>(_items.AsQueryable().Where(filter).ToArray());
-        }
-
-        public Task Update(Participation item)
-        {
-            var index = _items.FindIndex(x => x.Id == item.Id);
-            if (index < 0)
-            {
-                _items.Add(item);
-            }
-            else
-            {
-                _items[index] = item;
-            }
-
-            return Task.CompletedTask;
-        }
-
-        public Task Delete(Participation item)
-        {
-            _items.RemoveAll(x => x.Id == item.Id);
-            return Task.CompletedTask;
-        }
-
-        public Task DeleteMany(IEnumerable<Participation> items)
-        {
-            var ids = items.Select(x => x.Id).ToHashSet();
-            _items.RemoveAll(x => ids.Contains(x.Id));
-            return Task.CompletedTask;
-        }
-
-        public Task DeleteMany(Expression<Func<Participation, bool>> filter)
-        {
-            var predicate = filter.Compile();
-            _items.RemoveAll(x => predicate(x));
-            return Task.CompletedTask;
+            return _now;
         }
     }
 }

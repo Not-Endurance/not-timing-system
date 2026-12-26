@@ -2,7 +2,10 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using NC.Serialization.JSON;
+using NC.Server.RealtimeChange;
 using NoTiming.Application.Contracts;
+using NoTiming.Application.Contracts.Core.Models;
+using NoTiming.Application.Contracts.Shared;
 using NoTiming.EventBus.Features.Judge;
 using NoTiming.EventBus.Features.Witness;
 using NoTiming.EventBus.Middlewares;
@@ -22,16 +25,21 @@ public static class NoTimingEventBusServices
             })
             .AddNewtonsoftJsonProtocol(x => x.PayloadSerializerSettings = NJsonSettings.ConfigureServerSerialization());
 
+        services.AddRealtimeChangeEmitter<ParticipationModel>(
+            StorageNames.NTS_DATABASE,
+            StorageNames.PARTICIPATIONS_COLLECTION
+        );
+
         return services;
     }
 
     public static void MapNoTimingEventBus(this IEndpointRouteBuilder endpoints, string corsPolicyName)
     {
         endpoints
-            .MapHub<JudgeRpcHub>(ApplicationConstants.EventBusHub(ApplicationConstants.JUDGE_HUB))
+            .MapRealtimeHub<JudgeRpcHub>(ApplicationConstants.EventBusHub(ApplicationConstants.JUDGE_HUB))
             .RequireCors(corsPolicyName);
         endpoints
-            .MapHub<WitnessRpcHub>(ApplicationConstants.EventBusHub(ApplicationConstants.WITNESS_HUB))
+            .MapRealtimeHub<WitnessRpcHub>(ApplicationConstants.EventBusHub(ApplicationConstants.WITNESS_HUB))
             .RequireCors(corsPolicyName);
     }
 }

@@ -1,116 +1,100 @@
-using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NC.Application.Identity;
 using NC.Serialization.JSON;
-using NC.Structures;
 
 namespace NC.Application.HTTP;
 
+/// <summary>
+/// Sends requests and returns what the server answered, whatever its status. A request that gets no answer at all, such
+/// as a refused connection or a timeout, still throws. A caller that needs a successful status calls
+/// <see cref="NHttpResponse.EnsureSuccess"/>.
+/// </summary>
 public class NHttpClient
 {
     readonly string _baseUrl;
     readonly HttpClient _httpClient;
+    readonly IClientIdentity _identity;
     readonly ILogger<NHttpClient> _logger;
 
     public NHttpClient(
         IHttpClientFactory httpClientFactory,
+        IClientIdentity identity,
         ILogger<NHttpClient> logger,
         IOptions<NHttpSettings> options
     )
     {
         _baseUrl = options.Value.Url!;
         _httpClient = httpClientFactory.CreateClient(nameof(NHttpClient));
+        _identity = identity;
         _logger = logger;
     }
 
-    public async Task<Result<T>> Get<T>(string endpoint)
-        where T : class
+    public Task<NHttpResponse> Get(string endpoint)
     {
-        return await SendRequest<T>(HttpMethod.Get, endpoint);
+        return Send(HttpMethod.Get, endpoint, null, CancellationToken.None);
     }
 
-    public async Task<Result<Result.Empty>> Delete(string endpoint)
+    public Task<NHttpResponse> Delete(string endpoint)
     {
-        return await SendRequest<Result.Empty>(HttpMethod.Delete, endpoint);
+        return Send(HttpMethod.Delete, endpoint, null, CancellationToken.None);
     }
 
-    public async Task<Result<Result.Empty>> Delete(string endpoint, object payload)
+    public Task<NHttpResponse> Delete(string endpoint, object payload)
     {
-        return await SendRequest<Result.Empty>(HttpMethod.Delete, endpoint, payload);
+        return Send(HttpMethod.Delete, endpoint, payload.ToJson(), CancellationToken.None);
     }
 
-    public async Task<Result<T>> Post<T>(string endpoint, T payload)
-        where T : class
+    public Task<NHttpResponse> Post(string endpoint, object? payload)
     {
-        return await SendRequest<T>(HttpMethod.Post, endpoint, payload);
+        return Send(HttpMethod.Post, endpoint, payload?.ToJson(), CancellationToken.None);
     }
 
-    public async Task<Result<TResult>> Post<TResult>(string endpoint, object payload)
-        where TResult : class
+    public Task<NHttpResponse> Patch(string endpoint, object? payload)
     {
-        return await SendRequest<TResult>(HttpMethod.Post, endpoint, payload);
+        return Send(HttpMethod.Patch, endpoint, payload?.ToJson(), CancellationToken.None);
     }
 
-    public async Task<NHttpResponseContent> PostContent(
+    public Task<NHttpResponse> PostContent(
         string endpoint,
         object payload,
         CancellationToken cancellationToken = default
     )
     {
-        return await SendContentRequest(HttpMethod.Post, endpoint, payload, cancellationToken);
+        return Send(HttpMethod.Post, endpoint, payload.ToJson(), cancellationToken);
     }
 
-    public async Task<Result<T>> Patch<T>(string endpoint, T payload)
-        where T : class
+    /// <summary>Gets an endpoint that answers with its own JSON. The response is returned exactly as received.</summary>
+    public Task<NHttpResponse> GetJson(string endpoint, CancellationToken cancellationToken = default)
     {
-        return await SendRequest<T>(HttpMethod.Patch, endpoint, payload);
+        return Send(HttpMethod.Get, endpoint, null, cancellationToken);
     }
 
-    public async Task<Result<TResult>> Patch<TResult>(string endpoint, object payload)
-        where TResult : class
-    {
-        return await SendRequest<TResult>(HttpMethod.Patch, endpoint, payload);
-    }
-
-    /// <summary>Gets an endpoint that answers with its own JSON. The body is returned exactly as received.</summary>
-    public async Task<Result<string>> GetJson(string endpoint, CancellationToken cancellationToken = default)
-    {
-        return await SendJson(HttpMethod.Get, endpoint, null, cancellationToken);
-    }
-
-    /// <summary>Posts an optional JSON body to an endpoint. The response body is returned exactly as received.</summary>
-    public async Task<Result<string>> PostJson(
+    /// <summary>Posts an optional JSON body to an endpoint. The response is returned exactly as received.</summary>
+    public Task<NHttpResponse> PostJson(
         string endpoint,
         string? json = null,
         CancellationToken cancellationToken = default
     )
     {
-        return await SendJson(HttpMethod.Post, endpoint, json, cancellationToken);
+        return Send(HttpMethod.Post, endpoint, json, cancellationToken);
     }
 
-    /// <summary>Patches an endpoint with a JSON body. The response body is returned exactly as received.</summary>
-    public async Task<Result<string>> PatchJson(
-        string endpoint,
-        string json,
-        CancellationToken cancellationToken = default
-    )
+    /// <summary>Patches an endpoint with a JSON body. The response is returned exactly as received.</summary>
+    public Task<NHttpResponse> PatchJson(string endpoint, string json, CancellationToken cancellationToken = default)
     {
-        return await SendJson(HttpMethod.Patch, endpoint, json, cancellationToken);
+        return Send(HttpMethod.Patch, endpoint, json, cancellationToken);
     }
 
-    /// <summary>Deletes an endpoint. The response body is returned exactly as received, or empty when there is none.</summary>
-    public async Task<Result<string>> DeleteJson(string endpoint, CancellationToken cancellationToken = default)
+    /// <summary>Deletes an endpoint. The response is returned exactly as received.</summary>
+    public Task<NHttpResponse> DeleteJson(string endpoint, CancellationToken cancellationToken = default)
     {
-        return await SendJson(HttpMethod.Delete, endpoint, null, cancellationToken);
+        return Send(HttpMethod.Delete, endpoint, null, cancellationToken);
     }
 
-    /// <summary>
-    /// Sends the JSON exactly as given. A refused request throws an <see cref="HttpRequestException"/> that carries
-    /// the status code, as the typed methods do.
-    /// </summary>
-    async Task<Result<string>> SendJson(
+    async Task<NHttpResponse> Send(
         HttpMethod method,
         string endpoint,
         string? json,
@@ -122,24 +106,21 @@ public class NHttpClient
         try
         {
             using var request = new HttpRequestMessage(method, url);
+            request.Headers.Add(ClientIdentityHeaders.CLIENT_ID, _identity.Id);
             if (json != null)
             {
                 request.Content = new StringContent(json, Encoding.UTF8, "application/json");
             }
 
             using var response = await _httpClient.SendAsync(request, cancellationToken);
-            var content = await response.Content.ReadAsStringAsync(cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                throw CreateUnhandledResponseException(response, content);
-            }
-
-            return Result.Success(content);
-        }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
-        {
-            // A signed-out visitor is refused on purpose: the normal anonymous answer, not a fault.
-            throw;
+            var content = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+            return new NHttpResponse(
+                $"{method} {url}",
+                response.StatusCode,
+                content,
+                response.Content.Headers.ContentType?.MediaType,
+                ResolveFileName(response.Content.Headers.ContentDisposition)
+            );
         }
         catch (Exception ex)
         {
@@ -156,98 +137,6 @@ public class NHttpClient
         }
 
         return new Uri($"{HttpHelper.NormalizeUri(_baseUrl)}/{HttpHelper.NormalizeUri(endpoint)}");
-    }
-
-    async Task<Result<TResult>> SendRequest<TResult>(HttpMethod method, string endpoint, object? payload = null)
-        where TResult : class
-    {
-        var content = await SendRequestCore(method, endpoint, payload);
-        if (string.IsNullOrWhiteSpace(content))
-        {
-            return Result.Success<TResult>(null!);
-        }
-
-        return content.FromJson<Result<TResult>>();
-    }
-
-    async Task<string> SendRequestCore(HttpMethod method, string endpoint, object? payload = null)
-    {
-        var url = BuildUrl(endpoint);
-
-        try
-        {
-            using var request = CreateRequest(method, url, payload);
-            using var response = await _httpClient.SendAsync(request);
-            var content = await response.Content.ReadAsStringAsync();
-            if (!response.IsSuccessStatusCode)
-            {
-                throw CreateUnhandledResponseException(response, content);
-            }
-
-            return content;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error during {Method} request to {Url}", method, url);
-            throw;
-        }
-    }
-
-    async Task<NHttpResponseContent> SendContentRequest(
-        HttpMethod method,
-        string endpoint,
-        object? payload,
-        CancellationToken cancellationToken
-    )
-    {
-        var url = BuildUrl(endpoint);
-
-        try
-        {
-            using var request = CreateRequest(method, url, payload);
-            using var response = await _httpClient.SendAsync(request, cancellationToken);
-            var content = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                throw CreateUnhandledResponseException(response, Encoding.UTF8.GetString(content));
-            }
-
-            return new NHttpResponseContent(
-                content,
-                response.Content.Headers.ContentType?.MediaType,
-                ResolveFileName(response.Content.Headers.ContentDisposition)
-            );
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error during {Method} request to {Url}", method, url);
-            throw;
-        }
-    }
-
-    static HttpRequestMessage CreateRequest(HttpMethod method, Uri url, object? payload = null)
-    {
-        var request = new HttpRequestMessage(method, url);
-        if (payload != null)
-        {
-            request.Content = new StringContent(payload.ToJson(), Encoding.UTF8, "application/json");
-        }
-
-        return request;
-    }
-
-    static Exception CreateUnhandledResponseException(HttpResponseMessage response, string responseContent)
-    {
-        var requestMethod = response.RequestMessage?.Method.Method ?? "HTTP";
-        var requestUri = response.RequestMessage?.RequestUri?.ToString() ?? "unknown endpoint";
-        var message =
-            $"{requestMethod} {requestUri} failed with status code {(int)response.StatusCode} ({response.ReasonPhrase}).";
-        if (!string.IsNullOrWhiteSpace(responseContent))
-        {
-            message = $"{message} {responseContent}";
-        }
-
-        return new HttpRequestException(message, null, response.StatusCode);
     }
 
     static string? ResolveFileName(ContentDispositionHeaderValue? contentDisposition)

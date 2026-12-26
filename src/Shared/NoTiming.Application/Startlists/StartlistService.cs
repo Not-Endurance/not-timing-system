@@ -1,12 +1,12 @@
 using MediatR;
 using NC.Application.Behinds.Adapters;
+using NC.Application.RealtimeChange;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Socket;
 using NoTiming.Application.Contracts.Startlists;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations.Objects;
 using NoTiming.Domain.Core.Events;
-using NoTiming.Domain.Core.Objects.Payloads;
 using NoTiming.Domain.Core.Objects.Startlists;
 
 namespace NoTiming.Application.Startlists;
@@ -15,26 +15,29 @@ public class StartlistService
     : NStatefulService,
         IStartUpcoming,
         IStartHistory,
-        INotificationHandler<PhaseCompleted>,
-        INotificationHandler<ParticipationRestored>,
-        INotificationHandler<ParticipationEliminated>,
+        INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
         INotificationHandler<EventDisconnected>
 {
-    readonly IEventScopedRepository<Participation> _participations;
+    readonly ChangeListener<Participation> _changes;
     readonly INoTimingSocketContext? _socketContext;
-    UniqueParticipations _state = new();
+    readonly TimeProvider _time;
 
-    public StartlistService(IEventScopedRepository<Participation> participations)
-        : this(participations, null) { }
+    public StartlistService(ChangeListener<Participation> changes, TimeProvider time)
+        : this(changes, time, null) { }
 
-    public StartlistService(IEventScopedRepository<Participation> participations, INoTimingSocketContext? socketContext)
+    public StartlistService(
+        ChangeListener<Participation> changes,
+        TimeProvider time,
+        INoTimingSocketContext? socketContext
+    )
     {
-        _participations = participations;
+        _changes = changes;
+        _time = time;
         _socketContext = socketContext;
     }
 
-    public Startlist Startlist { get; private set; } = new([]);
+    public Startlist Startlist { get; private set; } = new([], DateTimeOffset.MinValue);
 
     public IReadOnlyList<Starter> Upcoming => Startlist.Upcoming;
 
@@ -45,31 +48,19 @@ public class StartlistService
     {
         if (_socketContext?.Event == null && _socketContext != null)
         {
-            _state.Clear();
-            Startlist = new Startlist([]);
+            Startlist = Empty();
             return false;
         }
 
-        var participations = await _participations.ReadMany();
-        _state = new UniqueParticipations(participations);
-        Startlist = new Startlist(_state);
+        await _changes.Reload();
+        Startlist = Build();
         return Startlist.History.Any() || Startlist.Upcoming.Any();
     }
 
-    public Task Handle(PhaseCompleted notification, CancellationToken cancellationToken)
+    public Task Handle(Changed<Participation> notification, CancellationToken cancellationToken)
     {
-        Update(notification.Participation);
+        Tick();
         return Task.CompletedTask;
-    }
-
-    public async Task Handle(ParticipationRestored notification, CancellationToken cancellationToken)
-    {
-        await Refresh(notification.Participation);
-    }
-
-    public async Task Handle(ParticipationEliminated notification, CancellationToken cancellationToken)
-    {
-        await Refresh(notification.Participation);
     }
 
     public async Task Handle(EventConnected notification, CancellationToken cancellationToken)
@@ -79,28 +70,24 @@ public class StartlistService
 
     public Task Handle(EventDisconnected notification, CancellationToken cancellationToken)
     {
-        _state.Clear();
-        Startlist = new Startlist([]);
+        Startlist = Empty();
         ClearState();
         return Task.CompletedTask;
     }
 
     public void Tick()
     {
-        Startlist = new Startlist(_state);
+        Startlist = Build();
         EmitChanged();
     }
 
-    void Update(Participation participation)
+    Startlist Build()
     {
-        _state.Upsert(participation);
-        Startlist = new Startlist(_state);
-        EmitChanged();
+        return new Startlist(new UniqueParticipations(_changes.Cache), _time.GetLocalNow());
     }
 
-    async Task Refresh(Participation participation)
+    Startlist Empty()
     {
-        var persisted = await _participations.Read(participation.Id);
-        Update(persisted ?? participation);
+        return new Startlist([], _time.GetLocalNow());
     }
 }

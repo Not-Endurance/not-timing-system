@@ -16,10 +16,11 @@ internal static class CoreAssertions
         NoTimingApiDriver api,
         JudgeDriver judge,
         UiDriver ui,
+        TimeProvider time,
         int eventId
     )
     {
-        var expected = new Startlist(await api.ReadParticipations(eventId));
+        var expected = new Startlist(await api.ReadParticipations(eventId), time.GetLocalNow());
         var judgeUpcoming = judge.GetRequiredService<IStartUpcoming>();
         var judgeHistory = judge.GetRequiredService<IStartHistory>();
         var uiUpcoming = ui.GetRequiredService<IStartUpcoming>();
@@ -36,7 +37,12 @@ internal static class CoreAssertions
         Assert.Equal(Flatten(expected.HistoryByStage), Flatten(uiHistory.HistoryByStage));
     }
 
-    public static async Task AssertArrivelistMatchesPersisted(NoTimingApiDriver api, UiDriver ui, int eventId)
+    public static async Task AssertArrivelistMatchesPersisted(
+        NoTimingApiDriver api,
+        UiDriver ui,
+        TimeProvider time,
+        int eventId
+    )
     {
         var arrivelist = ui.GetRequiredService<IArrivelistService>();
         await arrivelist.Load();
@@ -46,7 +52,7 @@ internal static class CoreAssertions
         IReadOnlyList<string> actual = [];
         while (DateTimeOffset.UtcNow < deadline)
         {
-            expected = Flatten(new Arrivelist(await api.ReadParticipations(eventId)).Entries);
+            expected = Flatten(new Arrivelist(await api.ReadParticipations(eventId), time.GetLocalNow()).Entries);
             actual = Flatten(arrivelist.Entries);
             if (expected.SequenceEqual(actual))
             {

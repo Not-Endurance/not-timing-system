@@ -3,6 +3,7 @@ using NC.Application.CRUD.Ports;
 using NC.Exceptions;
 using NC.Krud.Abstractions;
 using NC.Krud.Models;
+using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.PastEvents;
 using NoTiming.Application.Core;
 using NoTiming.Domain.Core.Aggregates;
@@ -17,9 +18,10 @@ public class PastEventService : NStatefulService, IPastEventService, IKrudListBe
         new Dictionary<int, IReadOnlyList<Starter>>();
 
     readonly IEventInformationRepository _events;
-    readonly IRepository<Participation> _participations;
+    readonly IUnscopedParticipationRepository _participations;
     readonly IRepository<Ranking> _rankingRepository;
     readonly IRepository<Official> _officialRepository;
+    readonly TimeProvider _time;
     readonly List<EventInformation> _pastEvents = [];
     IReadOnlyList<Ranking> _rankings = [];
     IReadOnlyList<Official> _officials = [];
@@ -28,15 +30,17 @@ public class PastEventService : NStatefulService, IPastEventService, IKrudListBe
 
     public PastEventService(
         IEventInformationRepository events,
-        IRepository<Participation> participations,
+        IUnscopedParticipationRepository participations,
         IRepository<Ranking> rankingRepository,
-        IRepository<Official> officialRepository
+        IRepository<Official> officialRepository,
+        TimeProvider time
     )
     {
         _events = events;
         _participations = participations;
         _rankingRepository = rankingRepository;
         _officialRepository = officialRepository;
+        _time = time;
     }
 
     public IReadOnlyList<EventInformation> Events => _pastEvents.AsReadOnly();
@@ -79,7 +83,7 @@ public class PastEventService : NStatefulService, IPastEventService, IKrudListBe
         var participations = await _participations.ReadMany(x => x.EventId == selectedEventId);
         _rankings = (await _rankingRepository.ReadMany(x => x.EventId == selectedEventId)).ToList();
         _officials = (await _officialRepository.ReadMany(x => x.EventId == selectedEventId)).ToList();
-        _startlist = new Startlist(participations);
+        _startlist = new Startlist(participations, _time.GetLocalNow());
         _currentRanking = _rankings.FirstOrDefault();
         EmitChanged();
     }

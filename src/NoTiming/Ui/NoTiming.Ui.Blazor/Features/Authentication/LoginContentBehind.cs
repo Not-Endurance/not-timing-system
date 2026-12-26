@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using NC.Application.CRUD.Ports;
 using NC.Blazor.Client.Authentication.Services;
 using NC.Blazor.Components.Abstractions;
 using NoTiming.Ui.Contracts.Features.Account;
@@ -53,7 +54,7 @@ public class LoginContentBehind : NComponent
         {
             Message = Passkey_not_used_string;
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        catch (UnauthorizedException)
         {
             Message = Passkey_not_accepted_string;
         }
