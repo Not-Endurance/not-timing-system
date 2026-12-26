@@ -5,9 +5,6 @@ namespace NoTiming.Domain.Core.Aggregates;
 
 public class Ranking : Aggregate, IEventScoped
 {
-    // Version 2: stored with the participation's id in place of a copy of the participation.
-    const int DOMAIN_VERSION = 2;
-
     public Ranking(
         string? name,
         bool englishNames,
@@ -22,7 +19,7 @@ public class Ranking : Aggregate, IEventScoped
         int? id = null,
         int? storedDomainVersion = null
     )
-        : base(id, DOMAIN_VERSION, storedDomainVersion)
+        : base(id, storedDomainVersion)
     {
         EventId = eventId;
         Name = Required(nameof(Name), name);
@@ -48,6 +45,9 @@ public class Ranking : Aggregate, IEventScoped
     public string? FeiRule { get; }
     public string? FeiScheduleNumber { get; }
     public ReadOnlyCollection<RankingEntry> Entries { get; }
+
+    // Version 2: stored with the participation's id in place of a copy of the participation.
+    public override int DomainVersion => 2;
 
     public override string ToString()
     {
