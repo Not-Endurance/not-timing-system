@@ -1,6 +1,5 @@
 using MediatR;
 using NC.Application.Behinds.Adapters;
-using NC.Async;
 using NC.Exceptions;
 using NC.Injection;
 using NC.Krud.Abstractions;
@@ -30,7 +29,6 @@ public class RankingService
     readonly INoTimingSocketContext _socketContext;
     readonly IEventScopedRepository<Ranking> _rankings;
     readonly IEventScopedRepository<Official> _officials;
-    readonly CoalesceInvoker _coalesced;
     Ranking? _current;
     IReadOnlyList<Official> _loadedOfficials = [];
 
@@ -43,7 +41,6 @@ public class RankingService
         _socketContext = socketContext;
         _rankings = rankings;
         _officials = officials;
-        _coalesced = new();
     }
 
     public Ranking Current =>
@@ -119,7 +116,7 @@ public class RankingService
 
     public async Task Handle(ParticipationChanged notification, CancellationToken cancellationToken)
     {
-        await _coalesced.Invoke(() => UpdateRanklist(notification));
+        await UpdateRanklist(notification);
     }
 
     public async Task Handle(EventConnected notification, CancellationToken cancellationToken)
@@ -136,6 +133,10 @@ public class RankingService
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Shows the changed participation in the rankings that hold it. Nothing is saved, because rankings are stored with
+    /// participation ids. Every change must be applied: skipping one leaves that participation out of date here.
+    /// </summary>
     async Task UpdateRanklist(ParticipationPayload payload)
     {
         await Load();
@@ -149,12 +150,7 @@ public class RankingService
         var isUpdated = false;
         foreach (var ranking in Rankings)
         {
-            if (!ranking.Update(payload.Participation))
-            {
-                continue;
-            }
-            await _rankings.Update(ranking);
-            isUpdated = true;
+            isUpdated |= ranking.Update(payload.Participation);
         }
 
         if (!isUpdated)

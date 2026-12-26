@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using NC.Application.Behinds.Adapters;
 using NC.Application.DomainEvents;
 using NC.Application.RealtimeChange;
@@ -35,6 +36,7 @@ public class JudgeParticipationService
         IScoped
 {
     readonly List<int> _recentlyChanged = [];
+    readonly ConcurrentDictionary<int, int> _completedPhases = [];
     readonly SemaphoreSlim _refreshGate = new(1, 1);
     readonly IParticipationCommands _commands;
     readonly IDomainEventDispatcher _domainEventDispatcher;
@@ -85,7 +87,12 @@ public class JudgeParticipationService
             return false;
         }
         var selected = _selectedParticipation;
-        _changes.Replace(await _participationRepository.ReadMany());
+        var participations = (await _participationRepository.ReadMany()).ToList();
+        _changes.Replace(participations);
+        foreach (var participation in participations)
+        {
+            TrackCompletedPhases(participation);
+        }
         Selected = ResolveSelectedParticipation(selected);
         return Participations.Any();
     }
@@ -229,7 +236,20 @@ public class JudgeParticipationService
             _recentlyChanged.Add(number);
         }
 
-        await _domainEventDispatcher.Dispatch(new ParticipationChanged(participation, isRemote));
+        var hasCompletedPhase = TrackCompletedPhases(participation);
+        await _domainEventDispatcher.Dispatch(new ParticipationChanged(participation, isRemote, hasCompletedPhase));
+    }
+
+    /// <summary>
+    /// Remembers how many phases are complete and tells whether that number went up. The cache can't answer this,
+    /// because it may already hold a newer state than the one being dispatched.
+    /// </summary>
+    bool TrackCompletedPhases(Participation participation)
+    {
+        var completed = participation.Phases.Count(x => x.IsComplete());
+        var previous = _completedPhases.GetValueOrDefault(participation.Id);
+        _completedPhases[participation.Id] = completed;
+        return completed > previous;
     }
 
     Participation? ResolveSelectedParticipation(Participation? selected)

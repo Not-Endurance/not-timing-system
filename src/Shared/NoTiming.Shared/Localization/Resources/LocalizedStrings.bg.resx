@@ -924,6 +924,9 @@
   <data name="Please_select_the_combination_string" xml:space="preserve">
     <value>Моля, изберете комбинация</value>
   </data>
+  <data name="This_combination_already_has_a_handout_string" xml:space="preserve">
+    <value>Тази комбинация вече има разпечатка</value>
+  </data>
   <data name="Reason_is_required_string" xml:space="preserve">
     <value>Причината е задължителна</value>
   </data>

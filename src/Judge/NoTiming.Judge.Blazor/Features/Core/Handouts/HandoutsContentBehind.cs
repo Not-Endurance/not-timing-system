@@ -52,19 +52,28 @@ public class HandoutsContentBehind : NStatefulComponent
 
     protected override async Task OnInitializedAsync()
     {
+        // The service outlives the page, so its handouts may hold participations that have changed since.
+        Service.ResetHasLoaded();
         await Observe(Service);
         await Observe(SocketService);
     }
 
-    Task<NPrintDocumentRequest> CreateHandoutsPrintRequest(NPrintPanelContext context)
+    async Task<NPrintDocumentRequest> CreateHandoutsPrintRequest(NPrintPanelContext context)
     {
-        if (SocketService.Event == null || Documents.Count == 0)
+        if (SocketService.Event == null)
+        {
+            throw new InvalidOperationException("Handout print is not available.");
+        }
+
+        // The participations may have changed since the page opened.
+        await Service.Reload();
+        if (Documents.Count == 0)
         {
             throw new InvalidOperationException("Handout print is not available.");
         }
 
         _lastPrintedHandouts = Documents.ToList();
-        return PrintRequests.CreateHandouts(
+        return await PrintRequests.CreateHandouts(
             _lastPrintedHandouts,
             context,
             PdfFileNameHelper.HandoutsPdf(SocketService.Event.Id)

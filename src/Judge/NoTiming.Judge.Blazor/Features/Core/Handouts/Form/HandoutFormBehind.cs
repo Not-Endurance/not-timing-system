@@ -24,7 +24,11 @@ public class HandoutFormBehind : NComponent
                 return;
             }
 
-            await Behind.Create(Combination.Number);
+            var isCreated = await Behind.Create(Combination.Number);
+            if (!isCreated)
+            {
+                Notifier.Warn(This_combination_already_has_a_handout_string);
+            }
         }
         catch (Exception ex)
         {

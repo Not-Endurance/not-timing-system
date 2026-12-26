@@ -341,6 +341,8 @@ namespace NoTiming.Shared.Localization
         public static string Snapshots_sent_as__string => LocalizeString(nameof(Snapshots_sent_as__string));
         public static string Please_select_the_combination_string =>
             LocalizeString(nameof(Please_select_the_combination_string));
+        public static string This_combination_already_has_a_handout_string =>
+            LocalizeString(nameof(This_combination_already_has_a_handout_string));
         public static string Reason_is_required_string => LocalizeString(nameof(Reason_is_required_string));
         public static string Event_is_not_started_yet_string => LocalizeString(nameof(Event_is_not_started_yet_string));
         public static string File_uploaded_successfully_string =>
