@@ -1,6 +1,5 @@
 ﻿global using static NC.Localization.NStrings;
 global using NoTiming.Judge.Contracts.Features.Core;
-global using NoTiming.Judge.Contracts.Features.Core.Dashboard;
 global using NoTiming.Judge.Contracts.Features.Core.Handouts;
 global using NoTiming.Judge.Contracts.Features.Core.Rankings;
 global using NoTiming.Judge.Contracts.Features.Core.Rankings.CustomRankings;

@@ -3,7 +3,6 @@ using NoTiming.Application.Contracts.Socket;
 using NoTiming.IntegrationTests.Drivers;
 using NoTiming.IntegrationTests.Infrastructure;
 using NoTiming.Judge.Contracts.Features.Core;
-using NoTiming.Judge.Contracts.Features.Core.Dashboard;
 using NoTiming.Judge.Contracts.Features.Core.Handouts;
 using NoTiming.Judge.Contracts.Features.Core.Rankings;
 
@@ -78,7 +77,7 @@ public sealed class JudgeDisconnectTests : IClassFixture<NoTimingIntegrationFixt
         Assert.NotNull(judge.GetRequiredService<IParticipationContext>().Selected);
         Assert.NotEmpty(judge.GetRequiredService<IHandoutsService>().Documents);
         Assert.NotEmpty(judge.GetRequiredService<IRankingService>().Rankings);
-        await judge.GetRequiredService<IInspectionService>().RequestRepresent(false);
+        await judge.GetRequiredService<IParticipationRepository>().SetRepresentation(judge.SelectedId, false);
         Assert.NotEmpty(judge.RecentlyChanged);
         return judge;
     }

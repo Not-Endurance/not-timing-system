@@ -1,14 +1,17 @@
 using NC.Blazor.Components.Abstractions;
 using NC.Notify;
+using NoTiming.Application.Contracts.Core;
 using NoTiming.Domain.Core.Aggregates.Participations.Objects;
-using NoTiming.Judge.Contracts.Features.Core.Dashboard;
 
 namespace NoTiming.Judge.Blazor.Features.Core.Dashboards.Components.Eliminations.Forms;
 
 public abstract class FinishNotRankedFormBehind : NComponent
 {
     [Inject]
-    IEliminationService EliminationService { get; set; } = default!;
+    IParticipationRepository ParticipationRepository { get; set; } = default!;
+
+    [Inject]
+    IParticipationContext ParticipationContext { get; set; } = default!;
 
     [Inject]
     INotifier Notifier { get; set; } = default!;
@@ -31,6 +34,6 @@ public abstract class FinishNotRankedFormBehind : NComponent
             return;
         }
 
-        await EliminationService.FinishNotRanked(Reason);
+        await ParticipationRepository.FinishNotRanked(ParticipationContext.RequireSelected().Id, Reason);
     }
 }

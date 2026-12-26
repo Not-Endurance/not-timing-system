@@ -24,9 +24,8 @@ public static class NoTimingApiApplicationServices
         services.AddNRequestClientIdentity();
         services.AddSingleton<IReceiveSnapshotAccessPolicy, MongoUiReceiveAccessPolicy>();
         services.AddSingleton<EventWriteLocks>();
-        services.AddTransient<IParticipationChangeRepository, ParticipationEventScopedMongoRepository>();
-        services.AddScoped<ParticipationCommandService>();
-        services.AddScoped<SnapshotApplicationService>();
+        services.AddScoped<ParticipationApiService>();
+        services.AddScoped<SnapshotApiService>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<NoTiming.Api.Application.Event.EventFinalizationJob>();
 

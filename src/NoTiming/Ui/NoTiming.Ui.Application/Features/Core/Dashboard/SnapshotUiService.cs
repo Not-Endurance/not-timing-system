@@ -19,7 +19,7 @@ namespace NoTiming.Ui.Application.Features.Core.Dashboard;
 /// Snapshot selection for the dashboard. The participations come from the realtime cache, so this service only keeps
 /// the selection itself: the snapshot numbers and their snapshot entries. A participation is never copied here.
 /// </summary>
-public class SnapshotService
+public class SnapshotUiService
     : NStatefulService,
         ISnapshotService,
         INotificationHandler<Changed<Participation>>,
@@ -38,7 +38,7 @@ public class SnapshotService
     readonly IUiUserSession _userSessionService;
     Task _snapshotSelectionPersistence = Task.CompletedTask;
 
-    public SnapshotService(
+    public SnapshotUiService(
         INoTimingSocketContext socketContext,
         IUiUserSession userSessionService,
         IParticipationRepository participations,

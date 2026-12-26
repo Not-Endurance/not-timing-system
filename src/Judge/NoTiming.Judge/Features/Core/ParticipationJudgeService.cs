@@ -2,29 +2,22 @@ using MediatR;
 using NC.Application.Behinds.Adapters;
 using NC.Application.RealtimeChange;
 using NC.Async.Extensions;
-using NC.Exceptions;
 using NC.Injection;
-using NC.Krud.Abstractions;
 using NC.Startup;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Socket;
 using NoTiming.Domain.Core.Aggregates;
-using NoTiming.Domain.Core.Aggregates.Participations;
 using NoTiming.Domain.Core.Events;
-using NoTiming.Judge.Contracts.Features.Core.Dashboard;
 
 namespace NoTiming.Judge.Features.Core;
 
 /// <summary>
 /// Holds the judge's view of the participations. Every change is stored in the cache before <see cref="Changed{Participation}"/>
 /// is dispatched, whether this judge made it through a command or another client made it, so this service reads the
-/// state from the cache and never applies one itself.
+/// state from the cache and never applies one itself. Components send their commands through the repository.
 /// </summary>
-public class JudgeParticipationService
+public class ParticipationJudgeService
     : NStatefulService,
-        IKrudFormService<PhaseUpdateModel>,
-        IInspectionService,
-        IEliminationService,
         IParticipationContext,
         INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
@@ -33,27 +26,18 @@ public class JudgeParticipationService
         IScoped
 {
     readonly List<int> _recentlyChanged = [];
-    readonly IParticipationRepository _commands;
     readonly ChangeListener<Participation> _changes;
     readonly INoTimingSocketContext _socketContext;
     Participation? _selectedParticipation;
 
-    public JudgeParticipationService(
-        INoTimingSocketContext socketContext,
-        ChangeListener<Participation> changes,
-        IParticipationRepository commands
-    )
+    public ParticipationJudgeService(INoTimingSocketContext socketContext, ChangeListener<Participation> changes)
     {
         _socketContext = socketContext;
         _changes = changes;
-        _commands = commands;
     }
 
     public IReadOnlyList<int> RecentlyChanged => _recentlyChanged;
     public IReadOnlyList<Participation> Participations => _changes.Cache;
-    public bool IsInspectionRequested => Selected?.Phases.Current.IsRequiredInspectionRequested ?? false;
-    public bool IsRepresentRequested => Selected?.Phases.Current.IsReinspectionRequested ?? false;
-    public bool IsEliminated => Selected?.Eliminated != null;
     public Participation? Selected
     {
         get => _selectedParticipation;
@@ -124,62 +108,6 @@ public class JudgeParticipationService
         _recentlyChanged.Clear();
         ClearState();
         return Task.CompletedTask;
-    }
-
-    public Task Create(PhaseUpdateModel item)
-    {
-        throw new NotImplementedException();
-    }
-
-    public async Task Update(PhaseUpdateModel model)
-    {
-        await _commands.UpdatePhase(model);
-    }
-
-    public async Task RequestRepresent(bool isRequested)
-    {
-        await _commands.SetRepresentation(GuardSelected().Id, isRequested);
-    }
-
-    public async Task RequestInspection(bool isRequested)
-    {
-        await _commands.SetInspection(GuardSelected().Id, isRequested);
-    }
-
-    public async Task Withdraw()
-    {
-        await _commands.Withdraw(GuardSelected().Id);
-    }
-
-    public async Task Retire()
-    {
-        await _commands.Retire(GuardSelected().Id);
-    }
-
-    public async Task FinishNotRanked(string reason)
-    {
-        await _commands.FinishNotRanked(GuardSelected().Id, reason);
-    }
-
-    public async Task Disqualify(DisqualifyCode[] dqCodes, string? reason)
-    {
-        await _commands.Disqualify(GuardSelected().Id, dqCodes, reason);
-    }
-
-    public async Task FailToQualify(FailToQualifyCode[] ftqCodes, string? reason)
-    {
-        await _commands.FailToQualify(GuardSelected().Id, ftqCodes, reason);
-    }
-
-    public async Task RestoreQualification()
-    {
-        await _commands.RestoreQualification(GuardSelected().Id);
-    }
-
-    Participation GuardSelected()
-    {
-        GuardHelper.ThrowIfDefault(Selected);
-        return Selected!;
     }
 
     Participation? ResolveSelectedParticipation(Participation? selected)

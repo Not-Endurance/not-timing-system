@@ -17,13 +17,13 @@ namespace NoTiming.Api.Controllers;
 /// </summary>
 public class ParticipationController : CrudControllerBase<ParticipationModel>
 {
-    readonly ParticipationCommandService _commands;
+    readonly ParticipationApiService _commands;
 
     public ParticipationController(
         IFunctionLogger<ParticipationController> logger,
         IMongoRepository<ParticipationModel> participations,
         ITelemetryService telemetry,
-        ParticipationCommandService commands
+        ParticipationApiService commands
     )
         : base(logger, participations, telemetry)
     {

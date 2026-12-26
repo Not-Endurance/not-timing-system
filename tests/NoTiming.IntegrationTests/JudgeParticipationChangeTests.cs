@@ -7,7 +7,6 @@ using NoTiming.Domain.Enums;
 using NoTiming.Domain.Objects;
 using NoTiming.IntegrationTests.Drivers;
 using NoTiming.IntegrationTests.Infrastructure;
-using NoTiming.Judge.Contracts.Features.Core.Dashboard;
 using NoTiming.Judge.Contracts.Features.Core.Handouts;
 using NoTiming.Judge.Contracts.Features.Core.Rankings;
 
@@ -40,7 +39,7 @@ public sealed class JudgeParticipationChangeTests : IClassFixture<NoTimingIntegr
         await CompletePhase(judge);
         await handouts.Delete([Assert.Single(handouts.Documents)]);
 
-        await judge.GetRequiredService<IInspectionService>().RequestInspection(true);
+        await judge.GetRequiredService<IParticipationRepository>().SetInspection(judge.SelectedId, true);
         await CorrectFirstPresentation(judge, START.AddMinutes(37));
 
         Assert.Empty(handouts.Documents);
@@ -62,7 +61,7 @@ public sealed class JudgeParticipationChangeTests : IClassFixture<NoTimingIntegr
         );
         await using var judge = await ConnectJudge(api, eventId, participation);
 
-        await judge.GetRequiredService<IInspectionService>().RequestInspection(true);
+        await judge.GetRequiredService<IParticipationRepository>().SetInspection(judge.SelectedId, true);
 
         Assert.Empty(await api.ReadHandouts(eventId));
     }

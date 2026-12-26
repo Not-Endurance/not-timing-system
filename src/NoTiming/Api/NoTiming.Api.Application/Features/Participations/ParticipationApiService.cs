@@ -11,20 +11,14 @@ namespace NoTiming.Api.Application.Features.Participations;
 /// <summary>
 /// Runs participation commands. Judges send a command and receive the new state. The API is the only writer.
 /// </summary>
-public sealed class ParticipationCommandService
+public sealed class ParticipationApiService
 {
-    readonly IParticipationChangeRepository _changes;
     readonly EventWriteLocks _locks;
     readonly IMongoRepository<ParticipationModel> _participations;
 
-    public ParticipationCommandService(
-        IMongoRepository<ParticipationModel> participations,
-        IParticipationChangeRepository changes,
-        EventWriteLocks locks
-    )
+    public ParticipationApiService(IMongoRepository<ParticipationModel> participations, EventWriteLocks locks)
     {
         _participations = participations;
-        _changes = changes;
         _locks = locks;
     }
 
@@ -116,7 +110,7 @@ public sealed class ParticipationCommandService
         var participation = document.MapToEntity();
         change(participation);
         var model = ParticipationModel.MapFrom(participation);
-        await _changes.UpdateAndAnnounceChange(model);
+        await _participations.Update(model);
         return model;
     }
 }

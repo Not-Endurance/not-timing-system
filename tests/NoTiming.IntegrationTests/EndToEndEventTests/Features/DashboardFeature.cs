@@ -9,7 +9,6 @@ using NoTiming.Domain.Enums;
 using NoTiming.Domain.Objects;
 using NoTiming.IntegrationTests.Drivers;
 using NoTiming.IntegrationTests.EndToEndEventTests.Helpers;
-using NoTiming.Judge.Contracts.Features.Core.Dashboard;
 using UiSnapshotService = NoTiming.Ui.Contracts.Features.Snapshots.ISnapshotService;
 
 namespace NoTiming.IntegrationTests.EndToEndEventTests.Features;
@@ -312,7 +311,7 @@ internal sealed class DashboardFeature
         }
 
         await SelectParticipation(entry.Number);
-        await _judge.GetRequiredService<IInspectionService>().RequestInspection(true);
+        await _judge.GetRequiredService<IParticipationRepository>().SetInspection(_judge.SelectedId, true);
         await Eventually.ReadParticipation(
             _api,
             _eventInformation.Id,
@@ -330,7 +329,7 @@ internal sealed class DashboardFeature
         }
 
         await SelectParticipation(entry.Number);
-        await _judge.GetRequiredService<IInspectionService>().RequestRepresent(true);
+        await _judge.GetRequiredService<IParticipationRepository>().SetRepresentation(_judge.SelectedId, true);
         await Eventually.ReadParticipation(
             _api,
             _eventInformation.Id,
@@ -401,23 +400,32 @@ internal sealed class DashboardFeature
         }
 
         await SelectParticipation(entry.Number);
-        var eliminations = _judge.GetRequiredService<IEliminationService>();
+        var participations = _judge.GetRequiredService<IParticipationRepository>();
+        var participationId = _judge.SelectedId;
         switch (expected)
         {
             case Withdrawn:
-                await eliminations.Withdraw();
+                await participations.Withdraw(participationId);
                 break;
             case Retired:
-                await eliminations.Retire();
+                await participations.Retire(participationId);
                 break;
             case FinishedNotRanked finishedNotRanked:
-                await eliminations.FinishNotRanked(finishedNotRanked.Complement ?? "Snapshot");
+                await participations.FinishNotRanked(participationId, finishedNotRanked.Complement ?? "Snapshot");
                 break;
             case Disqualified disqualified:
-                await eliminations.Disqualify(disqualified.DqCodes.ToArray(), disqualified.Complement);
+                await participations.Disqualify(
+                    participationId,
+                    disqualified.DqCodes.ToArray(),
+                    disqualified.Complement
+                );
                 break;
             case FailedToQualify failedToQualify:
-                await eliminations.FailToQualify(failedToQualify.FtqCodes.ToArray(), failedToQualify.Complement);
+                await participations.FailToQualify(
+                    participationId,
+                    failedToQualify.FtqCodes.ToArray(),
+                    failedToQualify.Complement
+                );
                 break;
             default:
                 throw new InvalidOperationException($"Unknown elimination type '{expected.GetType().Name}'.");
