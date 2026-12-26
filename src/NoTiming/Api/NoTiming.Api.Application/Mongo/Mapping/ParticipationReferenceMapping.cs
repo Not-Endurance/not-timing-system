@@ -1,27 +1,32 @@
+using System.Linq.Expressions;
 using MongoDB.Bson.Serialization;
+using NC.Storage.Mongo;
 using NoTiming.Application.Contracts.Core.Models;
 
 namespace NoTiming.Api.Application.Mongo.Mapping;
 
 /// <summary>
-/// Keeps the participation itself out of the documents that point to one, so only its id is written. Register this after the
-/// Mongo conventions, because a class map takes the conventions that exist when it is created.
+/// Stores the participation of a ranking entry or a handout as its id. Register this after the Mongo conventions, because a
+/// class map takes the conventions that exist when it is created.
 /// </summary>
 public static class ParticipationReferenceMapping
 {
+    const string PARTICIPATION_ID = "ParticipationId";
+
     public static void Register()
     {
-        Map<RankingEntryModel>();
-        Map<HandoutModel>();
+        Map<RankingEntryModel>(x => x.Participation);
+        Map<HandoutModel>(x => x.Participation);
     }
 
-    static void Map<T>()
-        where T : IParticipationReference
+    static void Map<T>(Expression<Func<T, ParticipationModel>> participation)
     {
         BsonClassMap.TryRegisterClassMap<T>(map =>
         {
             map.AutoMap();
-            map.UnmapMember(x => x.Participation);
+            map.MapMember(participation)
+                .SetElementName(PARTICIPATION_ID)
+                .SetSerializer(new ReferenceSerializer<ParticipationModel>(id => new ParticipationModel { Id = id }));
         });
     }
 }

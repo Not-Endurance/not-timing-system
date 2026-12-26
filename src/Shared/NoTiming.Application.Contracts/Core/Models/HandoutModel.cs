@@ -4,7 +4,7 @@ using NoTiming.Domain.Core.Aggregates;
 
 namespace NoTiming.Application.Contracts.Core.Models;
 
-public class HandoutModel : IEventScoped, ISoftDeletableDocument, IKrudModel<Handout>, IParticipationReference
+public class HandoutModel : IEventScoped, ISoftDeletableDocument, IKrudModel<Handout>, IReferencing<ParticipationModel>
 {
     public static HandoutModel From(Handout handout)
     {
@@ -13,14 +13,17 @@ public class HandoutModel : IEventScoped, ISoftDeletableDocument, IKrudModel<Han
         return model;
     }
 
+    ParticipationModel IReferencing<ParticipationModel>.Reference
+    {
+        get => Participation;
+        set => Participation = value;
+    }
+
     public int DomainVersion { get; set; }
 
     public int Id { get; set; }
     public string TenantId { get; set; } = StorageConstants.DEFAULT_TENANT;
     public int EventId { get; set; }
-    // Stored in place of the participation. Not part of the API's JSON: clients send and receive the whole participation.
-    [Newtonsoft.Json.JsonIgnore]
-    public int ParticipationId { get; set; }
     public ParticipationModel Participation { get; set; } = default!;
     public bool IsDeleted { get; set; }
     public int? DeletedVersion { get; set; }
@@ -30,9 +33,7 @@ public class HandoutModel : IEventScoped, ISoftDeletableDocument, IKrudModel<Han
         DomainVersion = handout.DomainVersion;
         Id = handout.Id;
         EventId = handout.EventId;
-        var participation = handout.Entries.Single().Participation;
-        ParticipationId = participation.Id;
-        Participation = ParticipationModel.MapFrom(participation);
+        Participation = ParticipationModel.MapFrom(handout.Entries.Single().Participation);
     }
 
     public Handout MapToEntity()
