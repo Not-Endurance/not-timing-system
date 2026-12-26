@@ -1,10 +1,11 @@
 using System.Linq.Expressions;
 using NC.Application.CRUD.Ports;
+using NC.Domain.Abstractions;
 using NC.Structures;
 
 namespace NC.Tests.RealtimeChange;
 
-internal sealed class Thing : IIdentifiable
+internal sealed class Thing : IEntity
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;

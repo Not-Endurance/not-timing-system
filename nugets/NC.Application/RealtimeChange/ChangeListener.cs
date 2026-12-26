@@ -68,6 +68,32 @@ public sealed class ChangeListener<T>
     }
 
     /// <summary>
+    /// Runs a write to the server, then applies <paramref name="state"/> to the cache. The write starts after the ticket
+    /// is taken, so a remote change that lands during the write makes the listener read the aggregate again.
+    /// </summary>
+    public async Task TrackUpdate(T state, Func<Task> write)
+    {
+        var ticket = BeginWrite();
+        await write();
+        await ApplyWritten(ticket, state);
+    }
+
+    /// <summary>
+    /// Runs a delete to the server, then removes the Ids from the cache. The Ids are read before the write, so the
+    /// caller's enumeration cannot change what is removed.
+    /// </summary>
+    public async Task TrackDelete(IEnumerable<int> ids, Func<Task> write)
+    {
+        var deleted = ids.ToList();
+        var ticket = BeginWrite();
+        await write();
+        foreach (var id in deleted)
+        {
+            await ApplyDeleted(ticket, id);
+        }
+    }
+
+    /// <summary>
     /// Replaces the cache with a full load, such as the first read after start-up. Cached items missing from the load
     /// are dropped. Each Id counts as a local write, so a fetch that overlaps the load reads again.
     /// </summary>

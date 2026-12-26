@@ -3,6 +3,7 @@ using System.Linq.Expressions;
 using MongoDB.Driver;
 using NC.Application.CRUD.Ports;
 using NC.Application.HTTP;
+using NC.Application.RealtimeChange;
 using NC.Domain.Abstractions;
 using NC.Exceptions;
 using NC.Krud.Abstractions;
@@ -11,18 +12,30 @@ using NC.Structures;
 
 namespace NC.Storage.REST;
 
+/// <summary>
+/// A repository over one REST endpoint. When a <see cref="ChangeListener{T}"/> is passed in, the repository applies its
+/// own updates and deletes to that listener's cache, so the cache is current without a read. Without one, it only
+/// sends requests.
+/// </summary>
 public abstract class ApiRepository<T, TModel> : IRepository<T>
     where T : class, IEntity
     where TModel : class, IKrudModel<T>, new()
 {
     readonly string _endpoint;
     readonly IRepositoryScopeFactory<T>? _scopeFactory;
+    readonly ChangeListener<T>? _changes;
 
-    protected ApiRepository(string endpoint, NHttpClient client, IRepositoryScopeFactory<T>? scopeFactory = null)
+    protected ApiRepository(
+        string endpoint,
+        NHttpClient client,
+        IRepositoryScopeFactory<T>? scopeFactory = null,
+        ChangeListener<T>? changes = null
+    )
     {
         _endpoint = endpoint;
         Client = client;
         _scopeFactory = scopeFactory;
+        _changes = changes;
     }
 
     static INotifier? Notifier => NotificationHelper.Current;
@@ -128,7 +141,7 @@ public abstract class ApiRepository<T, TModel> : IRepository<T>
     public async Task Delete(int id)
     {
         var url = BuildEndpoint(id);
-        await HandleRequest(Client.Delete(url));
+        await TrackDelete([id], () => HandleRequest(Client.Delete(url)));
     }
 
     public async Task Delete(T item)
@@ -144,13 +157,14 @@ public abstract class ApiRepository<T, TModel> : IRepository<T>
 
     public virtual async Task DeleteMany(IEnumerable<T> items)
     {
-        var models = items.Select(MapModel).ToArray();
+        var deleted = items.ToList();
+        var models = deleted.Select(MapModel).ToArray();
         if (models.Length == 0)
         {
             return;
         }
 
-        await HandleRequest(Client.Delete(BuildEndpoint(), models));
+        await TrackDelete(deleted.Select(item => item.Id), () => HandleRequest(Client.Delete(BuildEndpoint(), models)));
     }
 
     public virtual async Task<T?> Read(Expression<Func<T, bool>> filter)
@@ -188,7 +202,19 @@ public abstract class ApiRepository<T, TModel> : IRepository<T>
 
     public async Task Update(T item)
     {
-        await HandleRequest(UpdateCore(item));
+        await TrackUpdate(item, () => HandleRequest(UpdateCore(item)));
+    }
+
+    // A failed request still updates the cache: HandleRequest logs the failure and returns null, and the write is applied
+    // either way, as the ports already do for a rejected write. See docs/adr/0002-write-through-change-cache.md.
+    Task TrackUpdate(T item, Func<Task> write)
+    {
+        return _changes is null ? write() : _changes.TrackUpdate(item, write);
+    }
+
+    Task TrackDelete(IEnumerable<int> ids, Func<Task> write)
+    {
+        return _changes is null ? write() : _changes.TrackDelete(ids, write);
     }
 
     string BuildEndpointCore(string endpoint, Expression<Func<T, bool>>? filter = null)
