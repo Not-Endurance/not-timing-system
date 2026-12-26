@@ -79,6 +79,11 @@ internal sealed class NoTimingApiDriver : IDisposable
         return Send(HttpMethod.Post, "api/participations", ParticipationModel.MapFrom(participation));
     }
 
+    public Task Update(Participation participation)
+    {
+        return Send(HttpMethod.Patch, "api/participations", ParticipationModel.MapFrom(participation));
+    }
+
     public Task Create(Official official)
     {
         return Send(HttpMethod.Post, "api/officials", OfficialModel.MapFrom(official));

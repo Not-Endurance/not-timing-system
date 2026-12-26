@@ -15,9 +15,10 @@ public class Result : Aggregate, IEventScoped
         ParticipationCategory? category,
         IEnumerable<ParticipationResult> entries,
         int eventId,
+        int domainVersion = 1,
         int? storedDomainVersion = null
     )
-        : base(id, storedDomainVersion: storedDomainVersion)
+        : base(id, domainVersion, storedDomainVersion)
     {
         EventId = eventId;
         RankingId = rankingId;

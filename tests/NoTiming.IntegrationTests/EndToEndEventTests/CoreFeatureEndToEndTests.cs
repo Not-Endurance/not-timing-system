@@ -344,6 +344,11 @@ public sealed class CoreFeatureEndToEndTests
         var finalRankings = await api.ReadRankings(eventInformation.Id);
         var exportableRanking = CreateFeiExportRanking(finalRankings.First());
         await api.Update(exportableRanking);
+        foreach (var entry in exportableRanking.Entries)
+        {
+            // Rankings only point to participations, so the FEI IDs are set on the participation.
+            await api.Update(entry.Participation);
+        }
 
         Assert.True(judge.IsConnected);
         await judge.GetRequiredService<IDashService>().Deactivate();

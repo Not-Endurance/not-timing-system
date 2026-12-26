@@ -7,7 +7,7 @@ using NoTiming.Application.Contracts.Core.Models;
 
 namespace NoTiming.Api.Application.Mongo.Repositories;
 
-public class RankingEventScopedMongoRepository : EventScopedMongoRepository<RankingModel>
+public class RankingEventScopedMongoRepository : ParticipationReferencingMongoRepository<RankingModel>
 {
     readonly ITelemetryService _telemetry;
 
@@ -15,6 +15,11 @@ public class RankingEventScopedMongoRepository : EventScopedMongoRepository<Rank
         : base(context, MongoConstants.NTS_DATABASE, MongoConstants.RANKINGS_COLLECTION)
     {
         _telemetry = telemetry;
+    }
+
+    protected override IEnumerable<IParticipationReference> GetReferences(RankingModel document)
+    {
+        return document.Entries;
     }
 
     protected override UpdateDefinition<RankingModel> GetUpdateDefinition(RankingModel document)

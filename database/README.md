@@ -35,6 +35,25 @@ Before production, take a backup and run the migration against a copy of it firs
 MIGRATION_DRY_RUN=1 npm run migrate:up --prefix database
 ```
 
+## The participation pointers migration
+
+`20261226120000-participation-pointers.js` replaces the participation copies inside rankings and handouts with the participation's id. Before it drops a copy, it merges it into `event_participations`:
+
+- A ranking's value wins over a different value in the participation.
+- A value that only the participation has is kept.
+- A handout's copy is ignored.
+- A participation that no longer exists is restored from a copy.
+
+It stops before writing anything if an event is live, if two rankings hold different corrections, if only the participation is eliminated, or if a copy has different phases. Correct the data by hand and run it again.
+
+Before production, take a backup and dry run it against a copy of production. The dry run lists every difference by event and start number, with both values:
+
+```bash
+MIGRATION_DRY_RUN=1 npm run migrate:up --prefix database
+```
+
+A dry run stops at the first pending migration that supports it, so apply the older migrations to the copy first. A real run prints which fields changed but not their values, because its logs can be public.
+
 ## Running against a database locally
 
 Set `MONGO_CONNECTION_STRING` to the target connection string in your shell for this session, then run:

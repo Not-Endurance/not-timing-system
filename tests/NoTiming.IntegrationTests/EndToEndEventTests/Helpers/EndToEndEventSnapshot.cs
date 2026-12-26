@@ -189,7 +189,7 @@ internal sealed class EndToEndEventSnapshot
             ?? throw new InvalidOperationException($"Could not deserialize setup snapshot '{directory}'.");
 
         var participationsSource = LoadJson(directory, PARTICIPATIONS_FILE);
-        var rankingsSource = LoadJson(directory, RANKINGS_FILE);
+        var rankingsSource = FillParticipations(LoadJson(directory, RANKINGS_FILE), participationsSource);
         var participationModels =
             participationsSource.ToObject<CoreParticipationModel[]>(SnapshotJson.Serializer)
             ?? throw new InvalidOperationException($"Could not deserialize participation snapshot '{directory}'.");
@@ -232,6 +232,18 @@ internal sealed class EndToEndEventSnapshot
         return SnapshotJson.NormalizeNames(
             SnapshotJson.NormalizeMongoDocument(SnapshotJson.Parse(File.ReadAllText(path)))
         );
+    }
+
+    // Stored rankings point to participations. The API returns them with the current participation filled in.
+    static JToken FillParticipations(JToken rankings, JToken participations)
+    {
+        var byId = participations.ToDictionary(x => x["Id"]!.Value<int>());
+        foreach (var entry in rankings.SelectMany(x => x["Entries"]!).Cast<JObject>())
+        {
+            entry["Participation"] = byId[entry["ParticipationId"]!.Value<int>()].DeepClone();
+            entry.Remove("ParticipationId");
+        }
+        return rankings;
     }
 
     static JToken SortParticipations(JToken token)

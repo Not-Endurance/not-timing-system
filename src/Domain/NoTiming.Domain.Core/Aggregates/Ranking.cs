@@ -5,6 +5,9 @@ namespace NoTiming.Domain.Core.Aggregates;
 
 public class Ranking : Aggregate, IEventScoped
 {
+    // Version 2: stored with the participation's id in place of a copy of the participation.
+    const int DOMAIN_VERSION = 2;
+
     public Ranking(
         string? name,
         bool englishNames,
@@ -19,7 +22,7 @@ public class Ranking : Aggregate, IEventScoped
         int? id = null,
         int? storedDomainVersion = null
     )
-        : base(id, storedDomainVersion: storedDomainVersion)
+        : base(id, DOMAIN_VERSION, storedDomainVersion)
     {
         EventId = eventId;
         Name = Required(nameof(Name), name);

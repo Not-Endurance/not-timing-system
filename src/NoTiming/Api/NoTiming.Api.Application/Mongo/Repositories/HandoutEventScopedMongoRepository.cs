@@ -7,7 +7,7 @@ using NoTiming.Application.Contracts.Core.Models;
 
 namespace NoTiming.Api.Application.Mongo.Repositories;
 
-public class HandoutEventScopedMongoRepository : EventScopedMongoRepository<HandoutModel>
+public class HandoutEventScopedMongoRepository : ParticipationReferencingMongoRepository<HandoutModel>
 {
     readonly ITelemetryService _telemetry;
 
@@ -15,6 +15,11 @@ public class HandoutEventScopedMongoRepository : EventScopedMongoRepository<Hand
         : base(context, MongoConstants.NTS_DATABASE, MongoConstants.HANDOUTS_COLLECTION)
     {
         _telemetry = telemetry;
+    }
+
+    protected override IEnumerable<IParticipationReference> GetReferences(HandoutModel document)
+    {
+        return [document];
     }
 
     protected override UpdateDefinition<HandoutModel> GetUpdateDefinition(HandoutModel document)
@@ -29,7 +34,7 @@ public class HandoutEventScopedMongoRepository : EventScopedMongoRepository<Hand
             return Builders<HandoutModel>
                 .Update.Set(x => x.DomainVersion, document.DomainVersion)
                 .Set(x => x.EventId, document.EventId)
-                .Set(x => x.Participation, document.Participation);
+                .Set(x => x.ParticipationId, document.ParticipationId);
         }
         catch (Exception ex)
         {

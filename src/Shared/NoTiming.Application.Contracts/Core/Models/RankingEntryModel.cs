@@ -3,13 +3,14 @@ using NoTiming.Domain.Core.Aggregates;
 
 namespace NoTiming.Application.Contracts.Core.Models;
 
-public class RankingEntryModel
+public class RankingEntryModel : IParticipationReference
 {
     public static RankingEntryModel MapFrom(RankingEntry rankingEntry)
     {
         return new RankingEntryModel
         {
             DomainVersion = rankingEntry.DomainVersion,
+            ParticipationId = rankingEntry.Participation.Id,
             Participation = ParticipationModel.MapFrom(rankingEntry.Participation),
             Rank = rankingEntry.Rank,
             IsNotRanked = rankingEntry.IsNotRanked,
@@ -18,7 +19,10 @@ public class RankingEntryModel
 
     public int DomainVersion { get; set; }
 
-    public ParticipationModel Participation { get; init; } = default!;
+    // Stored in place of the participation. Not part of the API's JSON: clients send and receive the whole participation.
+    [Newtonsoft.Json.JsonIgnore]
+    public int ParticipationId { get; set; }
+    public ParticipationModel Participation { get; set; } = default!;
     public int? Rank { get; set; }
     public bool IsNotRanked { get; init; }
 
