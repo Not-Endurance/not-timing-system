@@ -24,9 +24,10 @@ public static class RealtimeChangeServices
     )
         where T : class, IIdentifiable
     {
-        services.AddScoped(provider =>
-            new ChangeListener<T>(fetch(provider), new TransientRetry(READ_RETRY_DELAYS, TransientReadFailures.IsTransient))
-        );
+        services.AddScoped(provider => new ChangeListener<T>(
+            fetch(provider),
+            new TransientRetry(READ_RETRY_DELAYS, TransientReadFailures.IsTransient)
+        ));
         return services;
     }
 }

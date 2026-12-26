@@ -1,6 +1,6 @@
 using NC.Application.RealtimeChange;
-using NC.Application.RPC.Changes;
 using NC.Application.Retries;
+using NC.Application.RPC.Changes;
 using Xunit;
 
 namespace NC.Tests.RealtimeChange;

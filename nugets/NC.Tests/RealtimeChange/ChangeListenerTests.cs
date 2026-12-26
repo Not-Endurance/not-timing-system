@@ -1,7 +1,7 @@
 using System.Net;
 using NC.Application.RealtimeChange;
-using NC.Application.RPC.Changes;
 using NC.Application.Retries;
+using NC.Application.RPC.Changes;
 using Xunit;
 
 namespace NC.Tests.RealtimeChange;
@@ -86,10 +86,7 @@ public sealed class ChangeListenerTests
     [Fact]
     public async Task Handle_WhenRemoteNoticeForThisKind_ShouldFetchAndStoreTheState()
     {
-        var read = new FakeRepository
-        {
-            OnRead = _ => Task.FromResult<Thing?>(new Thing { Id = 7, Name = "fetched" }),
-        };
+        var read = new FakeRepository { OnRead = _ => Task.FromResult<Thing?>(new Thing { Id = 7, Name = "fetched" }) };
         var listener = CreateListener(read);
 
         await listener.Handle(Notice(7), isRemote: true);
@@ -113,10 +110,7 @@ public sealed class ChangeListenerTests
     [Fact]
     public async Task Handle_WhenNoticeIsOwnCreateForAnUncachedItem_ShouldFetchIt()
     {
-        var read = new FakeRepository
-        {
-            OnRead = _ => Task.FromResult<Thing?>(new Thing { Id = 7, Name = "created" }),
-        };
+        var read = new FakeRepository { OnRead = _ => Task.FromResult<Thing?>(new Thing { Id = 7, Name = "created" }) };
         var listener = CreateListener(read);
 
         await listener.Handle(Notice(7), isRemote: false);
@@ -263,6 +257,11 @@ public sealed class ChangeListenerTests
 
     static ChangeNotice Notice(int id, string kind = nameof(Thing))
     {
-        return new ChangeNotice { Id = id, Kind = kind, WriterId = "another-client" };
+        return new ChangeNotice
+        {
+            Id = id,
+            Kind = kind,
+            WriterId = "another-client",
+        };
     }
 }

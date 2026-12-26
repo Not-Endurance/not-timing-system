@@ -1,6 +1,6 @@
 using NC.Application.RealtimeChange;
-using NC.Application.RPC.Changes;
 using NC.Application.Retries;
+using NC.Application.RPC.Changes;
 using Xunit;
 
 namespace NC.Tests.RealtimeChange;
@@ -27,7 +27,8 @@ public sealed class ChangeTrackingRepositoryTests
         var (repository, listener) = Build(inner);
         var release = new TaskCompletionSource();
         inner.OnWrite = () => release.Task;
-        inner.OnRead = _ => Task.FromResult<Thing?>(new Thing { Id = 7, Name = "updated, then changed by another client" });
+        inner.OnRead = _ =>
+            Task.FromResult<Thing?>(new Thing { Id = 7, Name = "updated, then changed by another client" });
 
         var write = repository.Update(new Thing { Id = 7, Name = "updated" });
         await listener.Handle(Notice(7), isRemote: true);
@@ -61,7 +62,13 @@ public sealed class ChangeTrackingRepositoryTests
             await repository.Update(new Thing { Id = id });
         }
 
-        await repository.DeleteMany(new[] { new Thing { Id = 1 }, new Thing { Id = 2 } });
+        await repository.DeleteMany(
+            new[]
+            {
+                new Thing { Id = 1 },
+                new Thing { Id = 2 },
+            }
+        );
 
         Assert.Equal(new[] { 3 }, listener.Cache.Select(x => x.Id));
     }
@@ -118,6 +125,11 @@ public sealed class ChangeTrackingRepositoryTests
 
     static ChangeNotice Notice(int id)
     {
-        return new ChangeNotice { Id = id, Kind = nameof(Thing), WriterId = "another-client" };
+        return new ChangeNotice
+        {
+            Id = id,
+            Kind = nameof(Thing),
+            WriterId = "another-client",
+        };
     }
 }

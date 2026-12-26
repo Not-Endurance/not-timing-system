@@ -48,12 +48,13 @@ public sealed class TransientRetryTests
         var retry = CreateRetry(out waits);
         var attempts = 0;
 
-        await Assert.ThrowsAsync<HttpRequestException>(() =>
-            retry.Run<int>(() =>
-            {
-                attempts++;
-                throw new HttpRequestException("connection reset");
-            })
+        await Assert.ThrowsAsync<HttpRequestException>(
+            () =>
+                retry.Run<int>(() =>
+                {
+                    attempts++;
+                    throw new HttpRequestException("connection reset");
+                })
         );
 
         Assert.Equal(4, attempts);
@@ -66,8 +67,8 @@ public sealed class TransientRetryTests
         var waits = new List<TimeSpan>();
         var retry = CreateRetry(out waits);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            retry.Run<int>(() => throw new InvalidOperationException("not found"))
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => retry.Run<int>(() => throw new InvalidOperationException("not found"))
         );
 
         Assert.Empty(waits);
