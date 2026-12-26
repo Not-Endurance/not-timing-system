@@ -23,21 +23,32 @@ internal sealed class DashboardFeature
     readonly JudgeDriver _judge;
     readonly UiDriver _ui;
     readonly NoTimingApiDriver _api;
+    readonly ManualTimeProvider _time;
     readonly EventInformation _eventInformation;
     readonly HashSet<int> _manuallyEliminated = [];
     int _innerWaveNumber;
     int _outerWaveNumber;
 
-    public DashboardFeature(JudgeDriver judge, UiDriver ui, NoTimingApiDriver api, EventInformation eventInformation)
+    public DashboardFeature(
+        JudgeDriver judge,
+        UiDriver ui,
+        NoTimingApiDriver api,
+        ManualTimeProvider time,
+        EventInformation eventInformation
+    )
     {
         _judge = judge;
         _ui = ui;
         _api = api;
+        _time = time;
         _eventInformation = eventInformation;
     }
 
     public async Task<DashboardFeatureResult> SnapshotWave(IReadOnlyList<EndToEndPhaseSnapshot> wave)
     {
+        // The judge and the Ui stamp their own changes with the clock, so it moves to just after the wave's last recorded
+        // time before the wave runs. It only moves forward, as the event does.
+        _time.AdvanceTo(LatestRecordedTime(wave).AddMinutes(1));
         var outerWaveNumber = ++_outerWaveNumber;
         var publishedGroups = 0;
 
@@ -64,13 +75,13 @@ internal sealed class DashboardFeature
                 FEATURE,
                 $"Wave {outerWaveNumber}: assert startlists after arrival group",
                 group,
-                () => CoreAssertions.AssertStartlistsMatchPersisted(_api, _judge, _ui, _eventInformation.Id)
+                () => CoreAssertions.AssertStartlistsMatchPersisted(_api, _judge, _ui, _time, _eventInformation.Id)
             );
             await FeatureStep.Run(
                 FEATURE,
                 $"Wave {outerWaveNumber}: assert arrivelist after arrival group",
                 group,
-                () => CoreAssertions.AssertArrivelistMatchesPersisted(_api, _ui, _eventInformation.Id)
+                () => CoreAssertions.AssertArrivelistMatchesPersisted(_api, _ui, _time, _eventInformation.Id)
             );
         }
 
@@ -157,13 +168,13 @@ internal sealed class DashboardFeature
                 FEATURE,
                 $"Wave {outerWaveNumber}: assert startlists after presentation group",
                 group,
-                () => CoreAssertions.AssertStartlistsMatchPersisted(_api, _judge, _ui, _eventInformation.Id)
+                () => CoreAssertions.AssertStartlistsMatchPersisted(_api, _judge, _ui, _time, _eventInformation.Id)
             );
             await FeatureStep.Run(
                 FEATURE,
                 $"Wave {outerWaveNumber}: assert arrivelist after presentation group",
                 group,
-                () => CoreAssertions.AssertArrivelistMatchesPersisted(_api, _ui, _eventInformation.Id)
+                () => CoreAssertions.AssertArrivelistMatchesPersisted(_api, _ui, _time, _eventInformation.Id)
             );
         }
 
@@ -175,6 +186,13 @@ internal sealed class DashboardFeature
         var innerWaveNumber = _innerWaveNumber + 1;
         var pending = innerWaveNumber % 2 == 0 ? " with Judge disconnected" : "";
         return $"Wave {outerWaveNumber}, inner wave {innerWaveNumber}: {action}{pending}";
+    }
+
+    static DateTimeOffset LatestRecordedTime(IReadOnlyList<EndToEndPhaseSnapshot> wave)
+    {
+        return wave.SelectMany(x => new[] { x.ArriveTime, x.PresentTime, x.RepresentTime })
+            .OfType<DateTimeOffset>()
+            .Max();
     }
 
     async Task<int> PublishSnapshotGroup(
@@ -371,7 +389,7 @@ internal sealed class DashboardFeature
             participation => participation.Phases[entry.PhaseIndex].IsComplete(),
             TimeSpan.FromSeconds(10)
         );
-        await CoreAssertions.AssertStartlistsMatchPersisted(_api, _judge, _ui, _eventInformation.Id);
+        await CoreAssertions.AssertStartlistsMatchPersisted(_api, _judge, _ui, _time, _eventInformation.Id);
     }
 
     async Task ApplyManualElimination(EndToEndPhaseSnapshot entry)

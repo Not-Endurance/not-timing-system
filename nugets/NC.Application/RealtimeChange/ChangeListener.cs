@@ -1,4 +1,3 @@
-using NC.Application.CRUD.Ports;
 using NC.Application.RPC.Changes;
 using NC.Application.Retries;
 using NC.Async;
@@ -16,15 +15,20 @@ public sealed class ChangeListener<T>
     where T : class, IIdentifiable
 {
     readonly object _gate = new();
-    readonly IRead<T> _read;
+    readonly Func<int, Task<T?>> _fetch;
     readonly TransientRetry _retry;
     readonly KeyedCoalesceInvoker<int> _fetches = new();
     readonly Dictionary<int, long> _localWrites = [];
     long _remoteChanges;
 
-    public ChangeListener(IRead<T> read, TransientRetry retry)
+    /// <param name="fetch">
+    /// Reads one aggregate by Id. It must apply whatever scope the client is held to, such as the event, because a read
+    /// by Id alone can return another scope's aggregate. It returns null only when the read succeeded and found nothing,
+    /// and it throws when the request failed, so the listener can keep the cached state on a failure.
+    /// </param>
+    public ChangeListener(Func<int, Task<T?>> fetch, TransientRetry retry)
     {
-        _read = read;
+        _fetch = fetch;
         _retry = retry;
     }
 
@@ -52,6 +56,42 @@ public sealed class ChangeListener<T>
     internal Task ApplyDeleted(WriteTicket ticket, int id)
     {
         return ApplyLocal(ticket, id, null);
+    }
+
+    /// <summary>
+    /// Stores a state this client has just written, without a read. A fetch that overlaps it reads again, as it does
+    /// for a write through the repository.
+    /// </summary>
+    public Task Apply(T state)
+    {
+        return ApplyLocal(BeginWrite(), state.Id, state);
+    }
+
+    /// <summary>
+    /// Replaces the cache with a full load, such as the first read after start-up. Cached items missing from the load
+    /// are dropped. Each Id counts as a local write, so a fetch that overlaps the load reads again.
+    /// </summary>
+    public void Replace(IEnumerable<T> states)
+    {
+        var loaded = states.ToList();
+        lock (_gate)
+        {
+            var loadedIds = loaded.Select(state => state.Id).ToHashSet();
+            foreach (var id in Cache.Select(item => item.Id).ToList())
+            {
+                if (!loadedIds.Contains(id))
+                {
+                    _localWrites[id] = LocalWritesOf(id) + 1;
+                    Store(id, null);
+                }
+            }
+
+            foreach (var state in loaded)
+            {
+                _localWrites[state.Id] = LocalWritesOf(state.Id) + 1;
+                Store(state.Id, state);
+            }
+        }
     }
 
     /// <summary>
@@ -96,24 +136,9 @@ public sealed class ChangeListener<T>
                 localWritesBefore = LocalWritesOf(id);
             }
 
-            T? state;
-            try
-            {
-                state = await _retry.Run(() => _read.Read(id));
-            }
-            catch (Exception)
-            {
-                // The state we hold may be out of date and nothing else will correct it, so drop it. A local write
-                // that landed during the failed read is newer than what we hold, so it stays.
-                lock (_gate)
-                {
-                    if (LocalWritesOf(id) == localWritesBefore)
-                    {
-                        Store(id, null);
-                    }
-                }
-                throw;
-            }
+            // A failed read throws and leaves the cached state as it is. It is not a deletion, and a missing row is
+            // worse than a stale one, which the next change for this aggregate corrects.
+            var state = await _retry.Run(() => _fetch(id));
 
             lock (_gate)
             {

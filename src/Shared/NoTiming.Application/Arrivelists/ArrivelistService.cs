@@ -20,21 +20,24 @@ public class ArrivelistService
 {
     readonly IEventScopedRepository<Participation> _participations;
     readonly INoTimingSocketContext? _socketContext;
+    readonly TimeProvider _time;
     UniqueParticipations _state = new();
 
-    public ArrivelistService(IEventScopedRepository<Participation> participations)
-        : this(participations, null) { }
+    public ArrivelistService(IEventScopedRepository<Participation> participations, TimeProvider time)
+        : this(participations, time, null) { }
 
     public ArrivelistService(
         IEventScopedRepository<Participation> participations,
+        TimeProvider time,
         INoTimingSocketContext? socketContext
     )
     {
         _participations = participations;
+        _time = time;
         _socketContext = socketContext;
     }
 
-    public Arrivelist Arrivelist { get; private set; } = new([]);
+    public Arrivelist Arrivelist { get; private set; } = new([], DateTimeOffset.MinValue);
     public IReadOnlyList<ArrivelistEntry> Entries => Arrivelist.Entries;
 
     protected override async Task<bool> InitializeState()
@@ -42,13 +45,13 @@ public class ArrivelistService
         if (_socketContext?.Event == null && _socketContext != null)
         {
             _state.Clear();
-            Arrivelist = new Arrivelist([]);
+            Arrivelist = Empty();
             return false;
         }
 
         var participations = await _participations.ReadMany(x => !x.IsComplete() && !x.IsEliminated());
         _state = new UniqueParticipations(participations);
-        Arrivelist = new Arrivelist(_state);
+        Arrivelist = Build();
         return Entries.Any();
     }
 
@@ -66,14 +69,14 @@ public class ArrivelistService
     public Task Handle(EventDisconnected notification, CancellationToken cancellationToken)
     {
         _state.Clear();
-        Arrivelist = new Arrivelist([]);
+        Arrivelist = Empty();
         ClearState();
         return Task.CompletedTask;
     }
 
     public void Tick()
     {
-        Arrivelist = new Arrivelist(_state);
+        Arrivelist = Build();
         EmitChanged();
     }
 
@@ -96,7 +99,17 @@ public class ArrivelistService
                 break;
         }
 
-        Arrivelist = new Arrivelist(_state);
+        Arrivelist = Build();
         EmitChanged();
+    }
+
+    Arrivelist Build()
+    {
+        return new Arrivelist(_state, _time.GetLocalNow());
+    }
+
+    Arrivelist Empty()
+    {
+        return new Arrivelist([], _time.GetLocalNow());
     }
 }

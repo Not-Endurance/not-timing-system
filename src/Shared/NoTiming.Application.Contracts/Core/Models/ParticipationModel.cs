@@ -54,6 +54,7 @@ public class ParticipationModel
         return new ParticipationChangedNotice
         {
             Id = Id,
+            Kind = nameof(Participation),
             ParticipationId = Id,
             WriterId = pending.WriterId,
         };

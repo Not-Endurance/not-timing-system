@@ -34,6 +34,12 @@ public sealed class ChangeCache<T> : IReadOnlyList<T>, IObservable
         _items.Remove(id);
     }
 
+    /// <summary>The cached state with this Id, or null when none is cached.</summary>
+    public T? Find(int id)
+    {
+        return _items.FirstOrDefault(item => item.Id == id);
+    }
+
     public IEnumerator<T> GetEnumerator()
     {
         return _items.GetEnumerator();

@@ -112,7 +112,7 @@ public sealed class ChangeTrackingRepositoryTests
             TransientReadFailures.IsTransient,
             (_, _) => Task.CompletedTask
         );
-        var listener = new ChangeListener<Thing>(inner, retry);
+        var listener = new ChangeListener<Thing>(inner.Read, retry);
         return (new ChangeTrackingRepository<Thing>(inner, listener), listener);
     }
 

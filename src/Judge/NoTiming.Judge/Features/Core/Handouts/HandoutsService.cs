@@ -26,18 +26,21 @@ public class HandoutsService
     readonly IEventScopedRepository<Handout> _handoutRepository;
     readonly IEventScopedRepository<Participation> _participations;
     readonly IEventScopedRepository<Official> _officials;
+    readonly TimeProvider _time;
 
     public HandoutsService(
         INoTimingSocketContext socketContext,
         IEventScopedRepository<Handout> handouts,
         IEventScopedRepository<Participation> participations,
-        IEventScopedRepository<Official> officials
+        IEventScopedRepository<Official> officials,
+        TimeProvider time
     )
     {
         _socketContext = socketContext;
         _handoutRepository = handouts;
         _participations = participations;
         _officials = officials;
+        _time = time;
     }
 
     public IReadOnlyList<ResultsDocument> Documents => State;
@@ -95,7 +98,7 @@ public class HandoutsService
     /// </summary>
     public async Task Handle(ParticipationChanged notification, CancellationToken cancellationToken)
     {
-        if (!notification.Participation.IsHandoutDue(DateTimeOffset.Now))
+        if (!notification.Participation.IsHandoutDue(_time.GetUtcNow()))
         {
             return;
         }

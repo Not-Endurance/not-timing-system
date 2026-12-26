@@ -47,7 +47,17 @@ internal sealed class UiDriver : IAsyncDisposable
     /// host in its configuration, so the driver sets none either and the Ui calls the origin it is served from. Null makes
     /// the host the Ui's address too.
     /// </param>
-    public UiDriver(Uri noTimingBaseUrl, string? sessionCookie, string clientName, Uri? uiBaseAddress = null)
+    /// <param name="time">
+    /// The clock the Ui reads. Null uses the system clock. Pass the same clock as the judge and the test's expectations so
+    /// they agree on what is started, late and due.
+    /// </param>
+    public UiDriver(
+        Uri noTimingBaseUrl,
+        string? sessionCookie,
+        string clientName,
+        Uri? uiBaseAddress = null,
+        TimeProvider? time = null
+    )
     {
         _clientName = clientName;
         var configuration = DriverConfiguration.Create(
@@ -59,6 +69,8 @@ internal sealed class UiDriver : IAsyncDisposable
         var services = new ServiceCollection();
 
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Warning));
+        // Registered before AddNoTimingUiApplication, which only adds the system clock when none is registered.
+        services.AddSingleton(time ?? TimeProvider.System);
         services.ConfigureNoTimingStorage(configuration).AddRestApiStorage();
         services.AddNoTimingUiApplication(
             configuration,

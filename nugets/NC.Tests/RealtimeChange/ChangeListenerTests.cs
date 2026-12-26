@@ -171,15 +171,15 @@ public sealed class ChangeListenerTests
     }
 
     [Fact]
-    public async Task Handle_WhenRetriesRunOut_ShouldRemoveTheStaleStateAndThrow()
+    public async Task Handle_WhenRetriesRunOut_ShouldKeepTheCachedStateAndThrow()
     {
         var read = new FakeRepository { OnRead = _ => throw new HttpRequestException("server down") };
         var listener = CreateListener(read);
-        await listener.ApplyWritten(listener.BeginWrite(), new Thing { Id = 7, Name = "stale" });
+        await listener.ApplyWritten(listener.BeginWrite(), new Thing { Id = 7, Name = "kept" });
 
         await Assert.ThrowsAsync<HttpRequestException>(() => listener.Handle(Notice(7), isRemote: true));
 
-        Assert.Empty(listener.Cache);
+        Assert.Equal("kept", listener.Cache.Single().Name);
         Assert.Equal(4, read.Reads.Count);
     }
 
@@ -258,7 +258,7 @@ public sealed class ChangeListenerTests
             TransientReadFailures.IsTransient,
             (_, _) => Task.CompletedTask
         );
-        return new ChangeListener<Thing>(read, retry);
+        return new ChangeListener<Thing>(read.Read, retry);
     }
 
     static ChangeNotice Notice(int id, string kind = nameof(Thing))

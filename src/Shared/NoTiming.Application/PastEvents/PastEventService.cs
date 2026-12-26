@@ -20,6 +20,7 @@ public class PastEventService : NStatefulService, IPastEventService, IKrudListBe
     readonly IRepository<Participation> _participations;
     readonly IRepository<Ranking> _rankingRepository;
     readonly IRepository<Official> _officialRepository;
+    readonly TimeProvider _time;
     readonly List<EventInformation> _pastEvents = [];
     IReadOnlyList<Ranking> _rankings = [];
     IReadOnlyList<Official> _officials = [];
@@ -30,13 +31,15 @@ public class PastEventService : NStatefulService, IPastEventService, IKrudListBe
         IEventInformationRepository events,
         IRepository<Participation> participations,
         IRepository<Ranking> rankingRepository,
-        IRepository<Official> officialRepository
+        IRepository<Official> officialRepository,
+        TimeProvider time
     )
     {
         _events = events;
         _participations = participations;
         _rankingRepository = rankingRepository;
         _officialRepository = officialRepository;
+        _time = time;
     }
 
     public IReadOnlyList<EventInformation> Events => _pastEvents.AsReadOnly();
@@ -79,7 +82,7 @@ public class PastEventService : NStatefulService, IPastEventService, IKrudListBe
         var participations = await _participations.ReadMany(x => x.EventId == selectedEventId);
         _rankings = (await _rankingRepository.ReadMany(x => x.EventId == selectedEventId)).ToList();
         _officials = (await _officialRepository.ReadMany(x => x.EventId == selectedEventId)).ToList();
-        _startlist = new Startlist(participations);
+        _startlist = new Startlist(participations, _time.GetLocalNow());
         _currentRanking = _rankings.FirstOrDefault();
         EmitChanged();
     }

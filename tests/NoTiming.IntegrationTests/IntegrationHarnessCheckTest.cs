@@ -216,7 +216,9 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
             IntegrationPayloadFactory.ActiveParticipation(eventId, manualNumber, id: 5903, startTime: start)
         );
 
-        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl);
+        // The judge's clock is inside the first phase's rest: after its presentation, before the next phase starts.
+        var clock = new ManualTimeProvider(start.AddMinutes(40));
+        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl, clock);
         await judge.Start();
         await judge.Connect(eventInformation);
 
@@ -249,6 +251,8 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
 
         var finalArrival = firstPresentation.AddMinutes(75);
         var finalPresentation = finalArrival.AddMinutes(5);
+        // The rest is over: the next phase has started, so the final phase's changes are not handout-due.
+        clock.Set(finalArrival);
         await judge.Record(IntegrationPayloadFactory.AutomaticSnapshot(selectedNumber, finalArrival));
         await judge.Record(IntegrationPayloadFactory.AutomaticSnapshot(selectedNumber, finalPresentation));
 
@@ -398,6 +402,8 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
         var riNumber = 53;
         var criNumber = 54;
         var baseTime = DateTimeOffset.UtcNow.Date.AddHours(10);
+        // The Ui stamps each presentation with the clock, so the clock is set after every time this test records (10:50).
+        var clock = new ManualTimeProvider(baseTime.AddHours(2));
         var eventInformation = IntegrationPayloadFactory.EventInformation(eventId);
         using var api = new NoTimingApiDriver(_fixture);
 
@@ -439,16 +445,18 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
         );
         await api.Create(IntegrationPayloadFactory.Official(eventId, officialUser.Id, id: 6601));
 
-        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl);
+        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl, clock);
         await using var officialUi = new UiDriver(
             _fixture.NoTimingBaseUrl,
             await _fixture.SignInAsync(OFFICIAL_USER),
-            "PresentlistOfficialUi"
+            "PresentlistOfficialUi",
+            time: clock
         );
         await using var participantUi = new UiDriver(
             _fixture.NoTimingBaseUrl,
             await _fixture.SignInAsync(PARTICIPANT_USER),
-            "PresentlistParticipantUi"
+            "PresentlistParticipantUi",
+            time: clock
         );
 
         await judge.Start();

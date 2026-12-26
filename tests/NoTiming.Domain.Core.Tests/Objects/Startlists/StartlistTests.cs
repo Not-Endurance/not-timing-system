@@ -10,6 +10,9 @@ namespace NoTiming.Domain.Core.Tests.Objects.Startlists;
 
 public sealed class StartlistTests
 {
+    /// <summary>The fixed time the startlists in these tests are built for.</summary>
+    static readonly DateTimeOffset Now = new(2026, 12, 26, 10, 0, 0, TimeSpan.FromHours(2));
+
     [Fact]
     public void Upcoming_WhenMultipleStagesExist_ShouldKeepOneOrderedList()
     {
@@ -19,7 +22,8 @@ public sealed class StartlistTests
                 CreateParticipation(101, starts[0], phaseNumber: 2),
                 CreateParticipation(102, starts[1], phaseNumber: 1),
                 CreateParticipation(103, starts[2], phaseNumber: 2),
-            ]
+            ],
+            Now
         );
 
         Assert.Equal([101, 102, 103], startlist.Upcoming.Select(x => x.Number));
@@ -31,7 +35,7 @@ public sealed class StartlistTests
     public void Upcoming_WhenParticipationIsEliminated_ShouldExcludeFromUpcomingAndKeepHistory()
     {
         var phases = CreateHistoryAndFuturePhases();
-        var startlist = new Startlist([CreateParticipation(201, phases, new Withdrawn())]);
+        var startlist = new Startlist([CreateParticipation(201, phases, new Withdrawn())], Now);
 
         Assert.DoesNotContain(startlist.Upcoming, x => x.Number == 201);
         var history = Assert.Single(startlist.History.Where(x => x.Number == 201));
@@ -40,7 +44,7 @@ public sealed class StartlistTests
 
     static DateTimeOffset[] CreateUpcomingStarts()
     {
-        var now = DateTimeOffset.Now;
+        var now = Now;
         var latestBaseTime = new TimeSpan(23, 40, 0);
         var baseTime = now.TimeOfDay.Add(TimeSpan.FromMinutes(20));
         if (baseTime > latestBaseTime)
@@ -54,7 +58,7 @@ public sealed class StartlistTests
 
     static Phase[] CreateHistoryAndFuturePhases()
     {
-        var now = DateTimeOffset.Now;
+        var now = Now;
         var firstStart = now.AddHours(-2);
         var firstArrive = firstStart.AddHours(1);
         var firstPresent = firstArrive.AddMinutes(5);

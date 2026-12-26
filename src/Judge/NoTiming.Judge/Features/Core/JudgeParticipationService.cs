@@ -1,11 +1,13 @@
 using NC.Application.Behinds.Adapters;
 using NC.Application.DomainEvents;
+using NC.Application.RealtimeChange;
 using NC.Async.Extensions;
 using NC.Exceptions;
 using NC.Injection;
 using NC.Krud.Abstractions;
 using NC.Startup;
 using NoTiming.Application.Contracts.Core;
+using NoTiming.Application.Contracts.Notices;
 using NoTiming.Application.Contracts.Socket;
 using NoTiming.Application.Contracts.Watcher.Models;
 using NoTiming.Domain.Aggregates;
@@ -36,6 +38,7 @@ public class JudgeParticipationService
     readonly SemaphoreSlim _refreshGate = new(1, 1);
     readonly IParticipationCommands _commands;
     readonly IDomainEventDispatcher _domainEventDispatcher;
+    readonly ChangeListener<Participation> _changes;
     readonly IEventScopedRepository<Participation> _participationRepository;
     readonly INoTimingSocketContext _socketContext;
     Participation? _selectedParticipation;
@@ -43,18 +46,20 @@ public class JudgeParticipationService
     public JudgeParticipationService(
         INoTimingSocketContext socketContext,
         IEventScopedRepository<Participation> participationRepository,
+        ChangeListener<Participation> changes,
         IParticipationCommands commands,
         IDomainEventDispatcher domainEventDispatcher
     )
     {
         _socketContext = socketContext;
         _participationRepository = participationRepository;
+        _changes = changes;
         _commands = commands;
         _domainEventDispatcher = domainEventDispatcher;
     }
 
     public IReadOnlyList<int> RecentlyChanged => _recentlyChanged;
-    public IReadOnlyList<Participation> Participations { get; private set; } = [];
+    public IReadOnlyList<Participation> Participations => _changes.Cache;
     public bool IsInspectionRequested => Selected?.Phases.Current.IsRequiredInspectionRequested ?? false;
     public bool IsRepresentRequested => Selected?.Phases.Current.IsReinspectionRequested ?? false;
     public bool IsEliminated => Selected?.Eliminated != null;
@@ -80,7 +85,7 @@ public class JudgeParticipationService
             return false;
         }
         var selected = _selectedParticipation;
-        Participations = await _participationRepository.ReadMany().AsReadOnly();
+        _changes.Replace(await _participationRepository.ReadMany());
         Selected = ResolveSelectedParticipation(selected);
         return Participations.Any();
     }
@@ -109,27 +114,29 @@ public class JudgeParticipationService
         var changed = await _commands.RecordSnapshots(group);
         foreach (var participation in changed)
         {
+            await _changes.Apply(participation);
             await ApplyChange(participation, isRemote: false);
         }
         EmitChanged();
     }
 
     /// <summary>
-    /// A change made by any client, announced by the event bus. The state is fetched again, and refreshes run one at a
-    /// time, so a slower read cannot put older state in place of newer state.
+    /// A change made by another client, announced by the event bus. The listener fetches the state, and refreshes run
+    /// one at a time, so a slower read cannot put older state in place of newer state.
     /// </summary>
-    public async Task Refresh(int participationId, bool isRemote)
+    public async Task Refresh(ParticipationChangedNotice notice)
     {
         await _refreshGate.WaitAsync();
         try
         {
-            var participation = await _participationRepository.Read(x => x.Id == participationId);
+            await _changes.Handle(notice, isRemote: true);
+            var participation = _changes.Cache.Find(notice.Id);
             if (participation == null)
             {
                 return;
             }
 
-            await ApplyChange(participation, isRemote);
+            await ApplyChange(participation, isRemote: true);
             EmitChanged();
         }
         finally
@@ -197,25 +204,15 @@ public class JudgeParticipationService
     {
         if (updated != null)
         {
+            await _changes.Apply(updated);
             await ApplyChange(updated, isRemote: false);
         }
         EmitChanged();
     }
 
+    /// <summary>Moves the selection, marks remote changes, and dispatches. The cache must already hold the state.</summary>
     async Task ApplyChange(Participation participation, bool isRemote)
     {
-        var list = Participations.ToList();
-        var index = list.FindIndex(x => x.Id == participation.Id);
-        if (index >= 0)
-        {
-            list[index] = participation;
-        }
-        else
-        {
-            list.Add(participation);
-        }
-        Participations = list.AsReadOnly();
-
         if (Selected?.Id == participation.Id)
         {
             _selectedParticipation = participation;

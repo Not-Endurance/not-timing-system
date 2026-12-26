@@ -1,5 +1,6 @@
 using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Application.Contracts.Shared;
+using NoTiming.Domain.Core.Aggregates;
 
 namespace NoTiming.Application.Tests.Outbox;
 
@@ -24,6 +25,16 @@ public sealed class ParticipationModelOutboxTests
         Assert.Equal(42, notice.Id);
         Assert.Equal(42, notice.ParticipationId);
         Assert.Equal("client-a", notice.WriterId);
+    }
+
+    [Fact]
+    public void ToEvent_ShouldNameTheClientAggregateAsKind()
+    {
+        var model = new ParticipationModel { Id = 42 };
+
+        var notice = model.ToEvent(new PendingNotice { WriterId = "client-a" });
+
+        Assert.Equal(typeof(Participation).Name, notice.Kind);
     }
 
     [Fact]
