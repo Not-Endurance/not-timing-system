@@ -12,12 +12,12 @@ namespace NoTiming.Api.Controllers;
 [Authorize]
 public class SnapshotController : ApiControllerBase
 {
-    readonly SnapshotApplicationService _snapshots;
+    readonly SnapshotApiService _snapshots;
 
     public SnapshotController(
         IFunctionLogger<SnapshotController> logger,
         ITelemetryService telemetry,
-        SnapshotApplicationService snapshots
+        SnapshotApiService snapshots
     )
         : base(logger, telemetry)
     {

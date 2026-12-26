@@ -15,7 +15,6 @@ using NoTiming.Domain.Objects;
 using NoTiming.Domain.Watcher;
 using NoTiming.IntegrationTests.Drivers;
 using NoTiming.IntegrationTests.Infrastructure;
-using NoTiming.Judge.Contracts.Features.Core.Dashboard;
 using NoTiming.Judge.Contracts.Features.Core.Handouts;
 using NoTiming.Shared.Localization;
 using NoTiming.Ui.Contracts.API;
@@ -514,9 +513,9 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
             TimeSpan.FromMinutes(5)
         );
         await SelectJudgeParticipation(judge, representNumber);
-        await judge.GetRequiredService<IInspectionService>().RequestRepresent(true);
+        await judge.GetRequiredService<IParticipationRepository>().SetRepresentation(judge.SelectedId, true);
         var pendingRepresentationInspectionException = await Assert.ThrowsAnyAsync<Exception>(
-            () => judge.GetRequiredService<IInspectionService>().RequestInspection(true)
+            () => judge.GetRequiredService<IParticipationRepository>().SetInspection(judge.SelectedId, true)
         );
         // The judge now receives the API's localized refusal text rather than the resource key.
         Assert.Contains("Required Inspection", pendingRepresentationInspectionException.Message);
@@ -543,7 +542,7 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
 
         await RecordArrivalAndPresentation(officialUi, riNumber, baseTime.AddMinutes(20), TimeSpan.FromMinutes(5));
         await SelectJudgeParticipation(judge, riNumber);
-        await judge.GetRequiredService<IInspectionService>().RequestInspection(true);
+        await judge.GetRequiredService<IParticipationRepository>().SetInspection(judge.SelectedId, true);
 
         await RecordArrivalAndPresentation(officialUi, criNumber, baseTime.AddMinutes(30), TimeSpan.FromMinutes(20));
 

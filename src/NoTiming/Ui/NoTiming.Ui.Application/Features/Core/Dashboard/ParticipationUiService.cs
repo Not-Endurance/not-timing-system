@@ -13,7 +13,7 @@ namespace NoTiming.Ui.Application.Features.Core.Dashboard;
 /// The participations still to be started. Reads the realtime cache directly and keeps no copy, so a change only needs
 /// to emit for the views to render again.
 /// </summary>
-public class ParticipationService
+public class ParticipationUiService
     : NStatefulService,
         IParticipationContext,
         INotificationHandler<Changed<Participation>>,
@@ -25,10 +25,10 @@ public class ParticipationService
     readonly INoTimingSocketContext? _socketContext;
     int? _selectedId;
 
-    public ParticipationService(ChangeListener<Participation> changes)
+    public ParticipationUiService(ChangeListener<Participation> changes)
         : this(changes, null) { }
 
-    public ParticipationService(ChangeListener<Participation> changes, INoTimingSocketContext? socketContext)
+    public ParticipationUiService(ChangeListener<Participation> changes, INoTimingSocketContext? socketContext)
     {
         _changes = changes;
         _socketContext = socketContext;

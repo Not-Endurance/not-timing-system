@@ -17,7 +17,6 @@ using NoTiming.Domain.Aggregates;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.IntegrationTests.Infrastructure;
 using NoTiming.Judge;
-using NoTiming.Judge.Contracts.Features.Core.Dashboard;
 using NoTiming.Storage;
 
 namespace NoTiming.IntegrationTests.Drivers;
@@ -55,6 +54,7 @@ internal sealed class JudgeDriver : IAsyncDisposable
 
     public IReadOnlyList<Participation> Participations => _participationContext.Participations;
     public IReadOnlyList<int> RecentlyChanged => _participationContext.RecentlyChanged;
+    public int SelectedId => _participationContext.RequireSelected().Id;
     public bool IsConnected => _socketService.IsConnected;
     public string ParticipationRepositoryType => _participationRepository.GetType().FullName ?? "unknown";
     public string HttpBaseUrl => _httpSettings.Value.Url ?? "";

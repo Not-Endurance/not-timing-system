@@ -1,14 +1,17 @@
 using NC.Blazor.Components.Abstractions;
-using NoTiming.Judge.Contracts.Features.Core.Dashboard;
+using NoTiming.Application.Contracts.Core;
 
 namespace NoTiming.Judge.Blazor.Features.Core.Dashboards.Components.Eliminations.Forms.Shared;
 
 public abstract class EliminationFormBehind : NComponent
 {
     [Inject]
-    IEliminationService Eliminations { get; set; } = default!;
+    IParticipationRepository ParticipationRepository { get; set; } = default!;
 
-    protected bool IsEliminated => Eliminations.IsEliminated;
+    [Inject]
+    IParticipationContext ParticipationContext { get; set; } = default!;
+
+    protected bool IsEliminated => ParticipationContext.Selected?.Eliminated != null;
 
     [Parameter, EditorRequired]
     public Func<Task> SubmitSafe { get; set; } = default!;
@@ -17,7 +20,7 @@ public abstract class EliminationFormBehind : NComponent
     {
         try
         {
-            await Eliminations.RestoreQualification();
+            await ParticipationRepository.RestoreQualification(ParticipationContext.RequireSelected().Id);
         }
         catch (Exception ex)
         {

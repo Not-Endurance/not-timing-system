@@ -1,26 +1,32 @@
 using NC.Blazor.Components.Abstractions;
-using NoTiming.Judge.Contracts.Features.Core.Dashboard;
+using NoTiming.Application.Contracts.Core;
 
 namespace NoTiming.Judge.Blazor.Features.Core.Dashboards.Components.Inspections;
 
 public class InspectionsPanelBehind : NStatefulComponent
 {
     [Inject]
-    IInspectionService Service { get; set; } = default!;
+    IParticipationRepository ParticipationRepository { get; set; } = default!;
 
-    protected bool IsRepresentRequested => Service.IsRepresentRequested;
-    protected bool IsInspectionRequested => Service.IsInspectionRequested;
+    [Inject]
+    IParticipationContext ParticipationContext { get; set; } = default!;
+
+    protected bool IsRepresentRequested =>
+        ParticipationContext.Selected?.Phases.Current.IsReinspectionRequested ?? false;
+
+    protected bool IsInspectionRequested =>
+        ParticipationContext.Selected?.Phases.Current.IsRequiredInspectionRequested ?? false;
 
     protected override async Task OnInitializedAsync()
     {
-        await Observe(Service);
+        await Observe(ParticipationContext);
     }
 
     protected async Task HandleRepresentChanged(bool isRequested)
     {
         try
         {
-            await Service.RequestRepresent(isRequested);
+            await ParticipationRepository.SetRepresentation(ParticipationContext.RequireSelected().Id, isRequested);
         }
         catch (Exception ex)
         {
@@ -33,7 +39,7 @@ public class InspectionsPanelBehind : NStatefulComponent
     {
         try
         {
-            await Service.RequestInspection(isRequested);
+            await ParticipationRepository.SetInspection(ParticipationContext.RequireSelected().Id, isRequested);
         }
         catch (Exception ex)
         {

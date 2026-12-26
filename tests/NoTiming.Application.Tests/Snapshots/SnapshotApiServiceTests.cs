@@ -12,7 +12,7 @@ using NoTiming.Domain.Enums;
 
 namespace NoTiming.Application.Tests.Snapshots;
 
-public sealed class SnapshotApplicationServiceTests
+public sealed class SnapshotApiServiceTests
 {
     const int EVENT_ID = 9;
     const int USER_ID = 4;
@@ -23,8 +23,7 @@ public sealed class SnapshotApplicationServiceTests
     {
         var policy = new RecordingAccessPolicy(allowed: false);
         var participations = new RecordingParticipations();
-        var changes = new RecordingChanges();
-        var service = CreateService(policy, participations, changes);
+        var service = CreateService(policy, participations);
 
         var exception = await Assert.ThrowsAsync<DomainException>(
             () => service.Apply(USER_ID, EVENT_ID, GroupWithEntry(7))
@@ -33,7 +32,7 @@ public sealed class SnapshotApplicationServiceTests
         Assert.Equal(REFUSED_MESSAGE, exception.Message);
         Assert.Equal((USER_ID, EVENT_ID), Assert.Single(policy.Asked));
         Assert.Equal(0, participations.Reads);
-        Assert.Equal(0, changes.Updates);
+        Assert.Equal(0, participations.Updates);
     }
 
     [Fact]
@@ -41,7 +40,7 @@ public sealed class SnapshotApplicationServiceTests
     {
         var policy = new RecordingAccessPolicy(allowed: true);
         var participations = new RecordingParticipations();
-        var service = CreateService(policy, participations, new RecordingChanges());
+        var service = CreateService(policy, participations);
 
         var applied = await service.Apply(USER_ID, EVENT_ID, GroupWithEntry(7));
 
@@ -50,18 +49,13 @@ public sealed class SnapshotApplicationServiceTests
         Assert.Empty(applied);
     }
 
-    static SnapshotApplicationService CreateService(
-        RecordingAccessPolicy policy,
-        RecordingParticipations participations,
-        RecordingChanges changes
-    )
+    static SnapshotApiService CreateService(RecordingAccessPolicy policy, RecordingParticipations participations)
     {
-        return new SnapshotApplicationService(
+        return new SnapshotApiService(
             policy,
             participations,
-            changes,
             new EventWriteLocks(),
-            NullLogger<SnapshotApplicationService>.Instance
+            NullLogger<SnapshotApiService>.Instance
         );
     }
 
@@ -100,20 +94,11 @@ public sealed class SnapshotApplicationServiceTests
         }
     }
 
-    sealed class RecordingChanges : IParticipationChangeRepository
-    {
-        public int Updates { get; private set; }
-
-        public Task UpdateAndAnnounceChange(ParticipationModel participation)
-        {
-            Updates++;
-            return Task.CompletedTask;
-        }
-    }
-
     sealed class RecordingParticipations : IMongoRepository<ParticipationModel>
     {
         public int Reads { get; private set; }
+
+        public int Updates { get; private set; }
 
         public Task<ParticipationModel?> Read(Expression<Func<ParticipationModel, bool>> filter)
         {
@@ -133,7 +118,8 @@ public sealed class SnapshotApplicationServiceTests
 
         public Task Update(ParticipationModel item)
         {
-            throw new NotSupportedException();
+            Updates++;
+            return Task.CompletedTask;
         }
 
         public Task Delete(ParticipationModel item)

@@ -12,25 +12,22 @@ using NoTiming.Domain.Objects;
 namespace NoTiming.Api.Application.Features.Snapshots;
 
 /// <summary>Applies snapshots to participations. Each applied snapshot is announced to clients.</summary>
-public sealed class SnapshotApplicationService
+public sealed class SnapshotApiService
 {
-    readonly IParticipationChangeRepository _changes;
-    readonly ILogger<SnapshotApplicationService> _logger;
+    readonly ILogger<SnapshotApiService> _logger;
     readonly EventWriteLocks _locks;
     readonly IMongoRepository<ParticipationModel> _participations;
     readonly IReceiveSnapshotAccessPolicy _receiveAccessPolicy;
 
-    public SnapshotApplicationService(
+    public SnapshotApiService(
         IReceiveSnapshotAccessPolicy receiveAccessPolicy,
         IMongoRepository<ParticipationModel> participations,
-        IParticipationChangeRepository changes,
         EventWriteLocks locks,
-        ILogger<SnapshotApplicationService> logger
+        ILogger<SnapshotApiService> logger
     )
     {
         _receiveAccessPolicy = receiveAccessPolicy;
         _participations = participations;
-        _changes = changes;
         _logger = logger;
         _locks = locks;
     }
@@ -104,7 +101,7 @@ public sealed class SnapshotApplicationService
         }
 
         var model = ParticipationModel.MapFrom(participation);
-        await _changes.UpdateAndAnnounceChange(model);
+        await _participations.Update(model);
         return model;
     }
 }
