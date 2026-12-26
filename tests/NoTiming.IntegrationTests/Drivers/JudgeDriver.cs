@@ -30,7 +30,7 @@ internal sealed class JudgeDriver : IAsyncDisposable
     readonly IEventScopedRepository<Participation> _participationRepository;
     readonly IOptions<NHttpSettings> _httpSettings;
 
-    public JudgeDriver(Uri noTimingBaseUrl)
+    public JudgeDriver(Uri noTimingBaseUrl, TimeProvider? time = null)
     {
         var configuration = DriverConfiguration.Create(
             noTimingBaseUrl,
@@ -40,6 +40,8 @@ internal sealed class JudgeDriver : IAsyncDisposable
         var services = new ServiceCollection();
 
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Warning));
+        // Registered before AddNoTimingJudge, which only adds the system clock when none is registered.
+        services.AddSingleton(time ?? TimeProvider.System);
         services.ConfigureNoTimingStorage(configuration).AddRestApiStorage();
         services.AddNoTimingJudge(configuration, typeof(NoTimingJudgeServices).Assembly);
         services.AddNotifier();

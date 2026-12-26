@@ -6,15 +6,15 @@ using NoTiming.Application.Contracts.Shared;
 namespace NoTiming.EventBus.Outbox;
 
 /// <summary>
-/// Sends the changes that documents have marked for announcement. Each document is marked as emitted in the same
-/// atomic step that reads it, before it is sent. A write that lands while a notice is being sent sets the marker
-/// again, so the next tick announces it.
+/// Sends the pending notices that documents hold. A document's whole list is taken off it in the same atomic step
+/// that reads it, before anything is sent. A write that lands while those notices are being sent adds its own entry,
+/// which the next tick takes.
 /// </summary>
 internal sealed class OutboxPoller<TDocument, TEvent> : BackgroundService
     where TDocument : class, IOutbox<TEvent>
     where TEvent : ChangeNotice
 {
-    const string EMITTED = "Emitted";
+    const string PENDING_NOTICES = "PendingNotices";
     static readonly TimeSpan INTERVAL = TimeSpan.FromSeconds(1);
 
     readonly string _collection;
@@ -61,8 +61,8 @@ internal sealed class OutboxPoller<TDocument, TEvent> : BackgroundService
     async Task SendPending(CancellationToken cancellationToken)
     {
         var collection = _mongo.Client.GetDatabase(_database).GetCollection<TDocument>(_collection);
-        var filter = Builders<TDocument>.Filter.Eq(EMITTED, false);
-        var update = Builders<TDocument>.Update.Set(EMITTED, true);
+        var filter = Builders<TDocument>.Filter.SizeGt(PENDING_NOTICES, 0);
+        var update = Builders<TDocument>.Update.Set(PENDING_NOTICES, Array.Empty<PendingNotice>());
         var options = new FindOneAndUpdateOptions<TDocument>
         {
             ReturnDocument = ReturnDocument.Before,
@@ -77,7 +77,10 @@ internal sealed class OutboxPoller<TDocument, TEvent> : BackgroundService
                 return;
             }
 
-            await _publish(document.EventId, document.ToEvent());
+            foreach (var pending in document.PendingNotices)
+            {
+                await _publish(document.EventId, document.ToEvent(pending));
+            }
         }
     }
 }

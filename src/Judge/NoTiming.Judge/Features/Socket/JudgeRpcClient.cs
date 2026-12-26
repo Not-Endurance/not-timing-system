@@ -26,6 +26,6 @@ public class JudgeRpcClient : RpcClient, IScoped
     Task OnParticipationChanged(ParticipationChangedNotice notice, bool isRemote)
     {
         // This judge applies its own commands as soon as they return, so its own notices need no second fetch.
-        return isRemote ? _participations.Refresh(notice.ParticipationId, isRemote) : Task.CompletedTask;
+        return isRemote ? _participations.Refresh(notice) : Task.CompletedTask;
     }
 }

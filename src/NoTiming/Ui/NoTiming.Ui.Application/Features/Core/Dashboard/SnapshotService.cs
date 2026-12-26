@@ -33,6 +33,7 @@ public class SnapshotService
     readonly ISnapshotPublisher _snapshotPublisher;
     readonly object _snapshotSelectionPersistenceLock = new();
     readonly List<Snapshot> _snapshots = [];
+    readonly TimeProvider _time;
     readonly IUiUserSession _userSessionService;
     Task _snapshotSelectionPersistence = Task.CompletedTask;
 
@@ -40,13 +41,15 @@ public class SnapshotService
         INoTimingSocketContext socketContext,
         IEventScopedRepository<Participation> participationReader,
         IUiUserSession userSessionService,
-        ISnapshotPublisher snapshotPublisher
+        ISnapshotPublisher snapshotPublisher,
+        TimeProvider time
     )
     {
         _socketContext = socketContext;
         _participationReader = participationReader;
         _userSessionService = userSessionService;
         _snapshotPublisher = snapshotPublisher;
+        _time = time;
     }
 
     public ObservableList<Participation> Participations => State;
@@ -86,7 +89,7 @@ public class SnapshotService
     public void Capture(Snapshot snapshot)
     {
         GuardHelper.ThrowIfDefault(snapshot);
-        UpdateTimestamp(snapshot, new Timestamp(DateTimeOffset.Now));
+        UpdateTimestamp(snapshot, new Timestamp(_time.GetLocalNow()));
     }
 
     public void SelectForSnapshot(Participation participation)

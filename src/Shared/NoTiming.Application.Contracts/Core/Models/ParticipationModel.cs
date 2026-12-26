@@ -44,17 +44,20 @@ public class ParticipationModel
     public bool IsDeleted { get; set; }
     public int? DeletedVersion { get; set; }
 
-    // Outbox marker. A write that changes the participation for clients sets Emitted to false and its writer; the event bus clears it.
+    // Outbox. A write that changes the participation for clients adds a pending notice in the same update; the event bus takes them all off.
     // Not part of the API's JSON: clients never read these.
     [Newtonsoft.Json.JsonIgnore]
-    public bool Emitted { get; set; }
+    public PendingNotice[] PendingNotices { get; set; } = [];
 
-    [Newtonsoft.Json.JsonIgnore]
-    public string? WriterId { get; set; }
-
-    public ParticipationChangedNotice ToEvent()
+    public ParticipationChangedNotice ToEvent(PendingNotice pending)
     {
-        return new ParticipationChangedNotice { ParticipationId = Id, WriterId = WriterId ?? string.Empty };
+        return new ParticipationChangedNotice
+        {
+            Id = Id,
+            Kind = nameof(Participation),
+            ParticipationId = Id,
+            WriterId = pending.WriterId,
+        };
     }
 
     public Participation MapToEntity()

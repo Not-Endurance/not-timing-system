@@ -20,18 +20,24 @@ public class StartlistService
 {
     readonly IEventScopedRepository<Participation> _participations;
     readonly INoTimingSocketContext? _socketContext;
+    readonly TimeProvider _time;
     UniqueParticipations _state = new();
 
-    public StartlistService(IEventScopedRepository<Participation> participations)
-        : this(participations, null) { }
+    public StartlistService(IEventScopedRepository<Participation> participations, TimeProvider time)
+        : this(participations, time, null) { }
 
-    public StartlistService(IEventScopedRepository<Participation> participations, INoTimingSocketContext? socketContext)
+    public StartlistService(
+        IEventScopedRepository<Participation> participations,
+        TimeProvider time,
+        INoTimingSocketContext? socketContext
+    )
     {
         _participations = participations;
+        _time = time;
         _socketContext = socketContext;
     }
 
-    public Startlist Startlist { get; private set; } = new([]);
+    public Startlist Startlist { get; private set; } = new([], DateTimeOffset.MinValue);
 
     public IReadOnlyList<Starter> Upcoming => Startlist.Upcoming;
 
@@ -43,13 +49,13 @@ public class StartlistService
         if (_socketContext?.Event == null && _socketContext != null)
         {
             _state.Clear();
-            Startlist = new Startlist([]);
+            Startlist = Empty();
             return false;
         }
 
         var participations = await _participations.ReadMany();
         _state = new UniqueParticipations(participations);
-        Startlist = new Startlist(_state);
+        Startlist = Build();
         return Startlist.History.Any() || Startlist.Upcoming.Any();
     }
 
@@ -67,21 +73,31 @@ public class StartlistService
     public Task Handle(EventDisconnected notification, CancellationToken cancellationToken)
     {
         _state.Clear();
-        Startlist = new Startlist([]);
+        Startlist = Empty();
         ClearState();
         return Task.CompletedTask;
     }
 
     public void Tick()
     {
-        Startlist = new Startlist(_state);
+        Startlist = Build();
         EmitChanged();
     }
 
     void Update(Participation participation)
     {
         _state.Upsert(participation);
-        Startlist = new Startlist(_state);
+        Startlist = Build();
         EmitChanged();
+    }
+
+    Startlist Build()
+    {
+        return new Startlist(_state, _time.GetLocalNow());
+    }
+
+    Startlist Empty()
+    {
+        return new Startlist([], _time.GetLocalNow());
     }
 }

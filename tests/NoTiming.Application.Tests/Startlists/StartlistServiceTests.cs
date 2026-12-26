@@ -13,14 +13,17 @@ namespace NoTiming.Application.Tests.Startlists;
 
 public sealed class StartlistServiceTests
 {
+    /// <summary>The fixed time the startlists in these tests are built for.</summary>
+    static readonly DateTimeOffset Now = new(2026, 12, 26, 10, 0, 0, TimeSpan.FromHours(2));
+
     [Fact]
     public async Task Handle_WhenParticipationEliminated_ShouldExcludeFromUpcoming()
     {
         var eliminatedParticipation = CreateParticipationWithHistoryAndFutureStart(301, new Withdrawn());
         var repository = new FakeParticipationRepository(eliminatedParticipation);
-        var service = new StartlistService(repository);
+        var service = new StartlistService(repository, new FixedTime(Now));
 
-        await service.Handle(new ParticipationChanged(eliminatedParticipation, null, false), CancellationToken.None);
+        await service.Handle(new ParticipationChanged(eliminatedParticipation, false), CancellationToken.None);
 
         Assert.DoesNotContain(service.Upcoming, x => x.Number == 301);
         Assert.Contains(service.History, x => x.Number == 301);
@@ -32,21 +35,18 @@ public sealed class StartlistServiceTests
         var eliminatedParticipation = CreateParticipationWithHistoryAndFutureStart(301, new Withdrawn());
         var restoredParticipation = CreateParticipationWithHistoryAndFutureStart(301);
         var repository = new FakeParticipationRepository(eliminatedParticipation);
-        var service = new StartlistService(repository);
-        await service.Handle(new ParticipationChanged(eliminatedParticipation, null, false), CancellationToken.None);
+        var service = new StartlistService(repository, new FixedTime(Now));
+        await service.Handle(new ParticipationChanged(eliminatedParticipation, false), CancellationToken.None);
 
         await repository.Update(restoredParticipation);
-        await service.Handle(
-            new ParticipationChanged(restoredParticipation, eliminatedParticipation, false),
-            CancellationToken.None
-        );
+        await service.Handle(new ParticipationChanged(restoredParticipation, false), CancellationToken.None);
 
         Assert.Contains(service.Upcoming, x => x.Number == 301);
     }
 
     static Participation CreateParticipationWithHistoryAndFutureStart(int number, Eliminated? eliminated = null)
     {
-        var now = DateTimeOffset.Now;
+        var now = Now;
         var firstStart = now.AddHours(-2);
         var firstArrive = firstStart.AddHours(1);
         var firstPresent = firstArrive.AddMinutes(5);
@@ -94,6 +94,22 @@ public sealed class StartlistServiceTests
             false,
             false
         );
+    }
+
+    sealed class FixedTime : TimeProvider
+    {
+        // GetLocalNow converts from UTC, so the fake must return a UTC instant.
+        readonly DateTimeOffset _now;
+
+        public FixedTime(DateTimeOffset now)
+        {
+            _now = now.ToUniversalTime();
+        }
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            return _now;
+        }
     }
 
     sealed class FakeParticipationRepository : IEventScopedRepository<Participation>

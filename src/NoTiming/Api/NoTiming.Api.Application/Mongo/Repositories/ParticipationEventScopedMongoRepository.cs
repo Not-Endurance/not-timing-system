@@ -6,6 +6,7 @@ using NoTiming.Api.Application.Features.Participations;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Core.Models;
+using NoTiming.Application.Contracts.Shared;
 
 namespace NoTiming.Api.Application.Mongo.Repositories;
 
@@ -54,18 +55,17 @@ public class ParticipationEventScopedMongoRepository
     }
 
     /// <summary>
-    /// Saves a change that clients must hear about. The outbox marker is set in the same write, so the event bus
+    /// Saves a change that clients must hear about. The pending notice is added in the same write, so the event bus
     /// announces the change and the writer is recorded for the client that made it.
     /// </summary>
     public async Task UpdateAndAnnounceChange(ParticipationModel document)
     {
         await EnsureEventNotFinalized(document.EventId);
 
+        var notice = new PendingNotice { WriterId = _clientIdentity.ClientId ?? string.Empty };
         var update = Builders<ParticipationModel>.Update.Combine(
             GetUpdateDefinition(document),
-            Builders<ParticipationModel>
-                .Update.Set(x => x.Emitted, false)
-                .Set(x => x.WriterId, _clientIdentity.ClientId)
+            Builders<ParticipationModel>.Update.Push(x => x.PendingNotices, notice)
         );
         await GetCollection().UpdateOneAsync(GetItemFilter(document), update);
     }

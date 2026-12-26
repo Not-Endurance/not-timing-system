@@ -2,8 +2,10 @@ using System.Reflection;
 using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NC.Application;
 using NC.Application.HTTP;
+using NC.Application.RealtimeChange;
 using NC.Injection;
 using NC.Krud.Abstractions;
 using NoTiming.Application.Arrivelists;
@@ -48,6 +50,8 @@ public static class NoTimingApplicationServices
 
         public Builder AddSharedCoreDomainServices()
         {
+            // The clock is read only through this, so a test can move time. Judge and Ui both register it here.
+            _services.TryAddSingleton(TimeProvider.System);
             _services.Add<IEventInformationService, IActiveEventsContext, EventInformationService>(
                 ServiceLifetime.Scoped
             );
@@ -78,6 +82,13 @@ public static class NoTimingApplicationServices
                 StartlistService
             >(ServiceLifetime.Scoped);
             _services.AddScoped<INotificationHandler<EventDisconnected>>(x => x.GetRequiredService<StartlistService>());
+            _services.AddScoped<ParticipationChangeReader>();
+            _services.AddChangeListener<Participation>(provider =>
+            {
+                // Reads through the client, so a failed request throws and the listener keeps its state.
+                var reader = provider.GetRequiredService<ParticipationChangeReader>();
+                return reader.Read;
+            });
             return this;
         }
 

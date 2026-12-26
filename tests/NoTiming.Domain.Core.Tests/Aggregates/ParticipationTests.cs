@@ -87,6 +87,139 @@ public sealed class ParticipationTests
         Assert.DoesNotContain(participation.DequeueDomainEvents(), x => x is ParticipationArrived);
     }
 
+    [Fact]
+    public void LastStartedPhase_WhenNoPhaseHasStarted_ShouldBeNull()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var participation = CreateParticipation(start);
+
+        Assert.Null(participation.LastStartedPhase(start.AddMinutes(-1)));
+    }
+
+    [Fact]
+    public void LastStartedPhase_WhenNextPhaseHasNotStarted_ShouldBeTheCompletedPhase()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var firstArrive = start.AddHours(1);
+        var firstPresent = firstArrive.AddMinutes(10);
+        var secondStart = firstPresent.AddMinutes(40);
+        var participation = CreateParticipation(
+            start,
+            CreatePhase(start, firstArrive, firstPresent, id: 1),
+            CreatePhase(secondStart, id: 2)
+        );
+
+        var phase = participation.LastStartedPhase(firstPresent.AddMinutes(20));
+
+        Assert.Equal<int?>(1, phase?.Id);
+    }
+
+    [Fact]
+    public void LastStartedPhase_WhenNextPhaseStartsAtNow_ShouldNotIncludeIt()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var firstArrive = start.AddHours(1);
+        var firstPresent = firstArrive.AddMinutes(10);
+        var secondStart = firstPresent.AddMinutes(40);
+        var participation = CreateParticipation(
+            start,
+            CreatePhase(start, firstArrive, firstPresent, id: 1),
+            CreatePhase(secondStart, id: 2)
+        );
+
+        var phase = participation.LastStartedPhase(secondStart);
+
+        Assert.Equal<int?>(1, phase?.Id);
+    }
+
+    [Fact]
+    public void LastStartedPhase_WhenNextPhaseHasStarted_ShouldBeTheNextPhase()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var firstArrive = start.AddHours(1);
+        var firstPresent = firstArrive.AddMinutes(10);
+        var secondStart = firstPresent.AddMinutes(40);
+        var participation = CreateParticipation(
+            start,
+            CreatePhase(start, firstArrive, firstPresent, id: 1),
+            CreatePhase(secondStart, id: 2)
+        );
+
+        var phase = participation.LastStartedPhase(secondStart.AddMinutes(1));
+
+        Assert.Equal<int?>(2, phase?.Id);
+    }
+
+    [Fact]
+    public void IsHandoutDue_WhenLastStartedPhaseIsComplete_ShouldBeTrue()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var firstArrive = start.AddHours(1);
+        var firstPresent = firstArrive.AddMinutes(10);
+        var secondStart = firstPresent.AddMinutes(40);
+        var participation = CreateParticipation(
+            start,
+            CreatePhase(start, firstArrive, firstPresent, id: 1),
+            CreatePhase(secondStart, id: 2)
+        );
+
+        Assert.True(participation.IsHandoutDue(firstPresent.AddMinutes(20)));
+    }
+
+    [Fact]
+    public void IsHandoutDue_WhenNextPhaseStartsAtNow_ShouldStillBeTrue()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var firstArrive = start.AddHours(1);
+        var firstPresent = firstArrive.AddMinutes(10);
+        var secondStart = firstPresent.AddMinutes(40);
+        var participation = CreateParticipation(
+            start,
+            CreatePhase(start, firstArrive, firstPresent, id: 1),
+            CreatePhase(secondStart, id: 2)
+        );
+
+        Assert.True(participation.IsHandoutDue(secondStart));
+    }
+
+    [Fact]
+    public void IsHandoutDue_WhenNextPhaseHasStartedAndIsIncomplete_ShouldBeFalse()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var firstArrive = start.AddHours(1);
+        var firstPresent = firstArrive.AddMinutes(10);
+        var secondStart = firstPresent.AddMinutes(40);
+        var participation = CreateParticipation(
+            start,
+            CreatePhase(start, firstArrive, firstPresent, id: 1),
+            CreatePhase(secondStart, id: 2)
+        );
+
+        Assert.False(participation.IsHandoutDue(secondStart.AddMinutes(1)));
+    }
+
+    [Fact]
+    public void IsHandoutDue_WhenNoPhaseHasStarted_ShouldBeFalse()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var participation = CreateParticipation(start);
+
+        Assert.False(participation.IsHandoutDue(start.AddMinutes(-1)));
+    }
+
+    [Fact]
+    public void IsHandoutDue_WhenLastStartedPhaseIsFinal_ShouldBeFalse()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var arrive = start.AddHours(1);
+        var participation = CreateParticipation(
+            start,
+            CreatePhase(start, arrive, arrive.AddMinutes(10), isFinal: true, id: 1)
+        );
+
+        Assert.False(participation.IsHandoutDue(start.AddHours(2)));
+    }
+
     static Participation CreateParticipation(DateTimeOffset start, params Phase[] phases)
     {
         const int number = 1;

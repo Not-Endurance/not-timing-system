@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using NC.Application.DomainEvents;
 using NC.Application.Identity;
+using NC.Application.RealtimeChange;
 using NC.Application.RPC;
 using NC.Application.RPC.Clients;
 using NC.Injection;
@@ -21,22 +23,26 @@ namespace NoTiming.Ui.Application.Features.Socket;
 /// <summary>Receives participation change notices and presents the fetched state to the Ui's handlers.</summary>
 public class UiRpcClient : RpcClient, IPresentlistActionPublisher, IScoped
 {
+    readonly ChangeListener<Participation> _changes;
     readonly IDomainEventDispatcher _domainEventDispatcher;
-    readonly IEventScopedRepository<Participation> _participations;
     readonly ISnapshotPublisher _snapshotPublisher;
+    readonly TimeProvider _time;
+    readonly ConcurrentDictionary<int, SemaphoreSlim> _turns = new();
 
     public UiRpcClient(
         IRpcSocket socket,
         IClientIdentity identity,
-        IEventScopedRepository<Participation> participations,
+        ChangeListener<Participation> changes,
         IDomainEventDispatcher domainEventDispatcher,
-        ISnapshotPublisher snapshotPublisher
+        ISnapshotPublisher snapshotPublisher,
+        TimeProvider time
     )
         : base(socket, identity)
     {
-        _participations = participations;
+        _changes = changes;
         _domainEventDispatcher = domainEventDispatcher;
         _snapshotPublisher = snapshotPublisher;
+        _time = time;
     }
 
     protected override void RegisterProcedures()
@@ -50,7 +56,7 @@ public class UiRpcClient : RpcClient, IPresentlistActionPublisher, IScoped
             entry.Number,
             entry.AthleteName,
             entry.AthleteNameEnglish,
-            Timestamp.Now(),
+            new Timestamp(_time.GetLocalNow()),
             entry.EnglishNames
         );
         await _snapshotPublisher.PublishSnapshotsAsync(new SnapshotGroup([snapshot], SnapshotType.Present));
@@ -58,12 +64,27 @@ public class UiRpcClient : RpcClient, IPresentlistActionPublisher, IScoped
 
     async Task OnParticipationChanged(ParticipationChangedNotice notice, bool isRemote)
     {
-        var participation = await _participations.Read(x => x.Id == notice.ParticipationId);
-        if (participation == null)
+        // Notices for one participation are handled one at a time. Each read starts after its own notice has arrived,
+        // and each dispatch reaches the handlers before the next notice's dispatch. Without this, a notice folded into
+        // a read that was already running would dispatch a state read before its change, and dispatches could overtake.
+        var turn = _turns.GetOrAdd(notice.Id, _ => new SemaphoreSlim(1, 1));
+        await turn.WaitAsync();
+        try
         {
-            return;
-        }
+            // The Ui applies no writes to the cache itself, so every notice is fetched, its own included. The dispatch
+            // below still reports whether the change came from another client.
+            await _changes.Handle(notice, isRemote: true);
+            var participation = _changes.Cache.Find(notice.Id);
+            if (participation == null)
+            {
+                return;
+            }
 
-        await _domainEventDispatcher.Dispatch(new ParticipationChanged(participation, null, isRemote));
+            await _domainEventDispatcher.Dispatch(new ParticipationChanged(participation, isRemote));
+        }
+        finally
+        {
+            turn.Release();
+        }
     }
 }
