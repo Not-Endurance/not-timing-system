@@ -2,7 +2,6 @@
 @using NoTiming.Judge.Blazor.Features.Core.Dashboards.Components
 @using NoTiming.Judge.Blazor.Features.Core.Dashboards.Components.Eliminations
 @using NoTiming.Judge.Blazor.Features.Core.Dashboards.Components.Inspections
-@using NoTiming.Judge.Blazor.Features.Core.Dashboards.Components.Snapshots
 @using NC.Blazor.Components.Layout
 
 @attribute [Route(DASHBOARD_PAGE)]
@@ -20,8 +19,6 @@
     <Rightbar>
         @if (HasActiveEvent)
         {
-            <SnapshotPanel Class="mb-2" />
-
             <InspectionsPanel Class="mb-2" />
 
             <EliminationsPanel Class="mb-2" />

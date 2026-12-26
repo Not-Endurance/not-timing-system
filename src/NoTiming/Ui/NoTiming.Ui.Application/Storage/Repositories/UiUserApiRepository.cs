@@ -1,6 +1,6 @@
-using System.Net;
 using NC.Application.Authentication.Abstractions;
 using NC.Application.Authentication.User;
+using NC.Application.CRUD.Ports;
 using NC.Application.HTTP;
 using NC.Notify;
 using NC.Serialization.JSON;
@@ -34,7 +34,7 @@ public class UiUserApiRepository : IUserRegister, IUiUserProfileRepository
 
         try
         {
-            var json = (await _client.GetJson(PROFILE_ENDPOINT)).Data!;
+            var json = (await _client.GetJson(PROFILE_ENDPOINT)).EnsureSuccess().Text;
             var profile = json.FromJson<SignedInProfile>();
             if (!string.Equals(profile.Email, email, StringComparison.OrdinalIgnoreCase))
             {
@@ -43,7 +43,7 @@ public class UiUserApiRepository : IUserRegister, IUiUserProfileRepository
 
             return Result.Success(profile.ToModel());
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        catch (UnauthorizedException)
         {
             return Result.Failure<NUserModel>("The session has ended.");
         }
@@ -63,7 +63,7 @@ public class UiUserApiRepository : IUserRegister, IUiUserProfileRepository
 
         try
         {
-            var json = (await _client.GetJson(PROFILE_ENDPOINT)).Data!;
+            var json = (await _client.GetJson(PROFILE_ENDPOINT)).EnsureSuccess().Text;
             var profile = json.FromJson<SignedInProfile>();
             if (!string.Equals(profile.Email, email, StringComparison.OrdinalIgnoreCase))
             {
@@ -72,7 +72,7 @@ public class UiUserApiRepository : IUserRegister, IUiUserProfileRepository
 
             return Result.Success(new UiSignedInProfile(profile.ToModel(), profile.Profile ?? new NoTimingProfile()));
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        catch (UnauthorizedException)
         {
             return Result.Failure<UiSignedInProfile>("The session has ended.");
         }
@@ -92,7 +92,7 @@ public class UiUserApiRepository : IUserRegister, IUiUserProfileRepository
 
         try
         {
-            await _client.PatchJson(PROFILE_UPDATE_ENDPOINT, payload.ToJson());
+            (await _client.PatchJson(PROFILE_UPDATE_ENDPOINT, payload.ToJson())).EnsureSuccess();
             return await Read(email);
         }
         catch (Exception ex)

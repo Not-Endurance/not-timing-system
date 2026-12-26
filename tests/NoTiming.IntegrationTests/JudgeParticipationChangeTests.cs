@@ -1,8 +1,10 @@
-using NC.Application.DomainEvents;
+using NC.Application.RealtimeChange;
 using NC.Krud.Abstractions;
 using NoTiming.Application.Contracts.Core;
+using NoTiming.Domain.Aggregates;
 using NoTiming.Domain.Core.Aggregates;
-using NoTiming.Domain.Core.Events;
+using NoTiming.Domain.Enums;
+using NoTiming.Domain.Objects;
 using NoTiming.IntegrationTests.Drivers;
 using NoTiming.IntegrationTests.Infrastructure;
 using NoTiming.Judge.Contracts.Features.Core.Dashboard;
@@ -35,13 +37,33 @@ public sealed class JudgeParticipationChangeTests : IClassFixture<NoTimingIntegr
             IntegrationPayloadFactory.TwoPhaseParticipation(eventId, 1, id: 19611, startTime: START)
         );
         var handouts = judge.GetRequiredService<IHandoutsService>();
-        await CompletePhase(judge, 1);
+        await CompletePhase(judge);
         await handouts.Delete([Assert.Single(handouts.Documents)]);
 
         await judge.GetRequiredService<IInspectionService>().RequestInspection(true);
         await CorrectFirstPresentation(judge, START.AddMinutes(37));
 
         Assert.Empty(handouts.Documents);
+        Assert.Empty(await api.ReadHandouts(eventId));
+    }
+
+    [Fact]
+    public async Task Handouts_WhenPhaseWasCompleteBeforeConnecting_ShouldNotBeCreatedOnOtherChanges()
+    {
+        const int eventId = 1966;
+        using var api = new NoTimingApiDriver(_fixture);
+        var participation = IntegrationPayloadFactory.TwoPhaseParticipation(eventId, 1, id: 19661, startTime: START);
+        participation.Update(
+            new PhaseUpdateModel(participation.Phases.First())
+            {
+                ArriveTime = START.AddMinutes(30),
+                PresentTime = START.AddMinutes(35),
+            }
+        );
+        await using var judge = await ConnectJudge(api, eventId, participation);
+
+        await judge.GetRequiredService<IInspectionService>().RequestInspection(true);
+
         Assert.Empty(await api.ReadHandouts(eventId));
     }
 
@@ -58,7 +80,7 @@ public sealed class JudgeParticipationChangeTests : IClassFixture<NoTimingIntegr
         Assert.True(await judge.GetRequiredService<ICreateHandout>().Create(1));
         var existing = Assert.Single(await api.ReadHandouts(eventId));
 
-        await CompletePhase(judge, 1);
+        await CompletePhase(judge);
 
         Assert.Equal(existing.Id, Assert.Single(await api.ReadHandouts(eventId)).Id);
     }
@@ -74,7 +96,7 @@ public sealed class JudgeParticipationChangeTests : IClassFixture<NoTimingIntegr
             eventId,
             IntegrationPayloadFactory.TwoPhaseParticipation(eventId, 1, id: 19631, startTime: START)
         );
-        await CompletePhase(judge, 1);
+        await CompletePhase(judge);
         await CorrectFirstPresentation(judge, corrected);
 
         var handouts = judge.GetRequiredService<IHandoutsService>();
@@ -94,16 +116,21 @@ public sealed class JudgeParticipationChangeTests : IClassFixture<NoTimingIntegr
         await using var judge = await ConnectJudge(api, eventId, stored);
         await api.Create(IntegrationPayloadFactory.Ranking(eventId, stored, 19649));
         var rankings = judge.GetRequiredService<IRankingService>();
-        var dispatcher = judge.GetRequiredService<IDomainEventDispatcher>();
+        var changes = judge.GetRequiredService<ChangeListener<Participation>>();
 
         var changed = numbers.Select(Create).ToList();
         foreach (var participation in changed)
         {
             participation.Process(
-                IntegrationPayloadFactory.AutomaticSnapshot(participation.Combination.Number, START.AddMinutes(30))
+                new Snapshot(
+                    participation.Combination.Number,
+                    SnapshotType.Arrive,
+                    SnapshotMethod.Manual,
+                    new Timestamp(START.AddMinutes(30))
+                )
             );
         }
-        await Task.WhenAll(changed.Select(x => dispatcher.Dispatch(new ParticipationChanged(x, isRemote: true))));
+        await Task.WhenAll(changed.Select(changes.Apply));
 
         var ranking = Assert.Single(rankings.Rankings);
         Assert.All(ranking.Entries, x => Assert.NotNull(x.Participation.Phases.Current.ArriveTime));
@@ -129,7 +156,7 @@ public sealed class JudgeParticipationChangeTests : IClassFixture<NoTimingIntegr
         await using var judge = await ConnectJudge(api, eventId, participation);
         await api.Create(IntegrationPayloadFactory.Ranking(eventId, [participation], 19659));
         var rankings = judge.GetRequiredService<IRankingService>();
-        await CompletePhase(judge, 1);
+        await CompletePhase(judge);
 
         await CorrectFirstPresentation(judge, corrected);
 
@@ -153,16 +180,20 @@ public sealed class JudgeParticipationChangeTests : IClassFixture<NoTimingIntegr
         return judge;
     }
 
-    static async Task CompletePhase(JudgeDriver judge, int number)
+    static Task CompletePhase(JudgeDriver judge)
     {
-        await judge.Record(IntegrationPayloadFactory.AutomaticSnapshot(number, START.AddMinutes(30)));
-        await judge.Record(IntegrationPayloadFactory.AutomaticSnapshot(number, START.AddMinutes(35)));
+        return UpdateFirstPhase(judge, START.AddMinutes(30), START.AddMinutes(35));
     }
 
-    static async Task CorrectFirstPresentation(JudgeDriver judge, DateTimeOffset time)
+    static Task CorrectFirstPresentation(JudgeDriver judge, DateTimeOffset time)
+    {
+        return UpdateFirstPhase(judge, START.AddMinutes(30), time);
+    }
+
+    static async Task UpdateFirstPhase(JudgeDriver judge, DateTimeOffset arrive, DateTimeOffset present)
     {
         var phase = Assert.Single(judge.Participations).Phases.First();
-        var model = new PhaseUpdateModel(phase) { PresentTime = time };
+        var model = new PhaseUpdateModel(phase) { ArriveTime = arrive, PresentTime = present };
         await judge.GetRequiredService<IKrudFormService<PhaseUpdateModel>>().Update(model);
     }
 }

@@ -51,7 +51,7 @@ public class NApiPrintService : INPrintApiService
         CancellationToken cancellationToken
     )
     {
-        var response = await _client.PostContent(endpoint, payload, cancellationToken);
+        var response = (await _client.PostContent(endpoint, payload, cancellationToken)).EnsureSuccess();
         var fileName = string.IsNullOrWhiteSpace(response.FileName) ? fallbackName : response.FileName;
         var resolvedContentType = string.IsNullOrWhiteSpace(response.ContentType) ? contentType : response.ContentType;
         return new NFile(fileName, resolvedContentType, response.Content);

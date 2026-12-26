@@ -1,5 +1,6 @@
 using MediatR;
 using NC.Application.Behinds.Adapters;
+using NC.Application.RealtimeChange;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Socket;
 using NoTiming.Application.Contracts.Startlists;
@@ -14,25 +15,24 @@ public class StartlistService
     : NStatefulService,
         IStartUpcoming,
         IStartHistory,
-        INotificationHandler<ParticipationChanged>,
+        INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
         INotificationHandler<EventDisconnected>
 {
-    readonly IEventScopedRepository<Participation> _participations;
+    readonly ChangeListener<Participation> _changes;
     readonly INoTimingSocketContext? _socketContext;
     readonly TimeProvider _time;
-    UniqueParticipations _state = new();
 
-    public StartlistService(IEventScopedRepository<Participation> participations, TimeProvider time)
-        : this(participations, time, null) { }
+    public StartlistService(ChangeListener<Participation> changes, TimeProvider time)
+        : this(changes, time, null) { }
 
     public StartlistService(
-        IEventScopedRepository<Participation> participations,
+        ChangeListener<Participation> changes,
         TimeProvider time,
         INoTimingSocketContext? socketContext
     )
     {
-        _participations = participations;
+        _changes = changes;
         _time = time;
         _socketContext = socketContext;
     }
@@ -48,20 +48,18 @@ public class StartlistService
     {
         if (_socketContext?.Event == null && _socketContext != null)
         {
-            _state.Clear();
             Startlist = Empty();
             return false;
         }
 
-        var participations = await _participations.ReadMany();
-        _state = new UniqueParticipations(participations);
+        await _changes.Reload();
         Startlist = Build();
         return Startlist.History.Any() || Startlist.Upcoming.Any();
     }
 
-    public Task Handle(ParticipationChanged notification, CancellationToken cancellationToken)
+    public Task Handle(Changed<Participation> notification, CancellationToken cancellationToken)
     {
-        Update(notification.Participation);
+        Tick();
         return Task.CompletedTask;
     }
 
@@ -72,7 +70,6 @@ public class StartlistService
 
     public Task Handle(EventDisconnected notification, CancellationToken cancellationToken)
     {
-        _state.Clear();
         Startlist = Empty();
         ClearState();
         return Task.CompletedTask;
@@ -84,16 +81,9 @@ public class StartlistService
         EmitChanged();
     }
 
-    void Update(Participation participation)
-    {
-        _state.Upsert(participation);
-        Startlist = Build();
-        EmitChanged();
-    }
-
     Startlist Build()
     {
-        return new Startlist(_state, _time.GetLocalNow());
+        return new Startlist(new UniqueParticipations(_changes.Cache), _time.GetLocalNow());
     }
 
     Startlist Empty()

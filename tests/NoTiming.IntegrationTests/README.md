@@ -21,7 +21,7 @@ Requirements:
 - Builds one real Judge application service provider and two real Ui application service providers.
 - Wires Judge and Ui to the same REST storage registration used by the apps.
 - Connects all three app instances to the same event through their real `INtsSocketService` implementations.
-- Drives Judge through `IJudgeSnapshotService.Record`, so phase completion is produced by the Judge domain/application layer.
+- Records arrivals and presentations through an official Ui's snapshot publisher. The API applies them, so phase completion is produced by the API domain and reaches the Judge as a change notice.
 - Verifies both Ui application instances update their real participation state through `UiRpcClient` and domain-event handlers.
 - Verifies one Ui resolves official access while the other resolves participant/default access.
 - Reads the persisted participation and snapshot results back through the NoTiming REST API.

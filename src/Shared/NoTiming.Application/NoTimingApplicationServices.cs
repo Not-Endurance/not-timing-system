@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NC.Application;
+using NC.Application.CRUD.Ports;
 using NC.Application.HTTP;
 using NC.Application.RealtimeChange;
 using NC.Injection;
@@ -60,7 +61,7 @@ public static class NoTimingApplicationServices
             );
             _services.Add<
                 IArrivelistService,
-                INotificationHandler<ParticipationChanged>,
+                INotificationHandler<Changed<Participation>>,
                 INotificationHandler<EventConnected>,
                 ArrivelistService
             >(ServiceLifetime.Scoped);
@@ -69,7 +70,7 @@ public static class NoTimingApplicationServices
             );
             _services.Add<
                 IPresentlistService,
-                INotificationHandler<ParticipationChanged>,
+                INotificationHandler<Changed<Participation>>,
                 INotificationHandler<EventConnected>,
                 INotificationHandler<EventDisconnected>,
                 PresentlistService
@@ -77,18 +78,13 @@ public static class NoTimingApplicationServices
             _services.Add<
                 IStartUpcoming,
                 IStartHistory,
-                INotificationHandler<ParticipationChanged>,
+                INotificationHandler<Changed<Participation>>,
                 INotificationHandler<EventConnected>,
                 StartlistService
             >(ServiceLifetime.Scoped);
             _services.AddScoped<INotificationHandler<EventDisconnected>>(x => x.GetRequiredService<StartlistService>());
-            _services.AddScoped<ParticipationChangeReader>();
-            _services.AddChangeListener<Participation>(provider =>
-            {
-                // Reads through the client, so a failed request throws and the listener keeps its state.
-                var reader = provider.GetRequiredService<ParticipationChangeReader>();
-                return reader.Read;
-            });
+            _services.AddRealtimeChange<Participation>();
+            _services.AddScoped<INotificationHandler<EventDisconnected>, ParticipationCacheReset>();
             return this;
         }
 

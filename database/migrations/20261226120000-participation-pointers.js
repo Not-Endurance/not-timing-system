@@ -34,6 +34,7 @@ const DOCUMENT_FIELDS = new Set([
   "EventId",
   "IsDeleted",
   "DeletedVersion",
+  "PendingNotices",
   "Emitted",
   "WriterId",
   MERGED,

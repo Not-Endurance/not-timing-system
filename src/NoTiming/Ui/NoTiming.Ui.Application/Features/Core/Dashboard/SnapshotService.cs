@@ -1,15 +1,13 @@
 using MediatR;
 using NC.Application.Behinds.Adapters;
-using NC.Collections;
+using NC.Application.RealtimeChange;
 using NC.Exceptions;
 using NC.Injection;
-using NC.Observables.Structures;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Socket;
 using NoTiming.Application.UserSession;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Events;
-using NoTiming.Domain.Core.Objects.Payloads;
 using NoTiming.Domain.Enums;
 using NoTiming.Domain.Objects;
 using NoTiming.Domain.Watcher;
@@ -17,20 +15,23 @@ using NoTiming.Ui.Contracts.Features.Snapshots;
 
 namespace NoTiming.Ui.Application.Features.Core.Dashboard;
 
+/// <summary>
+/// Snapshot selection for the dashboard. The participations come from the realtime cache, so this service only keeps
+/// the selection itself: the snapshot numbers and their snapshot entries. A participation is never copied here.
+/// </summary>
 public class SnapshotService
-    : NStatefulService<ObservableList<Participation>>,
+    : NStatefulService,
         ISnapshotService,
-        INotificationHandler<ParticipationChanged>,
+        INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
         INotificationHandler<EventDisconnected>,
         IScoped
 {
-    readonly Dictionary<int, Participation> _allParticipations = [];
     readonly List<SnapshotGroup> _history = [];
     readonly INoTimingSocketContext _socketContext;
-    readonly IEventScopedRepository<Participation> _participationReader;
-    readonly List<Participation> _participationsToSnapshot = [];
-    readonly ISnapshotPublisher _snapshotPublisher;
+    readonly ChangeListener<Participation> _changes;
+    readonly List<int> _selectedNumbers = [];
+    readonly IParticipationRepository _participations;
     readonly object _snapshotSelectionPersistenceLock = new();
     readonly List<Snapshot> _snapshots = [];
     readonly TimeProvider _time;
@@ -39,21 +40,26 @@ public class SnapshotService
 
     public SnapshotService(
         INoTimingSocketContext socketContext,
-        IEventScopedRepository<Participation> participationReader,
         IUiUserSession userSessionService,
-        ISnapshotPublisher snapshotPublisher,
+        IParticipationRepository participations,
+        ChangeListener<Participation> changes,
         TimeProvider time
     )
     {
         _socketContext = socketContext;
-        _participationReader = participationReader;
         _userSessionService = userSessionService;
-        _snapshotPublisher = snapshotPublisher;
+        _participations = participations;
+        _changes = changes;
         _time = time;
     }
 
-    public ObservableList<Participation> Participations => State;
-    public IReadOnlyList<Participation> ParticipationsToSnapshot => _participationsToSnapshot;
+    /// <summary>The in-progress participations that are not selected for a snapshot.</summary>
+    public IReadOnlyList<Participation> Participations =>
+        _changes.Cache.Where(x => IsInProgress(x) && !_selectedNumbers.Contains(x.Combination.Number)).ToList();
+
+    public IReadOnlyList<Participation> ParticipationsToSnapshot =>
+        _selectedNumbers.Select(FindByNumber).OfType<Participation>().ToList();
+
     public IReadOnlyList<Snapshot> Snapshots => _snapshots;
     public IReadOnlyList<SnapshotGroup> History => _history;
 
@@ -64,26 +70,16 @@ public class SnapshotService
             return false;
         }
 
-        var participations = (await _participationReader.ReadMany(x => !x.IsComplete() && !x.IsEliminated())).ToList();
+        await _changes.Reload();
         var session = await _userSessionService.GetCurrent();
 
-        _allParticipations.Clear();
-        _participationsToSnapshot.Clear();
+        _selectedNumbers.Clear();
         _snapshots.Clear();
-        foreach (var participation in participations)
-        {
-            _allParticipations[participation.Combination.Number] = participation;
-        }
-
         _history.Clear();
         _history.AddRange(session?.GetSnapshotHistory() ?? []);
+        RestoreSnapshotSelections(session?.GetSnapshotSelections() ?? []);
 
-        var selectedNumbers = RestoreSnapshotSelections(session?.GetSnapshotSelections() ?? []);
-        Participations.ClearAndAddRange(
-            participations.Where(participation => !selectedNumbers.Contains(participation.Combination.Number))
-        );
-
-        return Participations.Any() || _participationsToSnapshot.Any() || _history.Any();
+        return Participations.Any() || _selectedNumbers.Any() || _history.Any();
     }
 
     public void Capture(Snapshot snapshot)
@@ -96,21 +92,21 @@ public class SnapshotService
     {
         GuardHelper.ThrowIfDefault(participation);
 
-        if (_participationsToSnapshot.Any(x => x.Id == participation.Id))
+        var number = participation.Combination.Number;
+        if (_selectedNumbers.Contains(number))
         {
             return;
         }
 
-        _participationsToSnapshot.Add(participation);
+        _selectedNumbers.Add(number);
         _snapshots.Add(
             new Snapshot(
-                participation.Combination.Number,
+                number,
                 participation.Combination.Athlete.Name,
                 participation.Combination.Athlete.NameEnglish,
                 englishNames: participation.Competition.EnglishNames
             )
         );
-        Participations.Remove(participation);
         QueueSnapshotSelectionPersistence();
         EmitChanged();
     }
@@ -138,7 +134,7 @@ public class SnapshotService
         }
 
         var snapshotGroup = new SnapshotGroup(readySnapshots, snapshotType);
-        await _snapshotPublisher.PublishSnapshotsAsync(snapshotGroup);
+        await _participations.ApplySnapshots(snapshotGroup);
         await DrainSnapshotSelectionPersistence();
         await _userSessionService.AppendSnapshot(snapshotGroup);
 
@@ -152,7 +148,7 @@ public class SnapshotService
     {
         GuardHelper.ThrowIfDefault(snapshotGroup);
         var snapshotGroupToPublish = new SnapshotGroup(snapshotGroup.Entries, snapshotType);
-        await _snapshotPublisher.PublishSnapshotsAsync(snapshotGroupToPublish);
+        await _participations.ApplySnapshots(snapshotGroupToPublish);
     }
 
     public void UpdateTimestamp(Snapshot snapshot, Timestamp timestamp)
@@ -171,12 +167,10 @@ public class SnapshotService
         EmitChanged();
     }
 
-    public Task Handle(ParticipationChanged notification, CancellationToken cancellationToken)
+    public Task Handle(Changed<Participation> notification, CancellationToken cancellationToken)
     {
-        var action = notification.Participation.IsEliminated()
-            ? NCollectionAction.Remove
-            : NCollectionAction.AddOrUpdate;
-        Update(notification.Participation, action);
+        // The cache already holds the change, so the lists derived from it only need a re-render.
+        EmitChanged();
         return Task.CompletedTask;
     }
 
@@ -187,11 +181,9 @@ public class SnapshotService
 
     public Task Handle(EventDisconnected notification, CancellationToken cancellationToken)
     {
-        _allParticipations.Clear();
-        _history.Clear();
-        _participationsToSnapshot.Clear();
+        _selectedNumbers.Clear();
         _snapshots.Clear();
-        Participations.Clear();
+        _history.Clear();
         ClearState();
         return Task.CompletedTask;
     }
@@ -203,61 +195,37 @@ public class SnapshotService
             return;
         }
 
-        _participationsToSnapshot.RemoveAll(x => participationNumbers.Contains(x.Combination.Number));
+        _selectedNumbers.RemoveAll(participationNumbers.Contains);
         _snapshots.RemoveAll(x => participationNumbers.Contains(x.Number));
-
-        foreach (var number in participationNumbers)
-        {
-            if (
-                _allParticipations.TryGetValue(number, out var participation)
-                && Participations.All(x => x.Id != participation.Id)
-            )
-            {
-                Participations.AddOrReplace(participation);
-            }
-        }
     }
 
-    void Update(Participation participation, NCollectionAction action)
+    void RestoreSnapshotSelections(IReadOnlyList<Snapshot> snapshots)
     {
-        var number = participation.Combination.Number;
-        switch (action)
-        {
-            case NCollectionAction.AddOrUpdate:
-                _allParticipations[number] = participation;
-                break;
-            case NCollectionAction.Remove:
-                _allParticipations.Remove(number);
-                break;
-        }
-
-        if (_participationsToSnapshot.Any(x => x.Combination.Number == number))
-        {
-            return;
-        }
-
-        Participations.Update(participation, action);
-    }
-
-    HashSet<int> RestoreSnapshotSelections(IReadOnlyList<Snapshot> snapshots)
-    {
-        var selectedNumbers = new HashSet<int>();
         foreach (var snapshot in snapshots)
         {
-            if (
-                selectedNumbers.Contains(snapshot.Number)
-                || !_allParticipations.TryGetValue(snapshot.Number, out var participation)
-            )
+            if (_selectedNumbers.Contains(snapshot.Number) || FindInProgress(snapshot.Number) is null)
             {
                 continue;
             }
 
-            selectedNumbers.Add(snapshot.Number);
-            _participationsToSnapshot.Add(participation);
+            _selectedNumbers.Add(snapshot.Number);
             _snapshots.Add(CopySnapshot(snapshot));
         }
+    }
 
-        return selectedNumbers;
+    Participation? FindByNumber(int number)
+    {
+        return _changes.Cache.FirstOrDefault(x => x.Combination.Number == number);
+    }
+
+    Participation? FindInProgress(int number)
+    {
+        return _changes.Cache.FirstOrDefault(x => x.Combination.Number == number && IsInProgress(x));
+    }
+
+    static bool IsInProgress(Participation participation)
+    {
+        return !participation.IsComplete() && !participation.IsEliminated();
     }
 
     void QueueSnapshotSelectionPersistence()

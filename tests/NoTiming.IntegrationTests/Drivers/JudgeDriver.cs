@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NC.Application.CRUD.Ports;
 using NC.Application.HTTP;
 using NC.Application.RPC;
 using NC.Application.RPC.Clients;
@@ -25,9 +26,8 @@ internal sealed class JudgeDriver : IAsyncDisposable
 {
     readonly ServiceProvider _provider;
     readonly INoTimingSocketService _socketService;
-    readonly IJudgeSnapshotService _snapshotService;
     readonly IParticipationContext _participationContext;
-    readonly IEventScopedRepository<Participation> _participationRepository;
+    readonly IRepository<Participation> _participationRepository;
     readonly IOptions<NHttpSettings> _httpSettings;
 
     public JudgeDriver(Uri noTimingBaseUrl, TimeProvider? time = null)
@@ -48,9 +48,8 @@ internal sealed class JudgeDriver : IAsyncDisposable
 
         _provider = services.BuildServiceProvider();
         _socketService = _provider.GetRequiredService<INoTimingSocketService>();
-        _snapshotService = _provider.GetRequiredService<IJudgeSnapshotService>();
         _participationContext = _provider.GetRequiredService<IParticipationContext>();
-        _participationRepository = _provider.GetRequiredService<IEventScopedRepository<Participation>>();
+        _participationRepository = _provider.GetRequiredService<IRepository<Participation>>();
         _httpSettings = _provider.GetRequiredService<IOptions<NHttpSettings>>();
     }
 
@@ -97,11 +96,6 @@ internal sealed class JudgeDriver : IAsyncDisposable
     public Task Disconnect()
     {
         return _socketService.IsConnected ? _socketService.Disconnect() : Task.CompletedTask;
-    }
-
-    public Task Record(Snapshot snapshot)
-    {
-        return _snapshotService.Record(snapshot);
     }
 
     public async ValueTask DisposeAsync()

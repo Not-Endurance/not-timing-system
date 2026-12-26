@@ -1,6 +1,7 @@
 using NC.Application.Authentication.Abstractions;
 using NC.Application.HTTP;
 using NC.Storage.REST;
+using NC.Structures;
 using NoTiming.Application.Contracts.Watcher;
 using NoTiming.Application.Contracts.Watcher.Models;
 using NoTiming.Application.UserSession;
@@ -17,7 +18,7 @@ public class UserSessionApiRepository
 
     public new async Task Delete(NoTimingUserSessionModel item)
     {
-        await HandleRequest(Client.Delete($"{Endpoint}/{item.EventId}/{item.Id}"));
+        await HandleRequest<Result.Empty>(Client.Delete($"{Endpoint}/{item.EventId}/{item.Id}"));
     }
 
     public async Task<NoTimingUserSessionModel?> ReadByUserIdentifier(string userIdentifier)
@@ -28,8 +29,8 @@ public class UserSessionApiRepository
         }
 
         var encodedUserIdentifier = Uri.EscapeDataString(userIdentifier);
-        return await HandleRequest(
-            Client.Get<NoTimingUserSessionModel>($"{Endpoint}/by-user-identifier/{encodedUserIdentifier}")
+        return await HandleRequest<NoTimingUserSessionModel>(
+            Client.Get($"{Endpoint}/by-user-identifier/{encodedUserIdentifier}")
         );
     }
 
@@ -41,8 +42,8 @@ public class UserSessionApiRepository
         }
 
         var encodedUserIdentifier = Uri.EscapeDataString(userIdentifier);
-        return await HandleRequest(
-            Client.Get<NoTimingUserSessionModel>($"{Endpoint}/{eventId}/by-user-identifier/{encodedUserIdentifier}")
+        return await HandleRequest<NoTimingUserSessionModel>(
+            Client.Get($"{Endpoint}/{eventId}/by-user-identifier/{encodedUserIdentifier}")
         );
     }
 

@@ -82,6 +82,20 @@ public sealed class ParticipationPointerMigrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Up_WhenParticipationHasPendingNotices_ShouldKeepThem()
+    {
+        await SeedParticipation(
+            1,
+            x => x["PendingNotices"] = new BsonArray { new BsonDocument("WriterId", "client") }
+        );
+        await SeedRanking(11, Copy(1, x => x["PendingNotices"] = new BsonArray()));
+
+        await Migrate();
+
+        Assert.Single((await Read("event_participations", 1))["PendingNotices"].AsBsonArray);
+    }
+
+    [Fact]
     public async Task Up_WhenHandoutDiffers_ShouldIgnoreItsCopy()
     {
         await SeedParticipation(1, x => Phase(x)["ArriveTime"] = ARRIVED_AT);

@@ -1,56 +1,50 @@
 using MediatR;
 using NC.Application.Behinds.Adapters;
-using NC.Collections;
+using NC.Application.RealtimeChange;
 using NC.Injection;
-using NC.Observables.Structures;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Socket;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Events;
-using NoTiming.Domain.Core.Objects.Payloads;
 using NoTiming.Ui.Contracts.Features.Performance;
 
 namespace NoTiming.Ui.Application.Features.Core.Performance;
 
+/// <summary>Every participation in the event, read straight from the realtime cache.</summary>
 // TODO: Simplify the participation flow for snapshoting and probably remove this
 public class PerformanceParticipations
-    : NStatefulService<ObservableList<Participation>>,
+    : NStatefulService,
         IPerformanceParticipations,
-        INotificationHandler<ParticipationChanged>,
+        INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
         INotificationHandler<EventDisconnected>,
         IScoped
 {
-    readonly IEventScopedRepository<Participation> _participationReader;
+    readonly ChangeListener<Participation> _changes;
     readonly INoTimingSocketContext _socketContext;
 
-    public PerformanceParticipations(
-        IEventScopedRepository<Participation> participationReader,
-        INoTimingSocketContext socketContext
-    )
+    public PerformanceParticipations(ChangeListener<Participation> changes, INoTimingSocketContext socketContext)
     {
-        _participationReader = participationReader;
+        _changes = changes;
         _socketContext = socketContext;
     }
 
-    public IReadOnlyList<Participation> Participations => State;
+    public IReadOnlyList<Participation> Participations => _changes.Cache;
 
     protected override async Task<bool> InitializeState()
     {
         if (_socketContext.Event == null)
         {
-            State.Clear();
             return false;
         }
 
-        var participations = await _participationReader.ReadMany();
-        State.ClearAndAddRange(participations);
-        return State.Any();
+        await _changes.Reload();
+        return Participations.Any();
     }
 
-    public Task Handle(ParticipationChanged notification, CancellationToken cancellationToken)
+    public Task Handle(Changed<Participation> notification, CancellationToken cancellationToken)
     {
-        Update(notification.Participation);
+        EmitChanged();
         return Task.CompletedTask;
     }
 
@@ -61,13 +55,7 @@ public class PerformanceParticipations
 
     public Task Handle(EventDisconnected notification, CancellationToken cancellationToken)
     {
-        State.Clear();
         ClearState();
         return Task.CompletedTask;
-    }
-
-    void Update(Participation participation)
-    {
-        State.Update(participation, NCollectionAction.AddOrUpdate);
     }
 }

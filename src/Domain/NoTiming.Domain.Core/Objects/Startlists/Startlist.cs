@@ -108,9 +108,10 @@ public record Startlist : ValueObject
         return entry.Start + HISTORY_THRESHOLD < now;
     }
 
+    // The number breaks ties, so the order does not depend on the order the starts were given in.
     List<Starter> OrderByTimeThenPhase(IEnumerable<Starter> starts)
     {
-        return starts.OrderBy(s => s.Start).ThenBy(s => s.PhaseNumber).ToList();
+        return starts.OrderBy(s => s.Start).ThenBy(s => s.PhaseNumber).ThenBy(s => s.Number).ToList();
     }
 
     List<Starter> OrderUpcoming(IEnumerable<Starter> starts)
@@ -119,6 +120,7 @@ public record Startlist : ValueObject
             .OrderBy(s => s.State == StartlistEntryState.Late ? 1 : 0)
             .ThenBy(s => s.Start)
             .ThenBy(s => s.PhaseNumber)
+            .ThenBy(s => s.Number)
             .ToList();
     }
 

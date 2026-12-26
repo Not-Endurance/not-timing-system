@@ -1,5 +1,5 @@
+using NC.Application.Outbox;
 using NoTiming.Application.Contracts.Core.Models;
-using NoTiming.Application.Contracts.Shared;
 using NoTiming.Domain.Core.Aggregates;
 
 namespace NoTiming.Application.Tests.Outbox;
@@ -15,15 +15,14 @@ public sealed class ParticipationModelOutboxTests
     }
 
     [Fact]
-    public void ToEvent_ShouldCarryTheParticipationIdAndTheWriterOfThatPendingNotice()
+    public void ToEvent_ShouldCarryTheIdAndTheWriterOfThatPendingNotice()
     {
         var model = new ParticipationModel { Id = 42 };
-        var pending = new PendingNotice { WriterId = "client-a" };
+        var pending = new OutboxNotice { WriterId = "client-a" };
 
         var notice = model.ToEvent(pending);
 
         Assert.Equal(42, notice.Id);
-        Assert.Equal(42, notice.ParticipationId);
         Assert.Equal("client-a", notice.WriterId);
     }
 
@@ -32,7 +31,7 @@ public sealed class ParticipationModelOutboxTests
     {
         var model = new ParticipationModel { Id = 42 };
 
-        var notice = model.ToEvent(new PendingNotice { WriterId = "client-a" });
+        var notice = model.ToEvent(new OutboxNotice { WriterId = "client-a" });
 
         Assert.Equal(typeof(Participation).Name, notice.Kind);
     }
@@ -43,7 +42,7 @@ public sealed class ParticipationModelOutboxTests
         var model = new ParticipationModel
         {
             Id = 42,
-            PendingNotices = [new PendingNotice { WriterId = "client-a" }, new PendingNotice { WriterId = "client-b" }],
+            PendingNotices = [new OutboxNotice { WriterId = "client-a" }, new OutboxNotice { WriterId = "client-b" }],
         };
 
         var writers = model.PendingNotices.Select(model.ToEvent).Select(notice => notice.WriterId).ToArray();

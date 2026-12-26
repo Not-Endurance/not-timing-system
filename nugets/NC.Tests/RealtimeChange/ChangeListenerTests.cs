@@ -1,4 +1,5 @@
 using System.Net;
+using NC.Application.CRUD.Ports;
 using NC.Application.RealtimeChange;
 using NC.Application.Retries;
 using NC.Application.RPC.Changes;
@@ -98,13 +99,15 @@ public sealed class ChangeListenerTests
     [Fact]
     public async Task Handle_WhenNoticeIsOwnWriteForACachedItem_ShouldNotRead()
     {
-        var read = new FakeRepository();
+        // The write that sent this notice applied the state it returned through the listener, so the notice adds nothing.
+        var read = new FakeRepository { OnRead = _ => Task.FromResult<Thing?>(new Thing { Id = 7, Name = "read" }) };
         var listener = CreateListener(read);
-        await listener.ApplyWritten(listener.BeginWrite(), new Thing { Id = 7 });
+        await listener.ApplyWritten(listener.BeginWrite(), new Thing { Id = 7, Name = "written" });
 
         await listener.Handle(Notice(7), isRemote: false);
 
         Assert.Empty(read.Reads);
+        Assert.Equal("written", listener.Cache.Single().Name);
     }
 
     [Fact]
@@ -151,7 +154,7 @@ public sealed class ChangeListenerTests
                 attempts++;
                 if (attempts == 1)
                 {
-                    throw new HttpRequestException("connection reset");
+                    throw new StoreException("connection reset");
                 }
                 return Task.FromResult<Thing?>(new Thing { Id = 7, Name = "retried" });
             },
@@ -167,11 +170,11 @@ public sealed class ChangeListenerTests
     [Fact]
     public async Task Handle_WhenRetriesRunOut_ShouldKeepTheCachedStateAndThrow()
     {
-        var read = new FakeRepository { OnRead = _ => throw new HttpRequestException("server down") };
+        var read = new FakeRepository { OnRead = _ => throw new StoreException("server down") };
         var listener = CreateListener(read);
         await listener.ApplyWritten(listener.BeginWrite(), new Thing { Id = 7, Name = "kept" });
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => listener.Handle(Notice(7), isRemote: true));
+        await Assert.ThrowsAsync<StoreException>(() => listener.Handle(Notice(7), isRemote: true));
 
         Assert.Equal("kept", listener.Cache.Single().Name);
         Assert.Equal(4, read.Reads.Count);

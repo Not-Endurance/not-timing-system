@@ -45,7 +45,8 @@ public static class NoTimingStorageServices
             _services.AddTransient<ISettingRepository, SettingApiRepository>();
             _services.AddTransient<INoTimingUserSessionRepository, UserSessionApiRepository>();
             _services.AddTransient<INUserSessionRepository<NoTimingUserSessionStateModel>, UserSessionApiRepository>();
-            _services.AddTransient<IRepository<Participation>, ParticipationApiRepository>();
+            _services.AddTransient<IRepository<Participation>, ParticipationEventScopedApiRepository>();
+            _services.AddTransient<IUnscopedParticipationRepository, ParticipationUnscopedApiRepository>();
             _services.AddTransient<IRepository<Ranking>, RankingApiRepository>();
             _services.AddTransient<IRepository<Official>, OfficialApiRepository>();
             _services.AddTransient<IRepository<Operator>, OperatorApiRepository>();
@@ -57,8 +58,7 @@ public static class NoTimingStorageServices
             _services.AddTransient<IRepository<ConfigureEvent>, ConfigureEventApiRepository>();
             _services.AddTransient<IUserLookup, UserApiRepository>();
 
-            _services.AddTransient<IParticipationCommands, ParticipationCommandApiClient>();
-            AddEventScopedRepository<Participation, ParticipationEventScopedApiRepository>();
+            _services.AddTransient<IParticipationRepository, ParticipationEventScopedApiRepository>();
             AddEventScopedRepository<Ranking, RankingEventScopedApiRepository>();
             AddEventScopedRepository<Official, OfficialEventScopedApiRepository>();
             AddEventScopedRepository<Operator, OperatorEventScopedApiRepository>();

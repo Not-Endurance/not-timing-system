@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using MongoDB.Driver;
+using NC.Application.Outbox;
 using NC.Server.ClientIdentity;
 using NC.Storage.Mongo;
 using NoTiming.Api.Application.Features.Participations;
@@ -62,7 +63,7 @@ public class ParticipationEventScopedMongoRepository
     {
         await EnsureEventNotFinalized(document.EventId);
 
-        var notice = new PendingNotice { WriterId = _clientIdentity.ClientId ?? string.Empty };
+        var notice = new OutboxNotice { WriterId = _clientIdentity.ClientId ?? string.Empty };
         var update = Builders<ParticipationModel>.Update.Combine(
             GetUpdateDefinition(document),
             Builders<ParticipationModel>.Update.Push(x => x.PendingNotices, notice)

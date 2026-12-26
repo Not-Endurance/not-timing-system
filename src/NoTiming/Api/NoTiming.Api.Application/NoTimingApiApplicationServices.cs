@@ -23,7 +23,6 @@ public static class NoTimingApiApplicationServices
         services.AddMongoStorageRepositories(configuration);
         services.AddNRequestClientIdentity();
         services.AddSingleton<IReceiveSnapshotAccessPolicy, MongoUiReceiveAccessPolicy>();
-        services.AddSingleton<SnapshotAuthorizer>();
         services.AddSingleton<EventWriteLocks>();
         services.AddTransient<IParticipationChangeRepository, ParticipationEventScopedMongoRepository>();
         services.AddScoped<ParticipationCommandService>();

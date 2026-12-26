@@ -1,5 +1,8 @@
+using System.Collections.Concurrent;
 using MediatR;
 using NC.Application.Behinds.Adapters;
+using NC.Application.CRUD.Ports;
+using NC.Application.RealtimeChange;
 using NC.Async.Extensions;
 using NC.Exceptions;
 using NC.Observables.Structures;
@@ -19,25 +22,31 @@ public class HandoutsService
         IHandoutsService,
         ICreateHandout,
         ICoreDependentObservables,
-        INotificationHandler<ParticipationChanged>
+        INotificationHandler<Changed<Participation>>,
+        INotificationHandler<EventConnected>,
+        INotificationHandler<EventDisconnected>
 {
     readonly SemaphoreSlim _semaphore = new(1);
     readonly INoTimingSocketContext _socketContext;
     readonly IEventScopedRepository<Handout> _handoutRepository;
-    readonly IEventScopedRepository<Participation> _participations;
+    readonly IRepository<Participation> _participations;
     readonly IEventScopedRepository<Official> _officials;
+    readonly ChangeListener<Participation> _changes;
+    readonly ConcurrentDictionary<int, int> _completedPhases = [];
 
     public HandoutsService(
         INoTimingSocketContext socketContext,
         IEventScopedRepository<Handout> handouts,
-        IEventScopedRepository<Participation> participations,
-        IEventScopedRepository<Official> officials
+        IRepository<Participation> participations,
+        IEventScopedRepository<Official> officials,
+        ChangeListener<Participation> changes
     )
     {
         _socketContext = socketContext;
         _handoutRepository = handouts;
         _participations = participations;
         _officials = officials;
+        _changes = changes;
     }
 
     public IReadOnlyList<ResultsDocument> Documents => State;
@@ -48,6 +57,15 @@ public class HandoutsService
         {
             return false;
         }
+
+        // Phases completed before now make no handouts. Known numbers are kept, so a phase completed while the
+        // connection was lost still makes one on the participation's next change.
+        await _changes.Reload();
+        foreach (var participation in _changes.Cache)
+        {
+            _completedPhases.TryAdd(participation.Id, CountCompletedPhases(participation));
+        }
+
         await ReadDocuments();
         return true;
     }
@@ -91,15 +109,51 @@ public class HandoutsService
     /// A completed phase makes a handout, unless the participation already has one or has no phases left. Other changes
     /// make none, so a printed handout does not come back.
     /// </summary>
-    public async Task Handle(ParticipationChanged notification, CancellationToken cancellationToken)
+    public async Task Handle(Changed<Participation> notification, CancellationToken cancellationToken)
     {
-        // Participation.IsComplete is false for eliminated participations, which need no handout at the end either.
-        if (!notification.HasCompletedPhase || notification.Participation.Phases.All(x => x.IsComplete()))
+        var participation = _changes.Cache.Find(notification.Id);
+        if (participation is null || !HasCompletedPhase(participation))
         {
             return;
         }
 
-        await CreateIfMissing(notification.Participation);
+        // Participation.IsComplete is false for eliminated participations, which need no handout at the end either.
+        if (participation.Phases.All(x => x.IsComplete()))
+        {
+            return;
+        }
+
+        await CreateIfMissing(participation);
+    }
+
+    public async Task Handle(EventConnected notification, CancellationToken cancellationToken)
+    {
+        await ReloadState();
+    }
+
+    public Task Handle(EventDisconnected notification, CancellationToken cancellationToken)
+    {
+        _completedPhases.Clear();
+        State.Clear();
+        ClearState();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Whether more phases are complete than when this participation was last seen. A change carries only an Id, and the
+    /// cache already holds the new state, so the earlier number is kept here.
+    /// </summary>
+    bool HasCompletedPhase(Participation participation)
+    {
+        var completed = CountCompletedPhases(participation);
+        var previous = _completedPhases.GetValueOrDefault(participation.Id);
+        _completedPhases[participation.Id] = completed;
+        return completed > previous;
+    }
+
+    static int CountCompletedPhases(Participation participation)
+    {
+        return participation.Phases.Count(x => x.IsComplete());
     }
 
     async Task<IEnumerable<Combination>> SafeGetCombinations()

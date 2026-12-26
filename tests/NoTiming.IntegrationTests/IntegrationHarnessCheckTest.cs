@@ -58,7 +58,7 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
     }
 
     [Fact]
-    public async Task Judge_snapshot_flow_updates_connected_ui_applications()
+    public async Task Witness_snapshots_update_connected_judge_and_ui_applications()
     {
         var eventId = 1701;
         var participationNumber = 42;
@@ -120,8 +120,11 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
             $"Judge repository did not return participation #{participationNumber}. Count: {judgeRepositoryParticipations.Count}, repository: {judge.ParticipationRepositoryType}, http: {judge.HttpBaseUrl}."
         );
 
-        await judge.Record(
-            IntegrationPayloadFactory.AutomaticSnapshot(arrivelistParticipationNumber, arrivelistStart.AddHours(2))
+        await RecordWitnessSnapshot(
+            officialUi,
+            SnapshotType.Arrive,
+            arrivelistParticipationNumber,
+            arrivelistStart.AddHours(2)
         );
         await WaitForArrivelist(
             officialArrivelist,
@@ -129,20 +132,24 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
             $"remove participation #{arrivelistParticipationNumber} after arrival"
         );
 
-        await judge.Record(
-            IntegrationPayloadFactory.AutomaticSnapshot(participationNumber, DateTimeOffset.UtcNow.Date.AddHours(10))
+        await RecordWitnessSnapshot(
+            officialUi,
+            SnapshotType.Arrive,
+            participationNumber,
+            DateTimeOffset.UtcNow.Date.AddHours(10)
         );
-        await judge.Record(
-            IntegrationPayloadFactory.AutomaticSnapshot(
-                participationNumber,
-                DateTimeOffset.UtcNow.Date.AddHours(10).AddMinutes(5)
-            )
+        await RecordWitnessSnapshot(
+            officialUi,
+            SnapshotType.Present,
+            participationNumber,
+            DateTimeOffset.UtcNow.Date.AddHours(10).AddMinutes(5)
         );
 
-        var judgeParticipation = judge.Participations.FirstOrDefault(x => x.Combination.Number == participationNumber);
-        Assert.True(
-            judgeParticipation?.Phases.Current.IsComplete() == true,
-            $"Judge did not complete participation #{participationNumber}. Loaded participations: {judge.Participations.Count}, recently timed: {string.Join(", ", judge.RecentlyChanged)}, repository: {judge.ParticipationRepositoryType}, http: {judge.HttpBaseUrl}."
+        await WaitForJudgeParticipation(
+            judge,
+            participationNumber,
+            x => x.Phases.Current.IsComplete(),
+            $"complete participation #{participationNumber}"
         );
 
         var persistedParticipation = await api.WaitForParticipation(
@@ -205,6 +212,7 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
         var eventInformation = IntegrationPayloadFactory.EventInformation(eventId);
         using var api = new NoTimingApiDriver(_fixture);
 
+        var officialUser = await api.RegisterUser(OFFICIAL_USER);
         await api.Create(eventInformation);
         await api.Create(
             IntegrationPayloadFactory.TwoPhaseParticipation(eventId, firstNumber, id: 5901, startTime: start)
@@ -215,10 +223,18 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
         await api.Create(
             IntegrationPayloadFactory.ActiveParticipation(eventId, manualNumber, id: 5903, startTime: start)
         );
+        await api.Create(IntegrationPayloadFactory.Official(eventId, officialUser.Id, id: 6702));
 
         await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl);
         await judge.Start();
         await judge.Connect(eventInformation);
+        await using var officialUi = new UiDriver(
+            _fixture.NoTimingBaseUrl,
+            await _fixture.SignInAsync(OFFICIAL_USER),
+            "IntegrationOfficialUi"
+        );
+        await officialUi.Start();
+        await officialUi.Connect(eventInformation);
 
         var context = judge.GetRequiredService<IParticipationContext>();
         if (context is NStatefulService stateful)
@@ -235,8 +251,8 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
 
         var firstArrival = start.AddMinutes(30);
         var firstPresentation = firstArrival.AddMinutes(5);
-        await judge.Record(IntegrationPayloadFactory.AutomaticSnapshot(selectedNumber, firstArrival));
-        await judge.Record(IntegrationPayloadFactory.AutomaticSnapshot(selectedNumber, firstPresentation));
+        await RecordWitnessSnapshot(officialUi, SnapshotType.Arrive, selectedNumber, firstArrival);
+        await RecordWitnessSnapshot(officialUi, SnapshotType.Present, selectedNumber, firstPresentation);
 
         Assert.Equal(selectedId, context.Selected?.Id);
         var nonFinalHandouts = await WaitForHandouts(
@@ -249,8 +265,8 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
 
         var finalArrival = firstPresentation.AddMinutes(75);
         var finalPresentation = finalArrival.AddMinutes(5);
-        await judge.Record(IntegrationPayloadFactory.AutomaticSnapshot(selectedNumber, finalArrival));
-        await judge.Record(IntegrationPayloadFactory.AutomaticSnapshot(selectedNumber, finalPresentation));
+        await RecordWitnessSnapshot(officialUi, SnapshotType.Arrive, selectedNumber, finalArrival);
+        await RecordWitnessSnapshot(officialUi, SnapshotType.Present, selectedNumber, finalPresentation);
 
         Assert.Equal(selectedId, context.Selected?.Id);
         await api.WaitForParticipation(
@@ -472,7 +488,7 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
         Assert.True(officialPresentlist.CanAcknowledge);
         Assert.False(participantPresentlist.CanAcknowledge);
 
-        await judge.Record(IntegrationPayloadFactory.AutomaticSnapshot(presentNumber, baseTime));
+        await RecordWitnessSnapshot(officialUi, SnapshotType.Arrive, presentNumber, baseTime);
         var presentEntry = await WaitForPresentlistEntry(
             officialPresentlist,
             presentNumber,
@@ -488,7 +504,12 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
             "remove the Present entry after acknowledgement publishes a presentation snapshot"
         );
 
-        await RecordArrivalAndPresentation(judge, representNumber, baseTime.AddMinutes(10), TimeSpan.FromMinutes(5));
+        await RecordArrivalAndPresentation(
+            officialUi,
+            representNumber,
+            baseTime.AddMinutes(10),
+            TimeSpan.FromMinutes(5)
+        );
         await SelectJudgeParticipation(judge, representNumber);
         await judge.GetRequiredService<IInspectionService>().RequestRepresent(true);
         var pendingRepresentationInspectionException = await Assert.ThrowsAnyAsync<Exception>(
@@ -517,11 +538,11 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
             "remove the Represent entry after acknowledgement publishes a presentation snapshot"
         );
 
-        await RecordArrivalAndPresentation(judge, riNumber, baseTime.AddMinutes(20), TimeSpan.FromMinutes(5));
+        await RecordArrivalAndPresentation(officialUi, riNumber, baseTime.AddMinutes(20), TimeSpan.FromMinutes(5));
         await SelectJudgeParticipation(judge, riNumber);
         await judge.GetRequiredService<IInspectionService>().RequestInspection(true);
 
-        await RecordArrivalAndPresentation(judge, criNumber, baseTime.AddMinutes(30), TimeSpan.FromMinutes(20));
+        await RecordArrivalAndPresentation(officialUi, criNumber, baseTime.AddMinutes(30), TimeSpan.FromMinutes(20));
 
         var officialRiEntry = await WaitForPresentlistEntry(
             officialPresentlist,
@@ -790,14 +811,43 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
     }
 
     static async Task RecordArrivalAndPresentation(
-        JudgeDriver judge,
+        UiDriver official,
         int number,
         DateTimeOffset arrival,
         TimeSpan recovery
     )
     {
-        await judge.Record(IntegrationPayloadFactory.AutomaticSnapshot(number, arrival));
-        await judge.Record(IntegrationPayloadFactory.AutomaticSnapshot(number, arrival.Add(recovery)));
+        await RecordWitnessSnapshot(official, SnapshotType.Arrive, number, arrival);
+        await RecordWitnessSnapshot(official, SnapshotType.Present, number, arrival.Add(recovery));
+    }
+
+    /// <summary>Records an arrival or a presentation the way a witness does: a snapshot group published by a signed-in official.</summary>
+    static Task RecordWitnessSnapshot(UiDriver official, SnapshotType type, int number, DateTimeOffset timestamp)
+    {
+        var snapshot = new UiSnapshot(number, $"Participant #{number}", null, new Timestamp(timestamp));
+        return official.Publish(new SnapshotGroup([snapshot], type));
+    }
+
+    static async Task WaitForJudgeParticipation(
+        JudgeDriver judge,
+        int number,
+        Func<Participation, bool> predicate,
+        string expectedState
+    )
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            var participation = judge.Participations.FirstOrDefault(x => x.Combination.Number == number);
+            if (participation != null && predicate(participation))
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException($"Judge did not {expectedState}.");
     }
 
     static async Task SelectJudgeParticipation(JudgeDriver judge, int number)
@@ -971,7 +1021,7 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
     {
         return new SnapshotGroup(
             [new UiSnapshot(1, "Operator Rider", "Operator Rider", new Timestamp(DateTimeOffset.UtcNow))],
-            SnapshotType.Automatic
+            SnapshotType.Arrive
         );
     }
 

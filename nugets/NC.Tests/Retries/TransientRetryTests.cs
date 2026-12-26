@@ -1,4 +1,5 @@
 using System.Net;
+using NC.Application.CRUD.Ports;
 using NC.Application.Retries;
 using Xunit;
 
@@ -32,7 +33,7 @@ public sealed class TransientRetryTests
             attempts++;
             if (attempts == 1)
             {
-                throw new HttpRequestException("connection reset");
+                throw new StoreException("connection reset");
             }
             return Task.FromResult(7);
         });
@@ -48,12 +49,12 @@ public sealed class TransientRetryTests
         var retry = CreateRetry(out waits);
         var attempts = 0;
 
-        await Assert.ThrowsAsync<HttpRequestException>(
+        await Assert.ThrowsAsync<StoreException>(
             () =>
                 retry.Run<int>(() =>
                 {
                     attempts++;
-                    throw new HttpRequestException("connection reset");
+                    throw new StoreException("connection reset");
                 })
         );
 
@@ -75,33 +76,39 @@ public sealed class TransientRetryTests
     }
 
     [Fact]
-    public void IsTransient_WhenThereIsNoResponse_ShouldBeTrue()
+    public void IsTransient_WhenTheStoreDidNotAnswer_ShouldBeTrue()
     {
-        Assert.True(TransientReadFailures.IsTransient(new HttpRequestException("connection refused")));
+        Assert.True(TransientReadFailures.IsTransient(new StoreException("connection refused")));
     }
 
     [Fact]
-    public void IsTransient_WhenServerErrors_ShouldBeTrue()
+    public void IsTransient_WhenTheStoreFailed_ShouldBeTrue()
     {
-        var exception = new HttpRequestException("failed", null, HttpStatusCode.InternalServerError);
-
-        Assert.True(TransientReadFailures.IsTransient(exception));
+        Assert.True(TransientReadFailures.IsTransient(new StoreException("failed", 500)));
     }
 
     [Fact]
-    public void IsTransient_WhenNotFound_ShouldBeFalse()
+    public void IsTransient_WhenRateLimited_ShouldBeTrue()
     {
-        var exception = new HttpRequestException("failed", null, HttpStatusCode.NotFound);
-
-        Assert.False(TransientReadFailures.IsTransient(exception));
+        Assert.True(TransientReadFailures.IsTransient(new RateLimitedException("slow down", 429)));
     }
 
     [Fact]
-    public void IsTransient_WhenRequestTimesOut_ShouldBeTrue()
+    public void IsTransient_WhenTheRequestIsRefused_ShouldBeFalse()
     {
-        var exception = new TaskCanceledException("timed out", new TimeoutException());
+        Assert.False(TransientReadFailures.IsTransient(new RefusedException("gone", 404)));
+    }
 
-        Assert.True(TransientReadFailures.IsTransient(exception));
+    [Fact]
+    public void IsTransient_WhenTheRequestIsRejected_ShouldBeFalse()
+    {
+        Assert.False(TransientReadFailures.IsTransient(new RequestRejectedException("bad", 400)));
+    }
+
+    [Fact]
+    public void IsTransient_WhenNotSignedIn_ShouldBeFalse()
+    {
+        Assert.False(TransientReadFailures.IsTransient(new UnauthorizedException("sign in")));
     }
 
     [Fact]

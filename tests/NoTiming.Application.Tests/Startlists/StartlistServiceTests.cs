@@ -1,5 +1,5 @@
-using System.Linq.Expressions;
-using NoTiming.Application.Contracts.Core;
+using NC.Application.RealtimeChange;
+using NC.Application.Retries;
 using NoTiming.Application.Startlists;
 using NoTiming.Domain.Aggregates;
 using NoTiming.Domain.Core.Aggregates;
@@ -20,10 +20,9 @@ public sealed class StartlistServiceTests
     public async Task Handle_WhenParticipationEliminated_ShouldExcludeFromUpcoming()
     {
         var eliminatedParticipation = CreateParticipationWithHistoryAndFutureStart(301, new Withdrawn());
-        var repository = new FakeParticipationRepository(eliminatedParticipation);
-        var service = new StartlistService(repository, new FixedTime(Now));
+        var service = new StartlistService(ListenerOf(eliminatedParticipation), new FixedTime(Now));
 
-        await service.Handle(new ParticipationChanged(eliminatedParticipation, false), CancellationToken.None);
+        await service.Handle(new Changed<Participation>(eliminatedParticipation.Id), CancellationToken.None);
 
         Assert.DoesNotContain(service.Upcoming, x => x.Number == 301);
         Assert.Contains(service.History, x => x.Number == 301);
@@ -34,14 +33,27 @@ public sealed class StartlistServiceTests
     {
         var eliminatedParticipation = CreateParticipationWithHistoryAndFutureStart(301, new Withdrawn());
         var restoredParticipation = CreateParticipationWithHistoryAndFutureStart(301);
-        var repository = new FakeParticipationRepository(eliminatedParticipation);
-        var service = new StartlistService(repository, new FixedTime(Now));
-        await service.Handle(new ParticipationChanged(eliminatedParticipation, false), CancellationToken.None);
+        var listener = ListenerOf(eliminatedParticipation);
+        var service = new StartlistService(listener, new FixedTime(Now));
+        await service.Handle(new Changed<Participation>(eliminatedParticipation.Id), CancellationToken.None);
 
-        await repository.Update(restoredParticipation);
-        await service.Handle(new ParticipationChanged(restoredParticipation, false), CancellationToken.None);
+        await listener.Apply(restoredParticipation);
+        await service.Handle(new Changed<Participation>(restoredParticipation.Id), CancellationToken.None);
 
         Assert.Contains(service.Upcoming, x => x.Number == 301);
+    }
+
+    /// <summary>A listener whose cache already holds the given states, as a load at start-up would leave it.</summary>
+    static ChangeListener<Participation> ListenerOf(params Participation[] items)
+    {
+        var retry = new TransientRetry(
+            [TimeSpan.Zero],
+            TransientReadFailures.IsTransient,
+            (_, _) => Task.CompletedTask
+        );
+        var listener = new ChangeListener<Participation>(_ => Task.FromResult<Participation?>(null), retry);
+        listener.Replace(items);
+        return listener;
     }
 
     static Participation CreateParticipationWithHistoryAndFutureStart(int number, Eliminated? eliminated = null)
@@ -109,77 +121,6 @@ public sealed class StartlistServiceTests
         public override DateTimeOffset GetUtcNow()
         {
             return _now;
-        }
-    }
-
-    sealed class FakeParticipationRepository : IEventScopedRepository<Participation>
-    {
-        readonly List<Participation> _items;
-
-        public FakeParticipationRepository(params Participation[] items)
-        {
-            _items = items.ToList();
-        }
-
-        public Task Create(Participation item)
-        {
-            _items.Add(item);
-            return Task.CompletedTask;
-        }
-
-        public Task<Participation?> Read(int id)
-        {
-            return Task.FromResult(_items.FirstOrDefault(x => x.Id == id));
-        }
-
-        public Task<Participation?> Read(Expression<Func<Participation, bool>> filter)
-        {
-            return Task.FromResult(_items.AsQueryable().FirstOrDefault(filter));
-        }
-
-        public Task<IEnumerable<Participation>> ReadMany()
-        {
-            return Task.FromResult<IEnumerable<Participation>>(_items);
-        }
-
-        public Task<IEnumerable<Participation>> ReadMany(Expression<Func<Participation, bool>> filter)
-        {
-            return Task.FromResult<IEnumerable<Participation>>(_items.AsQueryable().Where(filter).ToArray());
-        }
-
-        public Task Update(Participation item)
-        {
-            var index = _items.FindIndex(x => x.Id == item.Id);
-            if (index < 0)
-            {
-                _items.Add(item);
-            }
-            else
-            {
-                _items[index] = item;
-            }
-
-            return Task.CompletedTask;
-        }
-
-        public Task Delete(Participation item)
-        {
-            _items.RemoveAll(x => x.Id == item.Id);
-            return Task.CompletedTask;
-        }
-
-        public Task DeleteMany(IEnumerable<Participation> items)
-        {
-            var ids = items.Select(x => x.Id).ToHashSet();
-            _items.RemoveAll(x => ids.Contains(x.Id));
-            return Task.CompletedTask;
-        }
-
-        public Task DeleteMany(Expression<Func<Participation, bool>> filter)
-        {
-            var predicate = filter.Compile();
-            _items.RemoveAll(x => predicate(x));
-            return Task.CompletedTask;
         }
     }
 }

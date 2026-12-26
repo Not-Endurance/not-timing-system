@@ -1,5 +1,4 @@
 using NC.Application.HTTP;
-using NC.Domain.Exceptions;
 using NC.Exceptions;
 using NC.Storage.REST;
 using NC.Structures;
@@ -25,28 +24,23 @@ public class EventInformationApiRepository
 
     public async Task<IEnumerable<EventInformation>> ReadActive()
     {
-        var models = await HandleRequest(Client.Get<IEnumerable<EventInformationModel>>($"{Endpoint}/active")) ?? [];
+        var models = await HandleRequest<IEnumerable<EventInformationModel>>(Client.Get($"{Endpoint}/active")) ?? [];
         return models.Select(x => MapEntity(x)!);
     }
 
     public async Task<IEnumerable<EventInformation>> ReadPast()
     {
-        var models = await HandleRequest(Client.Get<IEnumerable<EventInformationModel>>($"{Endpoint}/past")) ?? [];
+        var models = await HandleRequest<IEnumerable<EventInformationModel>>(Client.Get($"{Endpoint}/past")) ?? [];
         return models.Select(x => MapEntity(x)!);
     }
 
     public async Task<EventInformation> Start(int configureEventId)
     {
-        var result = await Client.Post<EventInformationModel>(
-            $"{Endpoint}/{configureEventId}/start",
-            new StartEventInformationRequest()
+        var model = await HandleRequest<EventInformationModel>(
+            Client.Post($"{Endpoint}/{configureEventId}/start", new StartEventInformationRequest())
         );
-        if (!result.IsSuccess)
-        {
-            throw new DomainException(string.Join(Environment.NewLine, result.Errors));
-        }
 
-        var eventInformation = result.Data?.MapToEntity();
+        var eventInformation = MapEntity(model);
         return eventInformation ?? throw GuardHelper.Exception("Event information start returned no event payload.");
     }
 
@@ -58,10 +52,9 @@ public class EventInformationApiRepository
             return;
         }
 
-        await Client.Post<NC.Structures.Result.Empty>(
-            $"{Endpoint}/{eventId.Value}/deactivate",
-            new DeactivateEventInformationRequest()
-        );
+        (
+            await Client.Post($"{Endpoint}/{eventId.Value}/deactivate", new DeactivateEventInformationRequest())
+        ).EnsureSuccess();
     }
 
     /// <summary>
@@ -79,7 +72,7 @@ public class EventInformationApiRepository
             return;
         }
 
-        await Client.Delete($"{Endpoint}/{eventId.Value}/reset");
+        (await Client.Delete($"{Endpoint}/{eventId.Value}/reset")).EnsureSuccess();
     }
 
     sealed class StartEventInformationRequest { }
