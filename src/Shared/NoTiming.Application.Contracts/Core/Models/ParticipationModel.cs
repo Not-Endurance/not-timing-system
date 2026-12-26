@@ -1,4 +1,5 @@
-﻿using NC.Application.RPC.Changes;
+﻿using NC.Application.Outbox;
+using NC.Application.RPC.Changes;
 using NC.Krud.Abstractions;
 using NoTiming.Application.Contracts.Shared;
 using NoTiming.Domain.Core.Aggregates;
@@ -6,7 +7,7 @@ using NoTiming.Domain.Enums;
 
 namespace NoTiming.Application.Contracts.Core.Models;
 
-public class ParticipationModel : IEventScoped, ISoftDeletableDocument, IKrudModel<Participation>, IOutbox<ChangeNotice>
+public class ParticipationModel : IEventScoped, ISoftDeletableDocument, IKrudModel<Participation>, IOutbox
 {
     public static ParticipationModel MapFrom(Participation participation)
     {
@@ -25,6 +26,9 @@ public class ParticipationModel : IEventScoped, ISoftDeletableDocument, IKrudMod
             Eliminated = participation.Eliminated == null ? null : EliminatedModel.MapFrom(participation.Eliminated),
         };
     }
+
+    // Explicit so the group is not a property the API or Mongo sees.
+    string IOutbox.GroupId => EventId.ToString();
 
     public int DomainVersion { get; set; }
 

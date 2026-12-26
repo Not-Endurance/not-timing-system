@@ -1,18 +1,14 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using NC.Application.RPC.Changes;
 using NC.Serialization.JSON;
-using NC.Storage.Mongo;
+using NC.Server.RealtimeChange;
 using NoTiming.Application.Contracts;
 using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Application.Contracts.Shared;
 using NoTiming.EventBus.Features.Judge;
 using NoTiming.EventBus.Features.Witness;
 using NoTiming.EventBus.Middlewares;
-using NoTiming.EventBus.Outbox;
 
 namespace NoTiming.EventBus;
 
@@ -29,14 +25,10 @@ public static class NoTimingEventBusServices
             })
             .AddNewtonsoftJsonProtocol(x => x.PayloadSerializerSettings = NJsonSettings.ConfigureServerSerialization());
 
-        services.AddSingleton<ParticipationChangedPublisher>();
-        services.AddSingleton<IHostedService>(sp => new OutboxPoller<ParticipationModel, ChangeNotice>(
-            sp.GetRequiredService<IMongoContext>(),
+        services.AddRealtimeChangeEmitter<ParticipationModel>(
             StorageNames.NTS_DATABASE,
-            StorageNames.PARTICIPATIONS_COLLECTION,
-            sp.GetRequiredService<ParticipationChangedPublisher>().Publish,
-            sp.GetRequiredService<ILogger<OutboxPoller<ParticipationModel, ChangeNotice>>>()
-        ));
+            StorageNames.PARTICIPATIONS_COLLECTION
+        );
 
         return services;
     }
@@ -44,10 +36,10 @@ public static class NoTimingEventBusServices
     public static void MapNoTimingEventBus(this IEndpointRouteBuilder endpoints, string corsPolicyName)
     {
         endpoints
-            .MapHub<JudgeRpcHub>(ApplicationConstants.EventBusHub(ApplicationConstants.JUDGE_HUB))
+            .MapRealtimeHub<JudgeRpcHub>(ApplicationConstants.EventBusHub(ApplicationConstants.JUDGE_HUB))
             .RequireCors(corsPolicyName);
         endpoints
-            .MapHub<WitnessRpcHub>(ApplicationConstants.EventBusHub(ApplicationConstants.WITNESS_HUB))
+            .MapRealtimeHub<WitnessRpcHub>(ApplicationConstants.EventBusHub(ApplicationConstants.WITNESS_HUB))
             .RequireCors(corsPolicyName);
     }
 }

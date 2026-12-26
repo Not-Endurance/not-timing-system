@@ -1,5 +1,5 @@
+using NC.Application.Outbox;
 using NoTiming.Application.Contracts.Core.Models;
-using NoTiming.Application.Contracts.Shared;
 using NoTiming.Domain.Core.Aggregates;
 
 namespace NoTiming.Application.Tests.Outbox;

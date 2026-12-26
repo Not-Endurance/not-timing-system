@@ -21,7 +21,13 @@ public sealed class RealtimeChangeClient : RpcClient
     public static string GetProcedureNameFor<T>()
         where T : class, IIdentifiable
     {
-        return $"{ChangeListener<T>.Kind}Changed";
+        return GetProcedureNameFor(ChangeListener<T>.Kind);
+    }
+
+    /// <summary>The name of the procedure that carries notices for an aggregate of the given kind.</summary>
+    public static string GetProcedureNameFor(string kind)
+    {
+        return $"{kind}Changed";
     }
 
     readonly IReadOnlyList<IChangeRegistration> _registrations;
