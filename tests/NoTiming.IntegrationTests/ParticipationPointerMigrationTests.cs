@@ -84,10 +84,7 @@ public sealed class ParticipationPointerMigrationTests : IAsyncLifetime
     [Fact]
     public async Task Up_WhenParticipationHasPendingNotices_ShouldKeepThem()
     {
-        await SeedParticipation(
-            1,
-            x => x["PendingNotices"] = new BsonArray { new BsonDocument("WriterId", "client") }
-        );
+        await SeedParticipation(1, x => x["PendingNotices"] = new BsonArray { new BsonDocument("WriterId", "client") });
         await SeedRanking(11, Copy(1, x => x["PendingNotices"] = new BsonArray()));
 
         await Migrate();
@@ -103,10 +100,7 @@ public sealed class ParticipationPointerMigrationTests : IAsyncLifetime
 
         await Migrate();
 
-        Assert.Equal(
-            ARRIVED_AT,
-            Phase(await Read("event_participations", 1))["ArriveTime"].ToUniversalTime()
-        );
+        Assert.Equal(ARRIVED_AT, Phase(await Read("event_participations", 1))["ArriveTime"].ToUniversalTime());
         var handout = await Read("event_handouts", 21);
         Assert.Equal(1, handout["ParticipationId"].AsInt32);
         Assert.False(handout.Contains("Participation"));
