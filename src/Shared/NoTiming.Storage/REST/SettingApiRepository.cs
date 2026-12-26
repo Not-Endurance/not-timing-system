@@ -9,7 +9,7 @@ namespace NoTiming.Storage.REST;
 
 public class SettingApiRepository : ApiRepository<Setting, SettingModel>, ISettingRepository
 {
-    public SettingApiRepository(NHttpClient client)
+    public SettingApiRepository(ApiClient client)
         : base("settings", client) { }
 
     public async Task<Setting?> Get(Guid accountId)

@@ -7,6 +7,6 @@ namespace NoTiming.Storage.Core.Repositories;
 
 public class OperatorApiRepository : ApiRepository<Operator, OperatorModel>
 {
-    public OperatorApiRepository(NHttpClient client)
+    public OperatorApiRepository(ApiClient client)
         : base("operators", client) { }
 }

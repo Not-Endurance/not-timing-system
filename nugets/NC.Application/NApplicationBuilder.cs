@@ -24,7 +24,7 @@ public class NApplicationBuilder
 
     public NApplicationBuilder AddHttp(Action<NHttpSettings>? configure = null)
     {
-        _services.AddNHttpClient();
+        _services.AddApiClient();
         _services.AddSettings(_configuration, x => !string.IsNullOrWhiteSpace(x.Url), configure);
         return this;
     }

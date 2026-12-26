@@ -7,6 +7,6 @@ namespace NoTiming.Storage.Core.Repositories;
 
 public class HandoutApiRepository : ApiRepository<Handout, HandoutModel>
 {
-    public HandoutApiRepository(NHttpClient client)
+    public HandoutApiRepository(ApiClient client)
         : base("handouts", client) { }
 }

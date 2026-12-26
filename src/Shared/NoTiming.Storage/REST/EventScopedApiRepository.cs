@@ -18,7 +18,7 @@ public abstract class EventScopedApiRepository<T, TModel> : ApiRepository<T, TMo
 {
     protected EventScopedApiRepository(
         string endpoint,
-        NHttpClient client,
+        ApiClient client,
         EventScopeFactory<T> eventScopeFactory,
         ChangeListener<T>? changes = null
     )

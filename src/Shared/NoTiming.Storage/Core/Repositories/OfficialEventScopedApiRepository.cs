@@ -7,6 +7,6 @@ namespace NoTiming.Storage.Core.Repositories;
 
 public class OfficialEventScopedApiRepository : EventScopedApiRepository<Official, OfficialModel>
 {
-    public OfficialEventScopedApiRepository(NHttpClient client, EventScopeFactory<Official> eventScopeFactory)
+    public OfficialEventScopedApiRepository(ApiClient client, EventScopeFactory<Official> eventScopeFactory)
         : base("officials", client, eventScopeFactory) { }
 }

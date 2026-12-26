@@ -18,9 +18,9 @@ public class UiUserApiRepository : IUserRegister, IUiUserProfileRepository
     const string PROFILE_ENDPOINT = "me/profile";
     const string PROFILE_UPDATE_ENDPOINT = "me";
 
-    readonly NHttpClient _client;
+    readonly ApiClient _client;
 
-    public UiUserApiRepository(NHttpClient client)
+    public UiUserApiRepository(ApiClient client)
     {
         _client = client;
     }

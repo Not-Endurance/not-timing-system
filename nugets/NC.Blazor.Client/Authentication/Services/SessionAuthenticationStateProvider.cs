@@ -14,10 +14,10 @@ public sealed class SessionAuthenticationStateProvider : AuthenticationStateProv
 {
     const string PROFILE_ENDPOINT = "me/profile";
 
-    readonly NHttpClient _client;
+    readonly ApiClient _client;
     Task<AuthenticationState>? _state;
 
-    public SessionAuthenticationStateProvider(NHttpClient client)
+    public SessionAuthenticationStateProvider(ApiClient client)
     {
         _client = client;
     }

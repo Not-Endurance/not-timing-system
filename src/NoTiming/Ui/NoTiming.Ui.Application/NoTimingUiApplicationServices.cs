@@ -45,7 +45,7 @@ public static class NoTimingUiApplicationServices
 
         // Every write the Ui makes carries the header the server's state-change guard requires.
         services.AddTransient<UiRequestGuardHandler>();
-        services.AddHttpClient(nameof(NHttpClient)).AddHttpMessageHandler<UiRequestGuardHandler>();
+        services.AddHttpClient(nameof(ApiClient)).AddHttpMessageHandler<UiRequestGuardHandler>();
 
         // Deployed builds leave RpcSettings.Host empty and call the origin the UI is served from.
         services.PostConfigure<RpcSettings>(settings =>

@@ -6,10 +6,10 @@ namespace NC.Application.HTTP;
 
 public static class NHttpServiceCollectionExtensions
 {
-    public static IServiceCollection AddNHttpClient(this IServiceCollection services)
+    public static IServiceCollection AddApiClient(this IServiceCollection services)
     {
         services.AddHttpClient();
-        services.AddTransient<NHttpClient>();
+        services.AddTransient<ApiClient>();
         services.TryAddScoped<IClientIdentity, ClientIdentity>();
         return services;
     }

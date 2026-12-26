@@ -16,7 +16,7 @@ public class EventInformationApiRepository
 {
     readonly INoTimingSocketContext _socketContext;
 
-    public EventInformationApiRepository(NHttpClient client, INoTimingSocketContext socketContext)
+    public EventInformationApiRepository(ApiClient client, INoTimingSocketContext socketContext)
         : base("event", client)
     {
         _socketContext = socketContext;

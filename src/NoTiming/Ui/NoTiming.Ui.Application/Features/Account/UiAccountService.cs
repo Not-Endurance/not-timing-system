@@ -12,9 +12,9 @@ public sealed class UiAccountService : IUiAccountService, IScoped
     const string REGISTER = "register";
     const string SIGN_OUT = "sign-out";
 
-    readonly NHttpClient _client;
+    readonly ApiClient _client;
 
-    public UiAccountService(NHttpClient client)
+    public UiAccountService(ApiClient client)
     {
         _client = client;
     }

@@ -12,22 +12,22 @@ namespace NC.Application.HTTP;
 /// as a refused connection or a timeout, still throws. A caller that needs a successful status calls
 /// <see cref="NHttpResponse.EnsureSuccess"/>.
 /// </summary>
-public class NHttpClient
+public class ApiClient
 {
     readonly string _baseUrl;
     readonly HttpClient _httpClient;
     readonly IClientIdentity _identity;
-    readonly ILogger<NHttpClient> _logger;
+    readonly ILogger<ApiClient> _logger;
 
-    public NHttpClient(
+    public ApiClient(
         IHttpClientFactory httpClientFactory,
         IClientIdentity identity,
-        ILogger<NHttpClient> logger,
+        ILogger<ApiClient> logger,
         IOptions<NHttpSettings> options
     )
     {
         _baseUrl = options.Value.Url!;
-        _httpClient = httpClientFactory.CreateClient(nameof(NHttpClient));
+        _httpClient = httpClientFactory.CreateClient(nameof(ApiClient));
         _identity = identity;
         _logger = logger;
     }
