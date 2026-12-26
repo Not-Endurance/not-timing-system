@@ -105,7 +105,6 @@ public class JudgeHomeContentBehind : NStatefulComponent
             }
 
             await DashService.Reset();
-            await SocketService.Disconnect();
         }
         catch (Exception ex)
         {

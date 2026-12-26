@@ -36,11 +36,6 @@ public class SelectEventDialogBehind : NDialog
     {
         try
         {
-            if (SocketService.IsConnected && SelectedEvent?.Id != eventInformation.Id)
-            {
-                await SocketService.Disconnect();
-            }
-
             await SocketService.Connect(eventInformation);
             if (SocketService.IsConnected)
             {

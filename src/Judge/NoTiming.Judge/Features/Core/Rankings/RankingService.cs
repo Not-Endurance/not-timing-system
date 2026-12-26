@@ -10,7 +10,6 @@ using NoTiming.Application.Contracts.Socket;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Events;
 using NoTiming.Domain.Core.Objects.Documents;
-using NoTiming.Judge.Features.Core.State;
 
 namespace NoTiming.Judge.Features.Core.Rankings;
 
@@ -20,7 +19,6 @@ public class RankingService
         IRankingService,
         IRankingMenuService,
         IResultsDocumentService,
-        ICoreDependentObservables,
         INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
         INotificationHandler<EventDisconnected>,

@@ -13,7 +13,6 @@ using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations.Entities;
 using NoTiming.Domain.Core.Events;
 using NoTiming.Domain.Core.Objects.Documents;
-using NoTiming.Judge.Features.Core.State;
 
 namespace NoTiming.Judge.Features.Core.Handouts;
 
@@ -21,7 +20,6 @@ public class HandoutsService
     : NStatefulService<ObservableList<ResultsDocument>>,
         IHandoutsService,
         ICreateHandout,
-        ICoreDependentObservables,
         INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
         INotificationHandler<EventDisconnected>

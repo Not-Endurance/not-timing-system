@@ -46,7 +46,6 @@ public class DisconnectEventDialogBehind : NDialog
             }
 
             await TimingStateService.Reset();
-            await SocketService.Disconnect();
             await ConfirmDialog();
         }
         catch (Exception ex)

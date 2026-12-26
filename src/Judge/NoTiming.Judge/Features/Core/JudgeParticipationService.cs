@@ -10,8 +10,8 @@ using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Socket;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations;
+using NoTiming.Domain.Core.Events;
 using NoTiming.Judge.Contracts.Features.Core.Dashboard;
-using NoTiming.Judge.Features.Core.State;
 
 namespace NoTiming.Judge.Features.Core;
 
@@ -27,8 +27,9 @@ public class JudgeParticipationService
         IEliminationService,
         IParticipationContext,
         INotificationHandler<Changed<Participation>>,
+        INotificationHandler<EventConnected>,
+        INotificationHandler<EventDisconnected>,
         IStartupInitializerAsync,
-        ICoreDependentObservables,
         IScoped
 {
     readonly List<int> _recentlyChanged = [];
@@ -109,6 +110,19 @@ public class JudgeParticipationService
         }
 
         EmitChanged();
+        return Task.CompletedTask;
+    }
+
+    public async Task Handle(EventConnected notification, CancellationToken cancellationToken)
+    {
+        await ReloadState();
+    }
+
+    public Task Handle(EventDisconnected notification, CancellationToken cancellationToken)
+    {
+        _selectedParticipation = null;
+        _recentlyChanged.Clear();
+        ClearState();
         return Task.CompletedTask;
     }
 

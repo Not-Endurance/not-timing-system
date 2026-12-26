@@ -65,9 +65,9 @@ public class UiSocketService : NStatefulService, INoTimingSocketService, IScoped
 
     public async Task Connect(EventInformation configureEvent)
     {
-        if (Event?.Id != configureEvent.Id && _socket.IsConnected)
+        if (Event != null && Event.Id != configureEvent.Id)
         {
-            // Disconnect dispatches EventDisconnected, so the participation cache is reset before the new event loads.
+            // Disconnect dispatches EventDisconnected, so everything held for the old event is cleared first.
             await Disconnect();
         }
 
