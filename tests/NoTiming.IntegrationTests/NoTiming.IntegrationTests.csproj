@@ -15,7 +15,6 @@
     <ProjectReference Include="..\..\nugets\NC.Krud\NC.Krud.csproj" />
     <ProjectReference Include="..\..\src\Judge\NoTiming.Judge\NoTiming.Judge.csproj" />
     <ProjectReference Include="..\..\src\NoTiming.Shell\NoTiming.Shell.csproj" />
-    <ProjectReference Include="..\..\src\NoTiming\EventBus\NoTiming.EventBus.Contracts\NoTiming.EventBus.Contracts.csproj" />
     <ProjectReference Include="..\..\src\NoTiming\Ui\NoTiming.Ui.Application\NoTiming.Ui.Application.csproj" />
     <ProjectReference Include="..\..\src\Shared\NoTiming.Blazor\NoTiming.Blazor.csproj" />
     <ProjectReference Include="..\..\src\Shared\NoTiming.Storage\NoTiming.Storage.csproj" />

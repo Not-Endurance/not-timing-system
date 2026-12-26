@@ -67,8 +67,8 @@ public class UiSocketService : NStatefulService, INoTimingSocketService, IScoped
     {
         if (Event?.Id != configureEvent.Id && _socket.IsConnected)
         {
-            await _socket.Disconnect();
-            Event = null;
+            // Disconnect dispatches EventDisconnected, so the participation cache is reset before the new event loads.
+            await Disconnect();
         }
 
         await _socket.Connect(configureEvent.Id.ToString());

@@ -62,7 +62,7 @@ internal sealed class OutboxPoller<TDocument, TEvent> : BackgroundService
     {
         var collection = _mongo.Client.GetDatabase(_database).GetCollection<TDocument>(_collection);
         var filter = Builders<TDocument>.Filter.SizeGt(PENDING_NOTICES, 0);
-        var update = Builders<TDocument>.Update.Set(PENDING_NOTICES, Array.Empty<PendingNotice>());
+        var update = Builders<TDocument>.Update.Set(PENDING_NOTICES, Array.Empty<OutboxNotice>());
         var options = new FindOneAndUpdateOptions<TDocument>
         {
             ReturnDocument = ReturnDocument.Before,

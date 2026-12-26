@@ -1,5 +1,4 @@
 using NoTiming.EventBus.Abstractions;
-using NoTiming.EventBus.Contracts.Features.Judge.Procedures;
 
 namespace NoTiming.EventBus.Features.Judge;
 
@@ -7,7 +6,7 @@ namespace NoTiming.EventBus.Features.Judge;
 /// Judge clients join this hub to receive change notices. They send nothing through it: writes go through the API.
 /// Only one Judge may be connected to an event at a time.
 /// </summary>
-internal class JudgeRpcHub : NoTimingHubBase<IJudgeClientProcedures>
+internal class JudgeRpcHub : NoTimingHubBase
 {
     readonly JudgeConnectionsContext _connections;
 

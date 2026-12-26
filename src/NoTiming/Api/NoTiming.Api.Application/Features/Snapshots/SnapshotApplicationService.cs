@@ -1,7 +1,7 @@
-using System.Security.Claims;
 using NC.Domain.Exceptions;
 using NC.Storage.Mongo;
 using NoTiming.Api.Application.Features.Participations;
+using NoTiming.Api.Application.Features.Ui.Authorization;
 using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Application.Contracts.Watcher.Models;
 using NoTiming.Domain.Aggregates;
@@ -14,21 +14,21 @@ namespace NoTiming.Api.Application.Features.Snapshots;
 /// <summary>Applies snapshots to participations. Each applied snapshot is announced to clients.</summary>
 public sealed class SnapshotApplicationService
 {
-    readonly SnapshotAuthorizer _authorizer;
     readonly IParticipationChangeRepository _changes;
     readonly ILogger<SnapshotApplicationService> _logger;
     readonly EventWriteLocks _locks;
     readonly IMongoRepository<ParticipationModel> _participations;
+    readonly IReceiveSnapshotAccessPolicy _receiveAccessPolicy;
 
     public SnapshotApplicationService(
-        SnapshotAuthorizer authorizer,
+        IReceiveSnapshotAccessPolicy receiveAccessPolicy,
         IMongoRepository<ParticipationModel> participations,
         IParticipationChangeRepository changes,
         EventWriteLocks locks,
         ILogger<SnapshotApplicationService> logger
     )
     {
-        _authorizer = authorizer;
+        _receiveAccessPolicy = receiveAccessPolicy;
         _participations = participations;
         _changes = changes;
         _logger = logger;
@@ -36,20 +36,14 @@ public sealed class SnapshotApplicationService
     }
 
     /// <summary>A witness's snapshots. Only authorized event staff may send them.</summary>
-    public async Task<IReadOnlyList<ParticipationModel>> ApplyFromWitness(
-        ClaimsPrincipal? principal,
-        int eventId,
-        SnapshotGroupModel group
-    )
+    public async Task<IReadOnlyList<ParticipationModel>> Apply(int userId, int eventId, SnapshotGroupModel group)
     {
-        await _authorizer.Authorize(principal, eventId);
-        return await Apply(eventId, group);
-    }
+        if (!await _receiveAccessPolicy.CanReceiveSnapshots(userId, eventId))
+        {
+            throw new DomainException("Only authorized event staff can send snapshots for this event.");
+        }
 
-    /// <summary>A judge's own snapshot. Judges are not signed in, so they are not checked against staff.</summary>
-    public Task<IReadOnlyList<ParticipationModel>> ApplyFromJudge(int eventId, SnapshotGroupModel group)
-    {
-        return Apply(eventId, group);
+        return await Apply(eventId, group);
     }
 
     async Task<IReadOnlyList<ParticipationModel>> Apply(int eventId, SnapshotGroupModel group)

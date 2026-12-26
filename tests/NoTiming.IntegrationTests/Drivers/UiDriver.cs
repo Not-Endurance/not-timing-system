@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Logging;
 using NC.Application.HTTP;
+using NC.Application.RealtimeChange;
 using NC.Application.RPC;
 using NC.Application.RPC.Clients;
 using NC.Blazor.Client.Authentication.Services;
@@ -35,6 +36,7 @@ internal sealed class UiDriver : IAsyncDisposable
     readonly ServiceProvider _provider;
     readonly INoTimingSocketService _socketService;
     readonly IParticipationContext _participationContext;
+    readonly ChangeListener<Participation> _changes;
     readonly IUiAccessContext _accessContext;
     readonly string _clientName;
 
@@ -94,6 +96,7 @@ internal sealed class UiDriver : IAsyncDisposable
         _provider = services.BuildServiceProvider();
         _socketService = _provider.GetRequiredService<INoTimingSocketService>();
         _participationContext = _provider.GetRequiredService<IParticipationContext>();
+        _changes = _provider.GetRequiredService<ChangeListener<Participation>>();
         _accessContext = _provider.GetRequiredService<IUiAccessContext>();
     }
 
@@ -111,9 +114,9 @@ internal sealed class UiDriver : IAsyncDisposable
         return _provider.Startup();
     }
 
-    public Task Publish(SnapshotGroup snapshotGroup)
+    public async Task Publish(SnapshotGroup snapshotGroup)
     {
-        return _provider.GetRequiredService<ISnapshotPublisher>().PublishSnapshotsAsync(snapshotGroup);
+        await _provider.GetRequiredService<IParticipationRepository>().ApplySnapshots(snapshotGroup);
     }
 
     public async Task Connect(EventInformation eventInformation)
@@ -136,12 +139,12 @@ internal sealed class UiDriver : IAsyncDisposable
         TimeSpan timeout
     )
     {
+        // Reads the realtime cache, which holds completed participations too. The participation context lists only the
+        // ones still to be started, so a completed participation could never be observed through it.
         var deadline = DateTimeOffset.UtcNow.Add(timeout);
         while (DateTimeOffset.UtcNow < deadline)
         {
-            var participation = _participationContext.Participations.FirstOrDefault(x =>
-                x.Combination.Number == participationNumber
-            );
+            var participation = _changes.Cache.FirstOrDefault(x => x.Combination.Number == participationNumber);
             if (participation != null && predicate(participation))
             {
                 return participation;
@@ -168,11 +171,6 @@ internal sealed class UiDriver : IAsyncDisposable
         foreach (var rpcClient in _provider.GetServices<IRpcClient>())
         {
             rpcClient.RunAtStartup();
-        }
-
-        if (_provider.GetService<ISnapshotPublisher>() is IRpcClient uiRpcClient)
-        {
-            uiRpcClient.RunAtStartup();
         }
     }
 }

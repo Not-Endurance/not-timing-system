@@ -18,16 +18,4 @@ internal sealed class UserDirectory<TProfile> : IUserDirectory<TProfile>
         var users = await _users.FindAll(cancellationToken);
         return [.. users.Select(AuthenticatedUser<TProfile>.From)];
     }
-
-    public async Task<AuthenticatedUser<TProfile>?> FindByEmail(
-        string email,
-        CancellationToken cancellationToken = default
-    )
-    {
-        // Only the proved row is the person's own: the address has at most one (a unique index), so legacy rows beside it are
-        // ignored. No proved row, or more than one, is no answer.
-        var matches = await _users.FindAllByEmail(EmailAddress.Normalize(email), cancellationToken);
-        var proved = matches.Where(x => x.IsProved).ToList();
-        return proved.Count == 1 ? AuthenticatedUser<TProfile>.From(proved[0]) : null;
-    }
 }

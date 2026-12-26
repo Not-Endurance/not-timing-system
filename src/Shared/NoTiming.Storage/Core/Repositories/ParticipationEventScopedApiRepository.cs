@@ -1,18 +1,135 @@
 using NC.Application.HTTP;
 using NC.Application.RealtimeChange;
+using NC.Exceptions;
+using NoTiming.Application.Contracts.Core;
+using NoTiming.Application.Contracts.Core.Commands;
 using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Application.Contracts.Socket;
+using NoTiming.Application.Contracts.Watcher.Models;
 using NoTiming.Domain.Core.Aggregates;
+using NoTiming.Domain.Core.Aggregates.Participations;
+using NoTiming.Domain.Watcher;
 using NoTiming.Storage.REST;
 
 namespace NoTiming.Storage.Core.Repositories;
 
-public class ParticipationEventScopedApiRepository : EventScopedApiRepository<Participation, ParticipationModel>
+/// <summary>
+/// The participations of the selected event over the REST endpoint, with the commands that change a running
+/// participation. The API runs each command's rule and returns the new state, so the commands are sent by the same
+/// client as the scoped requests.
+/// </summary>
+public class ParticipationEventScopedApiRepository
+    : EventScopedApiRepository<Participation, ParticipationModel>,
+        IParticipationRepository
 {
+    readonly INoTimingSocketContext _socketContext;
+
     public ParticipationEventScopedApiRepository(
         NHttpClient client,
         EventScopeFactory<Participation> eventScopeFactory,
+        INoTimingSocketContext socketContext,
         ChangeListener<Participation>? changes = null
     )
-        : base("participations", client, eventScopeFactory, changes) { }
+        : base("participations", client, eventScopeFactory, changes)
+    {
+        _socketContext = socketContext;
+    }
+
+    public Task<Participation?> UpdatePhase(PhaseUpdateModel model)
+    {
+        return Send(x => $"participations/{x}/phase", model);
+    }
+
+    public Task<Participation?> SetRepresentation(int participationId, bool isRequested)
+    {
+        return Send(
+            x => $"participations/{x}/{participationId}/representation",
+            new ToggleModel { IsRequested = isRequested }
+        );
+    }
+
+    public Task<Participation?> SetInspection(int participationId, bool isRequested)
+    {
+        return Send(
+            x => $"participations/{x}/{participationId}/inspection",
+            new ToggleModel { IsRequested = isRequested }
+        );
+    }
+
+    public Task<Participation?> Withdraw(int participationId)
+    {
+        return Send(x => $"participations/{x}/{participationId}/withdraw", null);
+    }
+
+    public Task<Participation?> Retire(int participationId)
+    {
+        return Send(x => $"participations/{x}/{participationId}/retire", null);
+    }
+
+    public Task<Participation?> FinishNotRanked(int participationId, string reason)
+    {
+        return Send(
+            x => $"participations/{x}/{participationId}/finish-not-ranked",
+            new FinishNotRankedModel { Reason = reason }
+        );
+    }
+
+    public Task<Participation?> Disqualify(int participationId, DisqualifyCode[] codes, string? reason)
+    {
+        return Send(
+            x => $"participations/{x}/{participationId}/disqualify",
+            new DisqualifyModel { Codes = codes, Reason = reason }
+        );
+    }
+
+    public Task<Participation?> FailToQualify(int participationId, FailToQualifyCode[] codes, string? reason)
+    {
+        return Send(
+            x => $"participations/{x}/{participationId}/fail-to-qualify",
+            new FailToQualifyModel { Codes = codes, Reason = reason }
+        );
+    }
+
+    public Task<Participation?> RestoreQualification(int participationId)
+    {
+        return Send(x => $"participations/{x}/{participationId}/restore", null);
+    }
+
+    public Task<IReadOnlyList<Participation>> ApplySnapshots(SnapshotGroup group)
+    {
+        var model = SnapshotGroupModel.MapFrom(group);
+        return TrackWrite<IReadOnlyList<Participation>>(
+            async () =>
+            {
+                var models =
+                    await HandleRequest<IEnumerable<ParticipationModel>>(Client.Post($"snapshots/{EventId()}", model))
+                    ?? [];
+                return models.Select(x => MapEntity(x)!).ToList();
+            },
+            applied => applied
+        );
+    }
+
+    Task<Participation?> Send(Func<int, string> endpoint, object? payload)
+    {
+        return SendCore(endpoint(EventId()), payload);
+    }
+
+    async Task<Participation?> SendCore(string endpoint, object? payload)
+    {
+        // A refused command throws a DomainException with the API's rule, and a failed request throws a RepositoryException.
+        // The participation the API returns is applied to the cache, as every write through this repository is.
+        return await TrackWrite(
+            async () =>
+                MapEntity(await HandleRequest<ParticipationModel>(Client.Post(endpoint, payload ?? new object()))),
+            participation => participation is null ? [] : [participation]
+        );
+    }
+
+    int EventId()
+    {
+        var eventId = _socketContext.Event?.Id;
+        GuardHelper.ThrowIfDefault(eventId, "Cannot send a participation command before selecting an event.");
+        return eventId.Value;
+    }
 }

@@ -1,13 +1,17 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using NC.Application.CRUD.Ports;
 using NC.Application.HTTP;
 using NC.Application.Identity;
 using NC.Application.RealtimeChange;
 using NC.Application.Retries;
 using NC.Application.RPC.Changes;
+using NC.Domain.Exceptions;
 using NC.Krud.Abstractions;
+using NC.Serialization.JSON;
 using NC.Storage.REST;
+using NC.Structures;
 using Xunit;
 
 namespace NC.Tests.RealtimeChange;
@@ -93,6 +97,88 @@ public sealed class ApiRepositoryWriteTests
         Assert.Equal(new[] { 3 }, listener.Cache.Select(x => x.Id));
     }
 
+    [Fact]
+    public async Task Read_WhenTheRowIsMissing_ShouldReturnNull()
+    {
+        var repository = new ThingApiRepository(
+            CreateClient(new StatusHandler(HttpStatusCode.NotFound, string.Empty)),
+            changes: null
+        );
+
+        Assert.Null(await repository.Read(7));
+    }
+
+    [Fact]
+    public async Task ReadMany_WhenTheStoreFails_ShouldThrowInsteadOfReturningNothing()
+    {
+        var repository = new ThingApiRepository(
+            CreateClient(new StatusHandler(HttpStatusCode.InternalServerError, string.Empty)),
+            changes: null
+        );
+
+        await Assert.ThrowsAsync<StoreException>(() => repository.ReadMany());
+    }
+
+    [Theory]
+    [InlineData(400, typeof(RequestRejectedException))]
+    [InlineData(401, typeof(UnauthorizedException))]
+    [InlineData(403, typeof(RefusedException))]
+    [InlineData(429, typeof(RateLimitedException))]
+    [InlineData(502, typeof(StoreException))]
+    public async Task ReadMany_WhenTheStatusFails_ShouldThrowTheExceptionForThatStatus(int status, Type expected)
+    {
+        var repository = new ThingApiRepository(
+            CreateClient(new StatusHandler((HttpStatusCode)status, string.Empty)),
+            changes: null
+        );
+
+        var exception = await Assert.ThrowsAnyAsync<Exception>(() => repository.ReadMany());
+
+        Assert.IsType(expected, exception);
+    }
+
+    [Fact]
+    public async Task Update_WhenTheStoreRefusesWithAMessage_ShouldThrowTheMessage()
+    {
+        var body = Result.Failure("Name is taken").ToJson();
+        var repository = new ThingApiRepository(
+            CreateClient(new StatusHandler(HttpStatusCode.OK, body)),
+            changes: null
+        );
+
+        var exception = await Assert.ThrowsAsync<DomainException>(
+            () => repository.Update(new Thing { Id = 7, Name = "taken" })
+        );
+
+        Assert.Equal("Name is taken", exception.Message);
+    }
+
+    [Fact]
+    public async Task Update_WhenTheStoreRefuses_ShouldLeaveTheCacheUnchanged()
+    {
+        var body = Result.Failure("Name is taken").ToJson();
+        var listener = Build([]);
+        listener.Replace([new Thing { Id = 7, Name = "current" }]);
+        var repository = new ThingApiRepository(CreateClient(new StatusHandler(HttpStatusCode.OK, body)), listener);
+
+        await Assert.ThrowsAsync<DomainException>(() => repository.Update(new Thing { Id = 7, Name = "taken" }));
+
+        Assert.Equal("current", listener.Cache.Single().Name);
+    }
+
+    [Fact]
+    public async Task Delete_WhenTheStoreRefuses_ShouldKeepTheCachedItem()
+    {
+        var body = Result.Failure("Still in use").ToJson();
+        var listener = Build([]);
+        listener.Replace([new Thing { Id = 7 }]);
+        var repository = new ThingApiRepository(CreateClient(new StatusHandler(HttpStatusCode.OK, body)), listener);
+
+        await Assert.ThrowsAsync<DomainException>(() => repository.Delete(7));
+
+        Assert.Single(listener.Cache);
+    }
+
     static ChangeListener<Thing> Build(List<int> reads)
     {
         var retry = new TransientRetry(
@@ -168,6 +254,26 @@ public sealed class ApiRepositoryWriteTests
         }
     }
 
+    sealed class StatusHandler : HttpMessageHandler
+    {
+        readonly HttpStatusCode _status;
+        readonly string _body;
+
+        public StatusHandler(HttpStatusCode status, string body)
+        {
+            _status = status;
+            _body = body;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            return Task.FromResult(new HttpResponseMessage(_status) { Content = new StringContent(_body) });
+        }
+    }
+
     sealed class RecordingHandler : HttpMessageHandler
     {
         public List<HttpMethod> Methods { get; } = [];
@@ -178,7 +284,9 @@ public sealed class ApiRepositoryWriteTests
         )
         {
             Methods.Add(request.Method);
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") });
+            return Task.FromResult(
+                new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"errors\":[]}") }
+            );
         }
     }
 }

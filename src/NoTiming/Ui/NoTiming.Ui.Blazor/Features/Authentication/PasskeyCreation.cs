@@ -1,6 +1,6 @@
-using System.Net;
 using Microsoft.JSInterop;
 using MudBlazor;
+using NC.Application.CRUD.Ports;
 using NC.Blazor.Dialogs;
 using NC.Blazor.Helpers;
 using NoTiming.Ui.Contracts.Features.Account;
@@ -41,7 +41,7 @@ public static class PasskeyCreation
         {
             return PasskeyCreationOutcome.Cancelled;
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        catch (UnauthorizedException)
         {
             return PasskeyCreationOutcome.NotSignedIn;
         }

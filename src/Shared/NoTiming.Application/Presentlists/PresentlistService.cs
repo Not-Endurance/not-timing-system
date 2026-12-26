@@ -1,5 +1,7 @@
 using MediatR;
 using NC.Application.Behinds.Adapters;
+using NC.Application.CRUD.Ports;
+using NC.Application.RealtimeChange;
 using NC.Collections;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Presentlists;
@@ -14,27 +16,30 @@ namespace NoTiming.Application.Presentlists;
 public class PresentlistService
     : NStatefulService,
         IPresentlistService,
-        INotificationHandler<ParticipationChanged>,
+        INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
         INotificationHandler<EventDisconnected>
 {
-    readonly IEventScopedRepository<Participation> _participations;
+    readonly IRepository<Participation> _participations;
+    readonly ChangeCache<Participation> _changes;
     readonly INoTimingSocketContext? _socketContext;
     readonly IPresentlistActionPublisher? _actionPublisher;
     readonly IPresentlistAccess? _access;
     UniqueParticipations _state = new();
 
-    public PresentlistService(IEventScopedRepository<Participation> participations)
-        : this(participations, null, [], []) { }
+    public PresentlistService(IRepository<Participation> participations, ChangeCache<Participation> changes)
+        : this(participations, changes, null, [], []) { }
 
     public PresentlistService(
-        IEventScopedRepository<Participation> participations,
+        IRepository<Participation> participations,
+        ChangeCache<Participation> changes,
         INoTimingSocketContext? socketContext,
         IEnumerable<IPresentlistActionPublisher> actionPublishers,
         IEnumerable<IPresentlistAccess> accessPolicies
     )
     {
         _participations = participations;
+        _changes = changes;
         _socketContext = socketContext;
         _actionPublisher = actionPublishers.FirstOrDefault();
         _access = accessPolicies.FirstOrDefault();
@@ -83,9 +88,13 @@ public class PresentlistService
         }
     }
 
-    public Task Handle(ParticipationChanged notification, CancellationToken cancellationToken)
+    public Task Handle(Changed<Participation> notification, CancellationToken cancellationToken)
     {
-        Update(notification.Participation, NCollectionAction.AddOrUpdate);
+        var participation = _changes.Find(notification.Id);
+        if (participation is not null)
+        {
+            Update(participation, NCollectionAction.AddOrUpdate);
+        }
         return Task.CompletedTask;
     }
 

@@ -201,25 +201,4 @@ internal static class IntegrationPayloadFactory
     {
         return new Handout(participation, id ?? 801);
     }
-
-    public static Snapshot AutomaticSnapshot(int participationNumber, DateTimeOffset timestamp)
-    {
-        return new Snapshot(
-            participationNumber,
-            SnapshotType.Automatic,
-            SnapshotMethod.Manual,
-            new Timestamp(timestamp)
-        );
-    }
-
-    public static PhaseCompleted PhaseCompleted(int eventId, int participationNumber)
-    {
-        var participation = ActiveParticipation(eventId, participationNumber);
-        participation.Process(AutomaticSnapshot(participationNumber, DateTimeOffset.UtcNow.Date.AddHours(10)));
-        participation.Process(
-            AutomaticSnapshot(participationNumber, DateTimeOffset.UtcNow.Date.AddHours(10).AddMinutes(5))
-        );
-
-        return new PhaseCompleted(participation);
-    }
 }

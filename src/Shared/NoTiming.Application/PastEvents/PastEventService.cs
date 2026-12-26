@@ -3,6 +3,7 @@ using NC.Application.CRUD.Ports;
 using NC.Exceptions;
 using NC.Krud.Abstractions;
 using NC.Krud.Models;
+using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.PastEvents;
 using NoTiming.Application.Core;
 using NoTiming.Domain.Core.Aggregates;
@@ -17,7 +18,7 @@ public class PastEventService : NStatefulService, IPastEventService, IKrudListBe
         new Dictionary<int, IReadOnlyList<Starter>>();
 
     readonly IEventInformationRepository _events;
-    readonly IRepository<Participation> _participations;
+    readonly IUnscopedParticipationRepository _participations;
     readonly IRepository<Ranking> _rankingRepository;
     readonly IRepository<Official> _officialRepository;
     readonly TimeProvider _time;
@@ -29,7 +30,7 @@ public class PastEventService : NStatefulService, IPastEventService, IKrudListBe
 
     public PastEventService(
         IEventInformationRepository events,
-        IRepository<Participation> participations,
+        IUnscopedParticipationRepository participations,
         IRepository<Ranking> rankingRepository,
         IRepository<Official> officialRepository,
         TimeProvider time

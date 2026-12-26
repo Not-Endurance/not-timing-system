@@ -5,12 +5,11 @@ using NoTiming.EventBus.ConnectionDiagnostics;
 
 namespace NoTiming.EventBus.Abstractions;
 
-public abstract class NoTimingHubBase<T> : Hub<T>
-    where T : class
+public abstract class NoTimingHubBase : Hub
 {
-    readonly ILogger<NoTimingHubBase<T>> _logger;
+    readonly ILogger<NoTimingHubBase> _logger;
 
-    public NoTimingHubBase(ILogger<NoTimingHubBase<T>> logger)
+    public NoTimingHubBase(ILogger<NoTimingHubBase> logger)
     {
         _logger = logger;
     }

@@ -1,73 +1,68 @@
 using MediatR;
 using NC.Application.Behinds.Adapters;
-using NC.Collections;
+using NC.Application.RealtimeChange;
 using NC.Injection;
-using NC.Observables.Structures;
 using NoTiming.Application.Contracts.Core;
-using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Application.Contracts.Socket;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Events;
-using NoTiming.Domain.Core.Objects.Payloads;
 
 namespace NoTiming.Ui.Application.Features.Core.Dashboard;
 
+/// <summary>
+/// The participations still to be started. Reads the realtime cache directly and keeps no copy, so a change only needs
+/// to emit for the views to render again.
+/// </summary>
 public class ParticipationService
-    : NStatefulService<ObservableList<Participation>>,
+    : NStatefulService,
         IParticipationContext,
-        INotificationHandler<ParticipationChanged>,
+        INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
         INotificationHandler<EventDisconnected>,
         IScoped
 {
-    readonly IEventScopedRepository<Participation> _participationReader;
+    readonly ChangeListener<Participation> _changes;
     readonly INoTimingSocketContext? _socketContext;
-    Participation? _selected;
+    int? _selectedId;
 
-    public ParticipationService(IEventScopedRepository<Participation> participationReader)
-        : this(participationReader, null) { }
+    public ParticipationService(ChangeListener<Participation> changes)
+        : this(changes, null) { }
 
-    public ParticipationService(
-        IEventScopedRepository<Participation> participationReader,
-        INoTimingSocketContext? socketContext
-    )
+    public ParticipationService(ChangeListener<Participation> changes, INoTimingSocketContext? socketContext)
     {
-        _participationReader = participationReader;
+        _changes = changes;
         _socketContext = socketContext;
     }
 
     public Participation? Selected
     {
-        get => _selected;
+        get => _selectedId is { } id ? Participations.FirstOrDefault(x => x.Id == id) : null;
         set
         {
-            _selected = value;
+            _selectedId = value?.Id;
             EmitChanged();
         }
     }
 
-    public IReadOnlyList<Participation> Participations => State;
+    public IReadOnlyList<Participation> Participations =>
+        _changes.Cache.Where(x => !x.IsComplete() && !x.IsEliminated()).ToList();
+
     public IReadOnlyList<int> RecentlyChanged { get; } = [];
 
     protected override async Task<bool> InitializeState()
     {
         if (_socketContext?.Event == null && _socketContext != null)
         {
-            State.Clear();
             return false;
         }
 
-        var participations = await _participationReader.ReadMany(x => !x.IsComplete() && !x.IsEliminated());
-        State.ClearAndAddRange(participations);
-        return State.Any();
+        await _changes.Reload();
+        return Participations.Any();
     }
 
-    public Task Handle(ParticipationChanged notification, CancellationToken cancellationToken)
+    public Task Handle(Changed<Participation> notification, CancellationToken cancellationToken)
     {
-        var action = notification.Participation.IsEliminated()
-            ? NCollectionAction.Remove
-            : NCollectionAction.AddOrUpdate;
-        Update(notification.Participation, action);
+        EmitChanged();
         return Task.CompletedTask;
     }
 
@@ -78,20 +73,8 @@ public class ParticipationService
 
     public Task Handle(EventDisconnected notification, CancellationToken cancellationToken)
     {
-        _selected = null;
-        State.Clear();
+        _selectedId = null;
         ClearState();
         return Task.CompletedTask;
-    }
-
-    void Update(Participation participation, NCollectionAction action)
-    {
-        State.Update(participation, action);
-        if (_selected == null)
-        {
-            return;
-        }
-
-        _selected = State.FirstOrDefault(x => x.Id == _selected.Id);
     }
 }

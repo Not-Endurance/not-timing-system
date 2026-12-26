@@ -3,11 +3,11 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using NC.Application.RPC.Changes;
 using NC.Serialization.JSON;
 using NC.Storage.Mongo;
 using NoTiming.Application.Contracts;
 using NoTiming.Application.Contracts.Core.Models;
-using NoTiming.Application.Contracts.Notices;
 using NoTiming.Application.Contracts.Shared;
 using NoTiming.EventBus.Features.Judge;
 using NoTiming.EventBus.Features.Witness;
@@ -30,12 +30,12 @@ public static class NoTimingEventBusServices
             .AddNewtonsoftJsonProtocol(x => x.PayloadSerializerSettings = NJsonSettings.ConfigureServerSerialization());
 
         services.AddSingleton<ParticipationChangedPublisher>();
-        services.AddSingleton<IHostedService>(sp => new OutboxPoller<ParticipationModel, ParticipationChangedNotice>(
+        services.AddSingleton<IHostedService>(sp => new OutboxPoller<ParticipationModel, ChangeNotice>(
             sp.GetRequiredService<IMongoContext>(),
             StorageNames.NTS_DATABASE,
             StorageNames.PARTICIPATIONS_COLLECTION,
             sp.GetRequiredService<ParticipationChangedPublisher>().Publish,
-            sp.GetRequiredService<ILogger<OutboxPoller<ParticipationModel, ParticipationChangedNotice>>>()
+            sp.GetRequiredService<ILogger<OutboxPoller<ParticipationModel, ChangeNotice>>>()
         ));
 
         return services;

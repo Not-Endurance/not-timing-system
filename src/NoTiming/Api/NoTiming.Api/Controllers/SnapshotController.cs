@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using NC.Server.Authentication.Interface;
 using NoTiming.Api.Application.Features.Snapshots;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
@@ -7,7 +9,7 @@ using NoTiming.Application.Contracts.Watcher.Models;
 
 namespace NoTiming.Api.Controllers;
 
-/// <summary>Witness snapshots. The API applies them to participations and announces each applied change.</summary>
+[Authorize]
 public class SnapshotController : ApiControllerBase
 {
     readonly SnapshotApplicationService _snapshots;
@@ -29,8 +31,9 @@ public class SnapshotController : ApiControllerBase
         using var activity = StartFunctionActivity(nameof(Apply));
         TagRequest(request);
         LogInformation(request, nameof(Apply));
+        var userId = User.GetRequiredSignedInUserId();
         var group = await ReadBody<SnapshotGroupModel>(request);
-        await _snapshots.ApplyFromWitness(User, eventId, group);
-        return Ok();
+        var applied = await _snapshots.Apply(userId, eventId, group);
+        return Ok(applied);
     }
 }

@@ -1,13 +1,14 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
+using System.Net;
 using MongoDB.Driver;
 using NC.Application.CRUD.Ports;
 using NC.Application.HTTP;
 using NC.Application.RealtimeChange;
 using NC.Domain.Abstractions;
+using NC.Domain.Exceptions;
 using NC.Exceptions;
 using NC.Krud.Abstractions;
-using NC.Notify;
 using NC.Structures;
 
 namespace NC.Storage.REST;
@@ -15,7 +16,8 @@ namespace NC.Storage.REST;
 /// <summary>
 /// A repository over one REST endpoint. When a <see cref="ChangeListener{T}"/> is passed in, the repository applies its
 /// own updates and deletes to that listener's cache, so the cache is current without a read. Without one, it only
-/// sends requests.
+/// sends requests. A failed request throws a <see cref="RepositoryException"/>, or a <see cref="DomainException"/> when
+/// the store refused it with a message. A read of a missing row returns null.
 /// </summary>
 public abstract class ApiRepository<T, TModel> : IRepository<T>
     where T : class, IEntity
@@ -37,8 +39,6 @@ public abstract class ApiRepository<T, TModel> : IRepository<T>
         _scopeFactory = scopeFactory;
         _changes = changes;
     }
-
-    static INotifier? Notifier => NotificationHelper.Current;
 
     protected NHttpClient Client { get; }
     protected string Endpoint => _endpoint;
@@ -74,13 +74,13 @@ public abstract class ApiRepository<T, TModel> : IRepository<T>
         return BuildEndpointCore(Endpoint, filter);
     }
 
-    protected virtual Task<Result<TModel>> CreateCore(T item)
+    protected virtual Task<NHttpResponse> CreateCore(T item)
     {
         var model = MapModel(item);
         return Client.Post(BuildEndpoint(), model);
     }
 
-    protected virtual Task<Result<TModel>> UpdateCore(T item)
+    protected virtual Task<NHttpResponse> UpdateCore(T item)
     {
         var model = MapModel(item);
         return Client.Patch(BuildEndpoint(), model);
@@ -99,49 +99,48 @@ public abstract class ApiRepository<T, TModel> : IRepository<T>
         return model?.MapToEntity();
     }
 
-    protected virtual async Task<TItem?> HandleRequest<TItem>(Task<Result<TItem>> request)
+    /// <summary>
+    /// Sends a request and returns its data. A 404 returns null when <paramref name="missingIsNull"/> is set, because a
+    /// missing row is an answer rather than a failure. Any other failed status throws the <see cref="RepositoryException"/>
+    /// that the status calls for, and a refusal in the body throws a <see cref="DomainException"/> with the store's words.
+    /// </summary>
+    protected virtual async Task<TItem?> HandleRequest<TItem>(Task<NHttpResponse> request, bool missingIsNull = false)
         where TItem : class
     {
-        try
+        var response = await Answer(request);
+        if (missingIsNull && response.StatusCode == HttpStatusCode.NotFound)
         {
-            var result = await request;
-            if (!result.IsSuccess)
-            {
-                Notifier?.Warn(string.Join(Environment.NewLine, result.Errors));
-                return null;
-            }
-            return result.Data;
-        }
-        catch (Exception ex)
-        {
-            if (
-                ex is HttpRequestException httpRequestException
-                && httpRequestException.HttpRequestError == HttpRequestError.ConnectionError
-            )
-            {
-#if DEBUG
-                Notifier?.Error(ex);
-#else
-                Notifier?.Warn(NC.Localization.NStrings.Cannot_connect_to_server_string);
-#endif
-            }
-            else
-            {
-                Notifier?.Error(ex);
-            }
             return null;
         }
+
+        response.EnsureSuccess();
+        var result = response.ReadResult<TItem>();
+        if (!result.IsSuccess)
+        {
+            throw new DomainException(string.Join(Environment.NewLine, result.Errors));
+        }
+
+        return result.Data;
+    }
+
+    /// <summary>
+    /// Runs a write that returns the aggregates it changed, and applies them through the listener when there is one. A
+    /// command or a batch write of this repository goes through here, so the cache holds what the API returned.
+    /// </summary>
+    protected Task<TResult> TrackWrite<TResult>(Func<Task<TResult>> write, Func<TResult, IEnumerable<T>> changed)
+    {
+        return _changes is null ? write() : _changes.TrackWrite(write, changed);
     }
 
     public async Task Create(T item)
     {
-        await HandleRequest(CreateCore(item));
+        await HandleRequest<TModel>(CreateCore(item));
     }
 
     public async Task Delete(int id)
     {
         var url = BuildEndpoint(id);
-        await TrackDelete([id], () => HandleRequest(Client.Delete(url)));
+        await TrackDelete([id], () => HandleRequest<Result.Empty>(Client.Delete(url)));
     }
 
     public async Task Delete(T item)
@@ -164,7 +163,10 @@ public abstract class ApiRepository<T, TModel> : IRepository<T>
             return;
         }
 
-        await TrackDelete(deleted.Select(item => item.Id), () => HandleRequest(Client.Delete(BuildEndpoint(), models)));
+        await TrackDelete(
+            deleted.Select(item => item.Id),
+            () => HandleRequest<Result.Empty>(Client.Delete(BuildEndpoint(), models))
+        );
     }
 
     public virtual async Task<T?> Read(Expression<Func<T, bool>> filter)
@@ -175,13 +177,13 @@ public abstract class ApiRepository<T, TModel> : IRepository<T>
     public async Task<T?> Read(int id)
     {
         var url = BuildEndpoint(id);
-        var model = await HandleRequest(Client.Get<TModel>(url));
+        var model = await HandleRequest<TModel>(Client.Get(url), missingIsNull: true);
         return MapEntity(model);
     }
 
     public virtual async Task<IEnumerable<T>> ReadMany()
     {
-        var models = await HandleRequest(Client.Get<IEnumerable<TModel>>(BuildEndpoint())) ?? [];
+        var models = await HandleRequest<IEnumerable<TModel>>(Client.Get(BuildEndpoint())) ?? [];
         return models.Select(x => MapEntity(x)!);
     }
 
@@ -190,7 +192,7 @@ public abstract class ApiRepository<T, TModel> : IRepository<T>
         if (ODataApiFilterAdapter.TryParseFilters(GetFilters(filter), out _))
         {
             var endpoint = BuildEndpoint(filter);
-            var models = await HandleRequest(Client.Get<IEnumerable<TModel>>(endpoint)) ?? [];
+            var models = await HandleRequest<IEnumerable<TModel>>(Client.Get(endpoint)) ?? [];
             return models.Select(x => MapEntity(x)!);
         }
 
@@ -202,11 +204,9 @@ public abstract class ApiRepository<T, TModel> : IRepository<T>
 
     public async Task Update(T item)
     {
-        await TrackUpdate(item, () => HandleRequest(UpdateCore(item)));
+        await TrackUpdate(item, () => HandleRequest<TModel>(UpdateCore(item)));
     }
 
-    // A failed request still updates the cache: HandleRequest logs the failure and returns null, and the write is applied
-    // either way, as the ports already do for a rejected write. See docs/adr/0002-write-through-change-cache.md.
     Task TrackUpdate(T item, Func<Task> write)
     {
         return _changes is null ? write() : _changes.TrackUpdate(item, write);
@@ -215,6 +215,23 @@ public abstract class ApiRepository<T, TModel> : IRepository<T>
     Task TrackDelete(IEnumerable<int> ids, Func<Task> write)
     {
         return _changes is null ? write() : _changes.TrackDelete(ids, write);
+    }
+
+    /// <summary>Awaits a request. Only a request that gets no answer at all is raised here, as a <see cref="StoreException"/>.</summary>
+    static async Task<NHttpResponse> Answer(Task<NHttpResponse> request)
+    {
+        try
+        {
+            return await request;
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new StoreException("The store could not be reached.", null, ex);
+        }
+        catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+        {
+            throw new StoreException("The store did not answer in time.", null, ex);
+        }
     }
 
     string BuildEndpointCore(string endpoint, Expression<Func<T, bool>>? filter = null)

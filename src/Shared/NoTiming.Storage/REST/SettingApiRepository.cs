@@ -15,7 +15,7 @@ public class SettingApiRepository : ApiRepository<Setting, SettingModel>, ISetti
     public async Task<Setting?> Get(Guid accountId)
     {
         var url = BuildEndpoint(accountId);
-        var model = await HandleRequest(Client.Get<SettingModel>(url));
+        var model = await HandleRequest<SettingModel>(Client.Get(url));
         return MapEntity(model);
     }
 }

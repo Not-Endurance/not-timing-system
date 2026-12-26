@@ -62,7 +62,7 @@ public class ParticipationEventScopedMongoRepository
     {
         await EnsureEventNotFinalized(document.EventId);
 
-        var notice = new PendingNotice { WriterId = _clientIdentity.ClientId ?? string.Empty };
+        var notice = new OutboxNotice { WriterId = _clientIdentity.ClientId ?? string.Empty };
         var update = Builders<ParticipationModel>.Update.Combine(
             GetUpdateDefinition(document),
             Builders<ParticipationModel>.Update.Push(x => x.PendingNotices, notice)

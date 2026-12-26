@@ -1,7 +1,5 @@
 using MongoDB.Driver;
-using NC.Server.Authentication.Interface;
 using NC.Storage.Mongo;
-using NoTiming.Application.Contracts.Account;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Domain.Core.Objects;
@@ -17,28 +15,14 @@ internal sealed class MongoUiReceiveAccessPolicy : IReceiveSnapshotAccessPolicy
     const string OPERATORS_COLLECTION = "event_operators";
 
     readonly IMongoContext _context;
-    readonly IUserDirectory<NoTimingProfile> _users;
 
-    public MongoUiReceiveAccessPolicy(IMongoContext context, IUserDirectory<NoTimingProfile> users)
+    public MongoUiReceiveAccessPolicy(IMongoContext context)
     {
         _context = context;
-        _users = users;
     }
 
-    public async Task<bool> CanReceiveSnapshots(string email, int eventId)
+    public async Task<bool> CanReceiveSnapshots(int userId, int eventId)
     {
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            return false;
-        }
-
-        var user = await _users.FindByEmail(email);
-        if (user is null)
-        {
-            return false;
-        }
-
-        var userId = user.Id;
         var database = _context.Client.GetDatabase(DATABASE);
         var canWriteAsOperator = await database
             .GetCollection<OperatorModel>(OPERATORS_COLLECTION)
