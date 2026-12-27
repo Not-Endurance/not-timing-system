@@ -95,12 +95,14 @@ jobs:
       run: azure/deploy.sh "$ENVIRONMENT"
 
     # The workflow's own token can't change variables, so this uses the repository's access token.
+    # That token needs write access to environments. Without it, a person adds the variable once.
     - name: Save the deploy identity for the other workflows
+      if: vars.AZURE_CLIENT_ID != needs.foundation.outputs.client-id
       env:
         GH_TOKEN: ${{ secrets.NTS_CICD_PAT }}
       run: |
         if ! gh variable set AZURE_CLIENT_ID --repo "$GITHUB_REPOSITORY" --env "$ENVIRONMENT" --body "$CLIENT_ID"; then
-          MESSAGE="Add the variable AZURE_CLIENT_ID to the GitHub environment $ENVIRONMENT, with the value $CLIENT_ID. NTS_CICD_PAT isn't allowed to."
+          MESSAGE="The environment is ready. One thing is left: add the variable AZURE_CLIENT_ID to the GitHub environment $ENVIRONMENT, with the value $CLIENT_ID. NTS_CICD_PAT isn't allowed to."
           echo "$MESSAGE" >> "$GITHUB_STEP_SUMMARY"
           echo "::error::$MESSAGE"
           exit 1
