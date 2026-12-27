@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Deploys one environment of a project from its Bicep template, after checking the live app.
+# Deploys one environment from the Bicep template, after checking the live app.
 #
-#   azure/deploy.sh <project> <sta|prod> [--tier F1|B1] [--preview]
+#   azure/deploy.sh <sta|prod> [--tier F1|B1] [--preview]
 #
 # --tier     Switches the App Service plan. Staging only. Without it, the current tier is kept.
 # --preview  Runs the checks and shows what would change, without changing anything.
@@ -26,10 +26,9 @@ report() {
   fi
 }
 
-[ $# -ge 2 ] || usage
-project=$1
-environment=$2
-shift 2
+[ $# -ge 1 ] || usage
+environment=$1
+shift
 tier=""
 preview=false
 while [ $# -gt 0 ]; do
@@ -44,7 +43,8 @@ case "$environment" in sta | prod) ;; *) usage ;; esac
 case "$tier" in "" | F1 | B1) ;; *) usage ;; esac
 [ "$environment" = sta ] || [ -z "$tier" ] || fail "only staging can switch tier."
 
-directory="$(cd "$(dirname "$0")" && pwd)/$project"
+directory="$(cd "$(dirname "$0")" && pwd)"
+project=$(jq -r .name "$directory/project.json")
 parameters_file="$directory/$environment.bicepparam"
 [ -f "$parameters_file" ] || fail "$parameters_file doesn't exist."
 

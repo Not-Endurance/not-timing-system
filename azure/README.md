@@ -1,6 +1,6 @@
 # Infrastructure
 
-NoCompany's Azure resources live in one Entra directory. Each project gets one resource group per environment.
+NoCompany's Azure resources live in one Entra directory. Each project has its own repository, and gets one resource group per environment.
 
 | Resource group | Holds |
 |---|---|
@@ -25,8 +25,9 @@ The app and vault names are also host names, and Azure requires both to be uniqu
 
 - `connect-github.sh` and `provisioner.bicep`: let GitHub create environments. A person runs the script once per repository.
 - `bootstrap.bicep`: an environment's resource group, identities, roles and Key Vault.
-- `modules/`: building blocks that aren't specific to a project.
-- `<project>/main.bicep`: what the project needs, with one `.bicepparam` file per environment.
+- `modules/`: building blocks that are the same in every project.
+- `project.json`: the project's name, which every resource name contains. It's the only place that sets it.
+- `main.bicep`: what the project needs, with one `.bicepparam` file per environment.
 - `add-secrets.sh`: copies secrets from the GitHub environment to the Key Vault.
 - `deploy.sh`: checks the live app, then deploys the template. The workflows run it, and it also works from a signed-in shell.
 
@@ -85,4 +86,9 @@ When you copy a NoTiming database, copy its `changelog` collection too. Without 
 
 ## Adding a project
 
-Add `<project>/main.bicep` and a parameters file per environment. Add the project and its secrets to the **Create environment** workflow. A project in another repository needs its own copy of `azure/` and the workflows, and its own run of `connect-github.sh`.
+A new project gets its own repository, with the same structure as this one:
+
+1. Copy `azure/` and the workflows that use it.
+2. Set the name in `project.json`.
+3. Adjust `main.bicep`, the parameter files, and the secrets in the **Create environment** workflow.
+4. Run `connect-github.sh` from the new repository. It reuses the same Azure identity.

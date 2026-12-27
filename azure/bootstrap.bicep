@@ -2,13 +2,12 @@
 // deploy identity needs but must not manage itself: the resource group, the identities and their roles. Everything else in the environment comes from the project's main.bicep.
 targetScope = 'subscription'
 
-@description('Project name as used in resource names, for example notiming.')
-param project string
-
 @allowed(['sta', 'prod'])
 param environment string
 
 param location string = 'westeurope'
+
+var project = loadJsonContent('project.json').name
 
 @description('The repository as owner/name and as owner@id/name@id. The letter case must match GitHub.')
 param githubRepositories string[]

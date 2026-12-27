@@ -46,9 +46,9 @@ jobs:
         APPLY: ${{ inputs.apply }}
       run: |
         if [ "$APPLY" = true ]; then
-          azure/deploy.sh notiming "$TARGET"
+          azure/deploy.sh "$TARGET"
         else
-          azure/deploy.sh notiming "$TARGET" --preview
+          azure/deploy.sh "$TARGET" --preview
         fi
 
     - name: Allow the app in Atlas
@@ -58,4 +58,4 @@ jobs:
         ATLAS_PRIVATE_KEY: ${{ secrets.ATLAS_PRIVATE_KEY }}
         ATLAS_PROJECT_ID: ${{ vars.ATLAS_PROJECT_ID }}
         TARGET: ${{ inputs.environment }}
-      run: azure/allow-in-atlas.sh notiming "$TARGET"
+      run: azure/allow-in-atlas.sh "$TARGET"

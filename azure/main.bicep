@@ -1,4 +1,4 @@
-// NoTiming in one environment. Deploy it with ../deploy.sh, which checks the live app first.
+// NoTiming in one environment. Deploy it with deploy.sh, which checks the live app first.
 @allowed(['sta', 'prod'])
 param environment string
 
@@ -23,25 +23,26 @@ param emailSenderAddress string
 @description('Settings that only this environment has. Never put a secret here.')
 param extraSettings object = {}
 
-var webAppName = 'app-notiming-${environment}'
+var project = loadJsonContent('project.json').name
+var webAppName = 'app-${project}-${environment}'
 
 resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
-  name: 'id-notiming-${environment}-app'
+  name: 'id-${project}-${environment}-app'
 }
 
-module monitoring '../modules/monitoring.bicep' = {
+module monitoring 'modules/monitoring.bicep' = {
   name: 'monitoring'
   params: {
-    project: 'notiming'
+    project: project
     environment: environment
     location: location
   }
 }
 
-module webApp '../modules/web-app.bicep' = {
+module webApp 'modules/web-app.bicep' = {
   name: 'web-app'
   params: {
-    planName: 'asp-notiming-${environment}'
+    planName: 'asp-${project}-${environment}'
     webAppName: webAppName
     location: location
     sku: sku
@@ -59,11 +60,11 @@ module webApp '../modules/web-app.bicep' = {
 var defaultHostName = webApp.outputs.defaultHostName
 var activeRelyingPartyId = bindDomain ? relyingPartyId : substring(defaultHostName, indexOf(defaultHostName, '.') + 1)
 
-module appSettings '../modules/app-settings.bicep' = {
+module appSettings 'modules/app-settings.bicep' = {
   name: 'app-settings'
   params: {
     webAppName: webAppName
-    keyVaultName: 'kv-notiming-${environment}'
+    keyVaultName: 'kv-${project}-${environment}'
     settings: {
       ASPNETCORE_ENVIRONMENT: environment == 'prod' ? 'Production' : 'Staging'
       Authentication__AppOrigin: 'https://${webApp.outputs.hostName}'
