@@ -77,10 +77,11 @@ GitHub can't give itself access to Azure, so this step can't be a workflow. It c
 
 1. On the GitHub environment (`sta` or `prod`), set the secrets `MONGO_CONNECTION_STRING`, `BREVO_API_KEY`, `ATLAS_PUBLIC_KEY` and `ATLAS_PRIVATE_KEY`, and the variable `ATLAS_PROJECT_ID`.
 2. Run **Create environment**, and approve it. If it stops, fix what it names and run it again: it keeps what's already there. The code secret is generated, so nobody has to provide it.
-3. Deploy the app with its CD workflow. It also adds the app's addresses to the Atlas access list.
-4. Create the two DNS records from the summary of step 2. Then run **Infrastructure** for production, or **Staging tier** with B1 for staging. That binds the domain and creates the certificate. Azure can refuse a domain that another app still has, so remove it from the old app first.
+3. Add the variable `AZURE_CLIENT_ID` to the GitHub environment, with the value from the summary of step 2. It's an ID, not a secret, and it's needed once per environment. The app deploy can't sign in to Azure without it.
+4. Deploy the app with its CD workflow. It also adds the app's addresses to the Atlas access list.
+5. Create the two DNS records from the summary of step 2. Then run **Infrastructure** for production, or **Staging tier** with B1 for staging. That binds the domain and creates the certificate. Azure can refuse a domain that another app still has, so remove it from the old app first.
 
-The CD workflow fails until the environment exists.
+The CD workflow fails until step 3 is done.
 
 When you copy a NoTiming database, copy its `changelog` collection too. Without it, the next deploy runs every migration again.
 

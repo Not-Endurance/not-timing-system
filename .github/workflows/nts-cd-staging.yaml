@@ -1,4 +1,4 @@
-name: CD
+name: CD Staging
 run-name: CD Staging [${{ github.ref_name }}]
 
 on:
@@ -82,10 +82,10 @@ jobs:
           exit 1
         fi
 
-  deploy-message-bus:
+  deploy-shell:
     needs: [unit-tests, migrate-mongo]
     runs-on: ubuntu-latest
-    name: Staging - MessageBus
+    name: Staging - Shell
     environment: sta
     permissions:
       contents: read

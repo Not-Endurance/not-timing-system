@@ -94,14 +94,17 @@ jobs:
     - name: Create the web app
       run: azure/deploy.sh "$ENVIRONMENT"
 
-    # The workflow's own token can't change variables, so this uses the repository's access token.
-    - name: Save the deploy identity for the other workflows
-      env:
-        GH_TOKEN: ${{ secrets.NTS_CICD_PAT }}
+    # GitHub doesn't let a workflow change variables with its own token, so a person adds this one, once per environment.
+    - name: Show the variable to add on GitHub
+      if: vars.AZURE_CLIENT_ID != needs.foundation.outputs.client-id
       run: |
-        if ! gh variable set AZURE_CLIENT_ID --repo "$GITHUB_REPOSITORY" --env "$ENVIRONMENT" --body "$CLIENT_ID"; then
-          MESSAGE="Add the variable AZURE_CLIENT_ID to the GitHub environment $ENVIRONMENT, with the value $CLIENT_ID. NTS_CICD_PAT isn't allowed to."
-          echo "$MESSAGE" >> "$GITHUB_STEP_SUMMARY"
-          echo "::error::$MESSAGE"
-          exit 1
-        fi
+        echo "::notice title=Add this variable to the GitHub environment $ENVIRONMENT::AZURE_CLIENT_ID = $CLIENT_ID"
+        {
+          echo "### Add this variable to the GitHub environment \`$ENVIRONMENT\`"
+          echo
+          echo "The app deploy can't sign in to Azure without it. Add it under [Settings → Environments]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/environments), as a variable and not a secret."
+          echo
+          echo "| Name | Value |"
+          echo "|---|---|"
+          echo "| \`AZURE_CLIENT_ID\` | \`$CLIENT_ID\` |"
+        } >> "$GITHUB_STEP_SUMMARY"
