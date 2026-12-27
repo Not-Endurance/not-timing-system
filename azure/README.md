@@ -23,9 +23,10 @@ The app and vault names are also host names, and Azure requires both to be uniqu
 
 ## Files
 
-- `bootstrap.bicep`: the resource group, identities, roles and Key Vault. A person runs it once per environment.
+- `bootstrap.bicep`: the resource group, identities, roles and Key Vault.
 - `modules/`: building blocks that aren't specific to a project.
 - `<project>/main.bicep`: what the project needs, with one `.bicepparam` file per environment.
+- `setup.sh`: creates a new environment. A person runs it, and it calls `bootstrap.bicep` and `deploy.sh`.
 - `deploy.sh`: checks the live app, then deploys the template. The workflows run it, and it also works from a signed-in shell.
 
 `deploy.sh` stops before changing anything if the deployment would delete an app setting, a secret is missing from the vault, or production's passkey relying-party ID would change.
@@ -52,32 +53,28 @@ Staging normally runs on F1. Switch to B1 to test passkeys, and back when you're
 
 Free doesn't support custom domains, so switching to F1 removes the domain binding and its certificate, and switching to B1 creates them again. The app, its default host name and the DNS records stay. `Authentication__AppOrigin` and `Authentication__RelyingPartyId` follow the tier, because NoTiming refuses sign-in from any other origin. Passkeys enrolled on B1 work again after the next switch to B1.
 
-If the app's outbound addresses change, the run summary lists the new ones for the Atlas access list.
+Both workflows, and every app deploy, add the app's outbound addresses to the Atlas access list. Old addresses aren't removed. After running `deploy.sh` from a shell, the next app deploy adds them.
 
 ## Setting up an environment
 
-You need Owner on the subscription. Azure Cloud Shell has every tool you need. These steps use NoTiming staging. For production, replace `sta` with `prod` everywhere.
+You need Owner on the Azure subscription and admin access to the GitHub repository. Azure Cloud Shell is the easiest place to run it. The script checks that its tools are installed.
 
-1. Run `az provider register --namespace Microsoft.KeyVault --wait`, once per subscription. Then create the group, identities and vault. The repository name is case-sensitive.
+1. Run the script from a clone of the repository. For production, replace `sta` with `prod`.
 
    ```bash
-   az deployment sub create --location westeurope --template-file azure/bootstrap.bicep \
-     --parameters project=notiming environment=sta \
-       githubRepository=Not-Endurance/not-timing-system githubEnvironment=sta \
-     --query properties.outputs
+   gh auth login
+   azure/setup.sh notiming sta
    ```
 
-2. Save the three outputs as **variables** on the GitHub environment.
-3. Give yourself `Key Vault Secrets Officer` on the vault, and add the secrets. For NoTiming they are `mongo-connection-string`, `authentication-code-secret` and `brevo-api-key`. The connection string must match `MONGO_CONNECTION_STRING` in the GitHub environment, which the migrations use.
-4. Run `azure/deploy.sh notiming sta --preview`, and then without `--preview`. The app starts on its default host, without the custom domain.
-5. Add the outbound addresses from the output to the Atlas access list.
-6. Deploy the app with its CD workflow.
-7. Create the two DNS records from the output, and run `deploy.sh` again. On B1 it then binds the domain and creates the certificate. Azure can refuse a domain that another app still has, so remove it from the old app first.
+   It creates the environment, saves the sign-in variables on the GitHub environment, and asks for the secrets. Secrets with a name ending in `-secret` get a random value instead. It shows a preview before it creates the web app. If it stops, run it again: it keeps what's already there.
+2. Check the GitHub environment's `MONGO_CONNECTION_STRING`, `ATLAS_PUBLIC_KEY` and `ATLAS_PRIVATE_KEY` secrets and its `ATLAS_PROJECT_ID` variable. The connection string must be the same one you gave the script, because the migrations use it.
+3. Deploy the app with its CD workflow. It also adds the app's addresses to the Atlas access list.
+4. Create the two DNS records from the script's output, and run `azure/deploy.sh notiming sta`. On B1 it then binds the domain and creates the certificate. Azure can refuse a domain that another app still has, so remove it from the old app first.
 
-The CD workflows deploy to these apps, so run steps 1 to 5 before the workflows run for the first time. Otherwise the migrations run and the deploy fails.
+Run steps 1 and 2 before the CD workflow runs for the first time. Otherwise the migrations run and the deploy fails.
 
 When you copy a NoTiming database, copy its `changelog` collection too. Without it, the next deploy runs every migration again.
 
 ## Adding a project
 
-Add `<project>/main.bicep` and a parameters file per environment, and run the setup above. A project in another repository needs `bootstrap.bicep`, `modules/` and `deploy.sh` too.
+Add `<project>/main.bicep` and a parameters file per environment, and run the setup above. A project in another repository needs `bootstrap.bicep`, `modules/` and the scripts too.

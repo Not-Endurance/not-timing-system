@@ -183,7 +183,7 @@ done
 
 addresses_after=$(jq -r '.possibleOutboundIpAddresses' <<<"$live" | tr ',' '\n' | sort)
 if [ "$addresses_before" != "$addresses_after" ]; then
-  report "The app's possible outbound addresses are new or changed. Update the Atlas access list to: $(paste -sd' ' <<<"$addresses_after")"
+  report "The app's possible outbound addresses are new or changed. The workflows add them to the Atlas access list: $(paste -sd' ' <<<"$addresses_after")"
 fi
 
 if [ "$bind_domain" = false ] && ! dns_ready; then
