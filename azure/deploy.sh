@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploys one environment of a project from its Bicep template, after checking the live app.
 #
-#   azure/deploy.sh <project> <sta|prd> [--tier F1|B1] [--preview]
+#   azure/deploy.sh <project> <sta|prod> [--tier F1|B1] [--preview]
 #
 # --tier     Switches the App Service plan. Staging only. Without it, the current tier is kept.
 # --preview  Runs the checks and shows what would change, without changing anything.
@@ -40,7 +40,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-case "$environment" in sta | prd) ;; *) usage ;; esac
+case "$environment" in sta | prod) ;; *) usage ;; esac
 case "$tier" in "" | F1 | B1) ;; *) usage ;; esac
 [ "$environment" = sta ] || [ -z "$tier" ] || fail "only staging can switch tier."
 
@@ -109,7 +109,7 @@ if [ "$exists" = 1 ]; then
     | join(", ")' <<<"$live_settings")
   [ -z "$unknown" ] || fail "$app has settings that this deployment would delete: $unknown. Add them to the template or to extraSettings."
 
-  if [ "$environment" = prd ]; then
+  if [ "$environment" = prod ]; then
     live_rp=$(jq -r '.[] | select(.name == "Authentication__RelyingPartyId") | .value' <<<"$live_settings")
     rp=$(parameter relyingPartyId)
     # Before the domain is bound, the ID is the parent of the default host, where passkeys can't be enrolled.
@@ -118,7 +118,7 @@ if [ "$exists" = 1 ]; then
   fi
 fi
 
-if [ "$environment" = prd ]; then
+if [ "$environment" = prod ]; then
   tier=$(parameter sku)
 else
   tier=${tier:-${current_tier:-$(parameter sku)}}

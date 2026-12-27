@@ -42,7 +42,7 @@ jobs:
 
     - name: Deploy
       env:
-        TARGET: ${{ inputs.environment == 'prod' && 'prd' || 'sta' }}
+        TARGET: ${{ inputs.environment }}
         APPLY: ${{ inputs.apply }}
       run: |
         if [ "$APPLY" = true ]; then

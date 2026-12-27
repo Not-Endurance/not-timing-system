@@ -6,7 +6,7 @@ NoCompany's Azure resources live in one Entra directory. Each project gets one r
 |---|---|
 | `rg-global` | Resources shared by every project. Today that's MongoDB Atlas, managed by hand. |
 | `rg-<project>-sta` | A project's staging environment |
-| `rg-<project>-prd` | A project's production environment |
+| `rg-<project>-prod` | A project's production environment |
 
 An environment never shares an App Service plan, identity or Key Vault with another one. Each deploy identity has access to its own group only.
 
@@ -56,7 +56,7 @@ If the app's outbound addresses change, the run summary lists the new ones for t
 
 ## Setting up an environment
 
-You need Owner on the subscription. Azure Cloud Shell has every tool you need. These steps use NoTiming staging. For production, use `prd`, with `prod` as the GitHub environment.
+You need Owner on the subscription. Azure Cloud Shell has every tool you need. These steps use NoTiming staging. For production, replace `sta` with `prod` everywhere.
 
 1. Run `az provider register --namespace Microsoft.KeyVault --wait`, once per subscription. Then create the group, identities and vault. The repository name is case-sensitive.
 

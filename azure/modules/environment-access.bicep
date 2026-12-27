@@ -45,7 +45,7 @@ resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = {
     }
     enableRbacAuthorization: true
     // Azure accepts only true or unset. It can't be turned off again, so staging leaves it unset.
-    enablePurgeProtection: environment == 'prd' ? true : null
+    enablePurgeProtection: environment == 'prod' ? true : null
   }
 }
 

@@ -6,7 +6,7 @@ targetScope = 'subscription'
 @description('Project name as used in resource names, for example notiming.')
 param project string
 
-@allowed(['sta', 'prd'])
+@allowed(['sta', 'prod'])
 param environment string
 
 param location string = 'westeurope'

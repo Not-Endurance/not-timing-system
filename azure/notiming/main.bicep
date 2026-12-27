@@ -1,5 +1,5 @@
 // NoTiming in one environment. Deploy it with ../deploy.sh, which checks the live app first.
-@allowed(['sta', 'prd'])
+@allowed(['sta', 'prod'])
 param environment string
 
 param location string = resourceGroup().location
@@ -65,7 +65,7 @@ module appSettings '../modules/app-settings.bicep' = {
     webAppName: webAppName
     keyVaultName: 'kv-notiming-${environment}'
     settings: {
-      ASPNETCORE_ENVIRONMENT: environment == 'prd' ? 'Production' : 'Staging'
+      ASPNETCORE_ENVIRONMENT: environment == 'prod' ? 'Production' : 'Staging'
       Authentication__AppOrigin: 'https://${webApp.outputs.hostName}'
       Authentication__RelyingPartyId: activeRelyingPartyId
       Authentication__EmailProvider: emailProvider

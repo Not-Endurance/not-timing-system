@@ -1,6 +1,6 @@
 using 'main.bicep'
 
-param environment = 'prd'
+param environment = 'prod'
 param sku = 'B1'
 
 param customDomain = 'app.timing.no-company.eu'

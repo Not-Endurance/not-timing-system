@@ -17,7 +17,7 @@ env:
   UI_PUBLISH_PATH: NoTiming.Ui/publish
   SOURCE_PATH: src/NoTiming.Shell
   ARTIFACT_PATH: NoTiming/publish
-  AZURE_RESOURCE: app-notiming-prd
+  AZURE_RESOURCE: app-notiming-prod
 
 jobs:
   unit-tests:
