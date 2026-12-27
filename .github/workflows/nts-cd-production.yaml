@@ -1,4 +1,4 @@
-name: CD
+name: CD Production
 run-name: CD Production [${{ github.ref_name }}]
 
 on:
@@ -82,10 +82,10 @@ jobs:
           exit 1
         fi
 
-  deploy-message-bus:
+  deploy-shell:
     needs: [unit-tests, migrate-mongo]
     runs-on: ubuntu-latest
-    name: Production - MessageBus
+    name: Production - Shell
     environment: prod
     permissions:
       contents: read
