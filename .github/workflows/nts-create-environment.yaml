@@ -1,0 +1,112 @@
+name: Create environment
+run-name: Create ${{ inputs.project }} ${{ inputs.environment }}
+
+# Creates an environment, or completes one that's partly created. Running it again is safe, and updates the secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Project, a folder in azure/
+        type: choice
+        options:
+          - notiming
+      environment:
+        description: Environment
+        type: choice
+        options:
+          - sta
+          - prod
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ${{ inputs.environment == 'prod' && 'cd-production' || 'cd-staging' }}
+  cancel-in-progress: false
+
+env:
+  PROJECT: ${{ inputs.project }}
+  ENVIRONMENT: ${{ inputs.environment }}
+
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    name: Resource group, identities and Key Vault
+    # Waits for approval, because this identity can create resource groups and grant roles.
+    environment: infrastructure
+    outputs:
+      client-id: ${{ steps.bootstrap.outputs.client-id }}
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+
+    - name: Sign in to Azure
+      uses: azure/login@v2
+      with:
+        client-id: ${{ vars.AZURE_CLIENT_ID }}
+        tenant-id: ${{ vars.AZURE_TENANT_ID }}
+        subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+    - name: Create the foundation
+      id: bootstrap
+      run: |
+        BY_ID="$GITHUB_REPOSITORY_OWNER@$GITHUB_REPOSITORY_OWNER_ID/${GITHUB_REPOSITORY#*/}@$GITHUB_REPOSITORY_ID"
+        CLIENT_ID=$(az deployment sub create --name "bootstrap-$PROJECT-$ENVIRONMENT" --location westeurope \
+          --template-file azure/bootstrap.bicep \
+          --parameters "project=$PROJECT" "environment=$ENVIRONMENT" \
+            "githubRepositories=[\"$GITHUB_REPOSITORY\",\"$BY_ID\"]" "githubEnvironment=$ENVIRONMENT" \
+          --query properties.outputs.deployClientId.value --output tsv)
+        echo "client-id=$CLIENT_ID" >> "$GITHUB_OUTPUT"
+
+  web-app:
+    needs: foundation
+    runs-on: ubuntu-latest
+    name: Secrets and web app
+    environment: ${{ inputs.environment }}
+    env:
+      CLIENT_ID: ${{ needs.foundation.outputs.client-id }}
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+
+    # A new identity can take a few minutes to work, so this retries instead of using azure/login.
+    - name: Sign in to Azure
+      env:
+        TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+        SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      run: |
+        for attempt in $(seq 30); do
+          TOKEN=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" | jq -r .value)
+          if az login --service-principal --username "$CLIENT_ID" --tenant "$TENANT_ID" --federated-token "$TOKEN" --output none &&
+            az account set --subscription "$SUBSCRIPTION_ID" &&
+            az group show --name "rg-$PROJECT-$ENVIRONMENT" --output none; then
+            exit 0
+          fi
+          echo "Attempt $attempt: the new identity isn't ready yet"
+          sleep 20
+        done
+        exit 1
+
+    # A new project's secrets are added here.
+    - name: Add the secrets
+      env:
+        MONGO_CONNECTION_STRING: ${{ secrets.MONGO_CONNECTION_STRING }}
+        BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+      run: azure/add-secrets.sh "$PROJECT" "$ENVIRONMENT"
+
+    - name: Create the web app
+      run: azure/deploy.sh "$PROJECT" "$ENVIRONMENT"
+
+    # The workflow's own token can't change variables, so this uses the repository's access token.
+    - name: Save the deploy identity for the other workflows
+      env:
+        GH_TOKEN: ${{ secrets.NTS_CICD_PAT }}
+      run: |
+        if ! gh variable set AZURE_CLIENT_ID --repo "$GITHUB_REPOSITORY" --env "$ENVIRONMENT" --body "$CLIENT_ID"; then
+          MESSAGE="Add the variable AZURE_CLIENT_ID to the GitHub environment $ENVIRONMENT, with the value $CLIENT_ID. NTS_CICD_PAT isn't allowed to."
+          echo "$MESSAGE" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::$MESSAGE"
+          exit 1
+        fi
