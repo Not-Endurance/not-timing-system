@@ -58,6 +58,8 @@ Free doesn't support custom domains, so switching to F1 removes the domain bindi
 
 **Staging tier**, **Infrastructure** and every app deploy add the app's outbound addresses to the Atlas access list. Old addresses aren't removed. After running `deploy.sh` from a shell, the next app deploy adds them.
 
+Brevo's list isn't updated automatically. **Staging tier** and **Infrastructure** show the current addresses in their summary, so compare them when emails stop arriving. Azure shares these addresses between customers, so the list doesn't identify this app alone.
+
 ## Connecting GitHub to Azure
 
 Once per repository, an Owner of the Azure subscription runs this from a clone, for example in Azure Cloud Shell:
@@ -79,7 +81,8 @@ GitHub can't give itself access to Azure, so this step can't be a workflow. It c
 2. Run **Create environment**, and approve it. If it stops, fix what it names and run it again: it keeps what's already there. The code secret is generated, so nobody has to provide it.
 3. Add the variable `AZURE_CLIENT_ID` to the GitHub environment, with the value from the summary of step 2. It's an ID, not a secret, and it's needed once per environment. The app deploy can't sign in to Azure without it.
 4. Deploy the app with its CD workflow. It also adds the app's addresses to the Atlas access list.
-5. Create the two DNS records from the summary of step 2. Then run **Infrastructure** for production, or **Staging tier** with B1 for staging. That binds the domain and creates the certificate. Azure can refuse a domain that another app still has, so remove it from the old app first.
+5. If Brevo blocks API calls from unknown addresses, paste the address list from the summary of step 2 into Brevo, under **Settings → Security → Authorized IPs → Authorize IP addresses → Paste list**. Brevo has no API for this. Without it, sign-in emails aren't sent.
+6. Create the two DNS records from the summary of step 2. Then run **Infrastructure** for production, or **Staging tier** with B1 for staging. That binds the domain and creates the certificate. Azure can refuse a domain that another app still has, so remove it from the old app first.
 
 The CD workflow fails until step 3 is done.
 

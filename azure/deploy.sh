@@ -183,8 +183,11 @@ done
 
 addresses_after=$(jq -r '.possibleOutboundIpAddresses' <<<"$live" | tr ',' '\n' | sort)
 if [ "$addresses_before" != "$addresses_after" ]; then
-  report "The app's possible outbound addresses are new or changed. The workflows add them to the Atlas access list: $(paste -sd' ' <<<"$addresses_after")"
+  report "The app's possible outbound addresses are new or changed. The workflows add them to the Atlas access list."
 fi
+# Brevo has no API for this list, so a person pastes it.
+report "If Brevo blocks unknown addresses, paste these under Settings > Security > Authorized IPs > Authorize IP addresses > Paste list:"
+report "$(paste -sd, <<<"$addresses_after")"
 
 if [ "$bind_domain" = false ] && ! dns_ready; then
   report "To use $custom_domain, create these DNS records, then run this again on B1:"
