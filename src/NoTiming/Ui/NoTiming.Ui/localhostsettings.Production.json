@@ -1,8 +1,8 @@
 {
   "NHttpSettings": {
-    "Url": "https://nts-warp-prod-bwddbpc3ayg5guet.westeurope-01.azurewebsites.net/api"
+    "Url": "https://app.timing.no-company.eu/api"
   },
   "RpcSettings": {
-    "Host": "https://production-url"
+    "Host": "https://app.timing.no-company.eu"
   }
 }

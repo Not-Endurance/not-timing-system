@@ -1,8 +1,8 @@
 {
   "NHttpSettings": {
-    "Url": "https://nts-nexus-warp-dev-bbajctffatawefea.westeurope-01.azurewebsites.net/api"
+    "Url": "https://app-notiming-sta.azurewebsites.net/api"
   },
   "RpcSettings": {
-    "Host": "https://nts-nexus-warp-dev-bbajctffatawefea.westeurope-01.azurewebsites.net"
+    "Host": "https://app-notiming-sta.azurewebsites.net"
   }
 }
