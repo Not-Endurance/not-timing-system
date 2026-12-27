@@ -1,7 +1,7 @@
 param project string
 param environment string
 param location string
-param githubRepository string
+param githubRepositories string[]
 param githubEnvironment string
 
 var contributor = subscriptionResourceId(
@@ -17,14 +17,14 @@ var keyVaultSecretsUser = subscriptionResourceId(
 resource deployIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: 'id-${project}-${environment}-deploy'
   location: location
+}
 
-  resource github 'federatedIdentityCredentials' = {
-    name: 'github'
-    properties: {
-      issuer: 'https://token.actions.githubusercontent.com'
-      subject: 'repo:${githubRepository}:environment:${githubEnvironment}'
-      audiences: ['api://AzureADTokenExchange']
-    }
+module signIn 'github-sign-in.bicep' = {
+  name: 'deploy-sign-in'
+  params: {
+    identityName: deployIdentity.name
+    githubRepositories: githubRepositories
+    githubEnvironment: githubEnvironment
   }
 }
 

@@ -1,6 +1,5 @@
-// One-time setup of an environment, run by a person with Owner on the subscription.
-// It creates what the deploy workflow needs but must not manage itself: the resource group, the identities and
-// their roles. Everything else in the environment comes from the project's main.bicep.
+// The foundation of an environment, deployed by the "Create environment" workflow. It creates what the environment's own
+// deploy identity needs but must not manage itself: the resource group, the identities and their roles. Everything else in the environment comes from the project's main.bicep.
 targetScope = 'subscription'
 
 @description('Project name as used in resource names, for example notiming.')
@@ -11,8 +10,8 @@ param environment string
 
 param location string = 'westeurope'
 
-@description('GitHub repository that deploys this environment, as owner/name. The letter case must match GitHub.')
-param githubRepository string
+@description('The repository as owner/name and as owner@id/name@id. The letter case must match GitHub.')
+param githubRepositories string[]
 
 @description('GitHub environment that the deploy jobs run in.')
 param githubEnvironment string
@@ -33,12 +32,10 @@ module access 'modules/environment-access.bicep' = {
     project: project
     environment: environment
     location: location
-    githubRepository: githubRepository
+    githubRepositories: githubRepositories
     githubEnvironment: githubEnvironment
   }
 }
 
-@description('Set these three as variables on the GitHub environment.')
-output AZURE_CLIENT_ID string = access.outputs.deployClientId
-output AZURE_TENANT_ID string = subscription().tenantId
-output AZURE_SUBSCRIPTION_ID string = subscription().subscriptionId
+@description('Saved as AZURE_CLIENT_ID on the GitHub environment.')
+output deployClientId string = access.outputs.deployClientId

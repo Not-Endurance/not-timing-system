@@ -75,7 +75,7 @@ read_live() {
   verification_id=$(jq -r .customDomainVerificationId <<<"$live")
 }
 
-[ "$(az group exists --name "$group")" = true ] || fail "$group doesn't exist. Run bootstrap.bicep first (see azure/README.md)."
+[ "$(az group exists --name "$group")" = true ] || fail "$group doesn't exist. Run the \"Create environment\" workflow first."
 
 settings_module=$(jq '[.resources[] | .properties.parameters? // empty | select(.keyVaultReferences)][0]' <<<"$template")
 [ "$settings_module" != null ] || fail "the template has no app settings module."
