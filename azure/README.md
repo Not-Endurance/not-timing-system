@@ -8,13 +8,14 @@ NoCompany's Azure resources live in one Entra directory. Each project gets one r
 | `rg-<project>-sta` | A project's staging environment |
 | `rg-<project>-prd` | A project's production environment |
 
-An environment never shares an App Service plan, identity or Key Vault with another one. The deploy identity has access to its own group only, so staging can't touch production.
+An environment never shares an App Service plan, identity or Key Vault with another one. Each deploy identity has access to its own group only.
 
 | Resource | Name |
 |---|---|
 | App Service plan | `asp-<project>-<environment>` |
 | Web app | `app-<project>-<environment>` |
 | Key Vault | `kv-<project>-<environment>` |
+| Application Insights and its log workspace | `appi-<project>-<environment>`, `log-<project>-<environment>` |
 | App identity, reads the vault | `id-<project>-<environment>-app` |
 | Deploy identity, used by GitHub Actions | `id-<project>-<environment>-deploy` |
 
@@ -57,7 +58,7 @@ If the app's outbound addresses change, the run summary lists the new ones for t
 
 You need Owner on the subscription.
 
-1. Create the group, identities and vault. The repository name is case-sensitive, and NoTiming's GitHub environments are `sta` and `prod`.
+1. Run `az provider register --namespace Microsoft.KeyVault --wait`, once per subscription. Then create the group, identities and vault. The repository name is case-sensitive, and NoTiming's GitHub environments are `sta` and `prod`.
 
    ```bash
    az deployment sub create --location westeurope --template-file azure/bootstrap.bicep \
@@ -68,7 +69,7 @@ You need Owner on the subscription.
 
 2. Save the three outputs as **variables** on the GitHub environment.
 3. Give yourself `Key Vault Secrets Officer` on the vault, and add the secrets. For NoTiming they are `mongo-connection-string`, `authentication-code-secret` and `brevo-api-key`.
-4. For a custom domain, create a CNAME from the app host to the default host, and a TXT record `asuid.<app host>` with the app's verification ID. A new app has no default host yet, so deploy it on F1 first.
+4. For a custom domain, create a CNAME from the app host to the default host, and a TXT record `asuid.<app host>` with the app's verification ID. A new app has no default host yet, so deploy it on F1 first. The `no-company.eu` zone is hosted at Namecheap, so these records are made by hand.
 5. Run `azure/deploy.sh <project> <environment> --preview`, and then without `--preview`.
 
 ## Moving an existing app into its group
@@ -76,13 +77,25 @@ You need Owner on the subscription.
 A move keeps the app, its default host name and its settings, so nothing needs to be redeployed. Do this between steps 3 and 5. The custom domain is down from step 1 here until the deploy finishes.
 
 1. Remove the custom domain from the app, and delete its managed certificate. Azure can't move managed certificates.
-2. Move the web app and its plan together. The target group must not contain other App Service resources.
+2. Move the web app and its plan together.
 
    ```bash
    az resource move --destination-group rg-notiming-sta --ids <web app ID> <plan ID>
    ```
 
 3. Compare the app's settings with `main.bicep` and the parameters file. Settings that only one environment has go in `extraSettings`. Never put a secret there.
+
+Staging's old Application Insights stays in `NTS`. The template creates a new one, and the old one can be deleted when its history is no longer needed.
+
+These steps are for a move within one subscription. Moving to another subscription in the same directory also needs `--destination-subscription-id`, and a target group without other App Service resources. A move can't cross directories.
+
+### Production
+
+`nts-warp-prod` isn't in the NoCompany subscription, so its move isn't settled. Before any deployment to production:
+
+- Deploy a build that contains `NoTiming.Shell.dll`. The live app is older, and the template's startup command would stop it from starting.
+- Create the CNAME and `asuid` records for `app.timing.no-company.eu`. Neither exists.
+- Fill in the plan's name and tier in `prd.bicepparam`.
 
 ## Adding a project
 

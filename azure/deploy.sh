@@ -132,9 +132,11 @@ if [ "$exists" = 1 ] && [ "$tier" = F1 ] && [ "$current_tier" != F1 ]; then
     az webapp config hostname delete --resource-group "$group" --webapp-name "$app" --hostname "$custom_domain" --output none
   fi
 
-  certificates=$(az resource list --resource-group "$group" --resource-type Microsoft.Web/certificates --query "[?name=='$custom_domain'].id" --output tsv)
-  if [ -n "$certificates" ]; then
-    az resource delete --ids "$certificates" --output none
+  # Found by host, because a certificate made in the portal has a different name than the template's.
+  mapfile -t certificates < <(az webapp config ssl list --resource-group "$group" --output json |
+    jq -r --arg host "$custom_domain" '.[] | select(.canonicalName == $host or .hostNames == [$host]) | .id')
+  if [ ${#certificates[@]} -gt 0 ]; then
+    az resource delete --ids "${certificates[@]}" --output none
   fi
 fi
 

@@ -16,6 +16,8 @@ param customDomain string
 @description('Resource ID of the identity that reads Key Vault secrets.')
 param identityId string
 
+param insightsId string
+
 var paid = sku != 'F1'
 
 resource plan 'Microsoft.Web/serverfarms@2023-12-01' = {
@@ -34,6 +36,10 @@ resource app 'Microsoft.Web/sites@2023-12-01' = {
   name: webAppName
   location: location
   kind: 'app,linux'
+  tags: {
+    // Links the app to its Application Insights in the portal.
+    'hidden-link: /app-insights-resource-id': insightsId
+  }
   identity: {
     type: 'UserAssigned'
     userAssignedIdentities: {

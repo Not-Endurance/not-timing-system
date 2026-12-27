@@ -13,4 +13,4 @@ param customDomain = 'app.sta.timing.no-company.eu'
 param relyingPartyId = 'sta.timing.no-company.eu'
 
 param emailProvider = 'brevo'
-param emailSenderAddress = 'no-reply@sta.timing.no-company.eu'
+param emailSenderAddress = 'no-reply@no-company.eu'

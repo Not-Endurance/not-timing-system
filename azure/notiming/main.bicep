@@ -28,6 +28,15 @@ resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-3
   name: 'id-notiming-${environment}-app'
 }
 
+module monitoring '../modules/monitoring.bicep' = {
+  name: 'monitoring'
+  params: {
+    project: 'notiming'
+    environment: environment
+    location: location
+  }
+}
+
 module webApp '../modules/web-app.bicep' = {
   name: 'web-app'
   params: {
@@ -39,6 +48,7 @@ module webApp '../modules/web-app.bicep' = {
     startupCommand: 'dotnet NoTiming.Shell.dll'
     customDomain: customDomain
     identityId: appIdentity.id
+    insightsId: monitoring.outputs.insightsId
   }
 }
 
@@ -58,6 +68,8 @@ module appSettings '../modules/app-settings.bicep' = {
       Authentication__RelyingPartyId: activeRelyingPartyId
       Authentication__EmailProvider: emailProvider
       Authentication__EmailSenderAddress: emailSenderAddress
+      APPLICATIONINSIGHTS_CONNECTION_STRING: monitoring.outputs.connectionString
+      ApplicationInsightsAgent_EXTENSION_VERSION: '~3'
     }
     keyVaultReferences: {
       MONGO_CONNECTION_STRING: 'mongo-connection-string'
