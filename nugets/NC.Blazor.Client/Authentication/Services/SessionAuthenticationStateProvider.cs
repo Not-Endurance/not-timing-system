@@ -27,13 +27,6 @@ public sealed class SessionAuthenticationStateProvider : AuthenticationStateProv
         return _state ??= LoadAsync();
     }
 
-    /// <summary>Asks the server again and tells the components that the signed-in state may have changed.</summary>
-    public void Refresh()
-    {
-        _state = LoadAsync();
-        NotifyAuthenticationStateChanged(_state);
-    }
-
     async Task<AuthenticationState> LoadAsync()
     {
         try

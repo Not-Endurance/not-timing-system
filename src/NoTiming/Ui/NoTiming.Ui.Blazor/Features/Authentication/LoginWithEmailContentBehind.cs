@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using MudBlazor;
 using NC.Blazor.Client.Authentication;
-using NC.Blazor.Client.Authentication.Services;
 using NC.Blazor.Components.Abstractions;
 using NoTiming.Ui.Contracts.Features.Account;
 
@@ -18,9 +17,6 @@ public class LoginWithEmailContentBehind : NComponent
 
     [Inject]
     IJSRuntime JavaScript { get; set; } = default!;
-
-    [Inject]
-    SessionAuthenticationStateProvider Session { get; set; } = default!;
 
     [Inject]
     NavigationManager Navigator { get; set; } = default!;
@@ -65,9 +61,9 @@ public class LoginWithEmailContentBehind : NComponent
         try
         {
             await Account.VerifyCodeAsync(Email, Code);
-            Session.Refresh();
             await OfferPasskeyAsync();
-            Navigator.NavigateTo("/");
+            // A reload, because the services keep what they loaded for the anonymous visitor.
+            Navigator.NavigateTo(Routes.HOME, forceLoad: true);
         }
         catch (Exception ex) when (AccountMessages.For(ex) is { } message)
         {

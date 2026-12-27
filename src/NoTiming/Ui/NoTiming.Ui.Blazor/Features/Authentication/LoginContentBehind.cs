@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using NC.Application.CRUD.Ports;
-using NC.Blazor.Client.Authentication.Services;
 using NC.Blazor.Components.Abstractions;
 using NoTiming.Ui.Contracts.Features.Account;
 
@@ -14,9 +13,6 @@ public class LoginContentBehind : NComponent
 
     [Inject]
     IJSRuntime JavaScript { get; set; } = default!;
-
-    [Inject]
-    SessionAuthenticationStateProvider Session { get; set; } = default!;
 
     [Inject]
     NavigationManager Navigator { get; set; } = default!;
@@ -47,8 +43,8 @@ public class LoginContentBehind : NComponent
             var options = await Passkeys.SignInOptionsAsync();
             var credential = await PasskeyCeremony.GetAsync(JavaScript, options);
             await Passkeys.SignInAsync(credential);
-            Session.Refresh();
-            Navigator.NavigateTo("/");
+            // A reload, because the services keep what they loaded for the anonymous visitor.
+            Navigator.NavigateTo(Routes.HOME, forceLoad: true);
         }
         catch (JSException)
         {
