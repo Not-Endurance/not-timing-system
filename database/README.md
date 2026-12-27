@@ -35,6 +35,10 @@ Before production, take a backup and run the migration against a copy of it firs
 MIGRATION_DRY_RUN=1 npm run migrate:up --prefix database
 ```
 
+## The missing domain versions migration
+
+`20261226110000-missing-domain-versions.js` stamps `DomainVersion` on the documents that the speed grid migration missed. That migration recognised embedded documents by their fields, but the app doesn't write null or default values. A ranking entry without a placing was therefore skipped, and the app refused to load its event with `RankingEntry: stored 0, code 1`. This one goes by where a document is stored, and leaves documents that have a version alone.
+
 ## The participation pointers migration
 
 `20261226120000-participation-pointers.js` replaces the participation copies inside rankings and handouts with the participation's id. Before it drops a copy, it merges it into `event_participations`:
