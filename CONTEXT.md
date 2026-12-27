@@ -23,3 +23,4 @@ Deployable hosts and the capabilities they are built from.
 ## Persistence
 - **Repository** - a class that reads and writes one collection. Services depend on its interface, so the store behind it can change with minimal change to them. Named `*Repository`, not `*Store`.
 - **Document** - the shape of a row as stored in MongoDB. It carries no database attributes; how it is stored is set by a class map in `Stores/MongoDB/Mapping`.
+- **Participation reference** - the participation id that a ranking entry or a handout stores in place of the participation. Api fills in the current participation when it reads the document.

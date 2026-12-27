@@ -33,7 +33,7 @@ public static class NoTimingApplicationServices
         Assembly rootAssembly
     )
     {
-        services.AddNHttpClient();
+        services.AddApiClient();
         services.AddNConventionalServices(rootAssembly);
         return new(services, configuration);
     }

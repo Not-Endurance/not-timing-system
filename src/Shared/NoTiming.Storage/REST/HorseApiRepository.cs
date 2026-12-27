@@ -8,6 +8,6 @@ namespace NoTiming.Storage.REST;
 
 public class HorseApiRepository : ApiRepository<Horse, HorseModel>
 {
-    public HorseApiRepository(NHttpClient client)
+    public HorseApiRepository(ApiClient client)
         : base("horses", client) { }
 }

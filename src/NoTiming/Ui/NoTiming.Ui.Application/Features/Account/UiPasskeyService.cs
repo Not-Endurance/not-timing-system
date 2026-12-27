@@ -13,9 +13,9 @@ public sealed class UiPasskeyService : IUiPasskeyService, IScoped
     const string ENROL_OPTIONS = "me/passkey/options";
     const string PASSKEYS = "me/passkeys";
 
-    readonly NHttpClient _client;
+    readonly ApiClient _client;
 
-    public UiPasskeyService(NHttpClient client)
+    public UiPasskeyService(ApiClient client)
     {
         _client = client;
     }

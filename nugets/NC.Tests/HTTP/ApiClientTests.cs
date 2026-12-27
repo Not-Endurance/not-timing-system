@@ -8,7 +8,7 @@ using Xunit;
 
 namespace NC.Tests.HTTP;
 
-public sealed class NHttpClientTests
+public sealed class ApiClientTests
 {
     const string BASE_URL = "http://test.local/api";
 
@@ -142,13 +142,13 @@ public sealed class NHttpClientTests
         Assert.Equal("client-2", stub.Request!.Headers.GetValues(ClientIdentityHeaders.CLIENT_ID).Single());
     }
 
-    static NHttpClient CreateClient(HttpMessageHandler handler, IClientIdentity? identity = null)
+    static ApiClient CreateClient(HttpMessageHandler handler, IClientIdentity? identity = null)
     {
         var factory = new StubFactory(new HttpClient(handler));
-        return new NHttpClient(
+        return new ApiClient(
             factory,
             identity ?? new FixedClientIdentity("test-client"),
-            NullLogger<NHttpClient>.Instance,
+            NullLogger<ApiClient>.Instance,
             Options.Create(new NHttpSettings { Url = BASE_URL })
         );
     }

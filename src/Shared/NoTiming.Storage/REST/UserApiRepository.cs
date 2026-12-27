@@ -10,7 +10,7 @@ namespace NoTiming.Storage.REST;
 
 public class UserApiRepository : ApiRepository<User, UserModel>, IUserLookup
 {
-    public UserApiRepository(NHttpClient client)
+    public UserApiRepository(ApiClient client)
         : base("users", client) { }
 
     public async Task<IEnumerable<User>> Search(string term)

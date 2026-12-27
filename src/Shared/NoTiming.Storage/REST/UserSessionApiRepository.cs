@@ -13,7 +13,7 @@ public class UserSessionApiRepository
         INoTimingUserSessionRepository,
         INUserSessionRepository<NoTimingUserSessionStateModel>
 {
-    public UserSessionApiRepository(NHttpClient client)
+    public UserSessionApiRepository(ApiClient client)
         : base("user-sessions", client) { }
 
     public new async Task Delete(NoTimingUserSessionModel item)

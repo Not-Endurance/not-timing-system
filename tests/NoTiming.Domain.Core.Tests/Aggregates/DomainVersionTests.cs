@@ -1,5 +1,7 @@
 using NC.Domain.Exceptions;
+using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations.Entities;
+using NoTiming.Domain.Enums;
 using NoTiming.Domain.Objects;
 
 namespace NoTiming.Domain.Core.Tests.Aggregates;
@@ -36,6 +38,32 @@ public sealed class DomainVersionTests
         var phase = CreatePhase(storedDomainVersion: null);
 
         Assert.Equal(1, phase.DomainVersion);
+    }
+
+    [Fact]
+    public void Constructor_WhenVersionIsOverridden_ShouldRefuseTheDefaultVersion()
+    {
+        var exception = Assert.Throws<DomainException>(() => CreateRanking(storedDomainVersion: 1));
+
+        Assert.Equal("Ranking: stored 1, code 2, delta -1", exception.Message);
+    }
+
+    static Ranking CreateRanking(int? storedDomainVersion)
+    {
+        return new Ranking(
+            "Ranking",
+            true,
+            ParticipationCategory.Senior,
+            null,
+            null,
+            null,
+            null,
+            null,
+            [],
+            eventId: 1,
+            id: 1,
+            storedDomainVersion
+        );
     }
 
     static Phase CreatePhase(int? storedDomainVersion)

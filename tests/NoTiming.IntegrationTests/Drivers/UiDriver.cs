@@ -84,7 +84,7 @@ internal sealed class UiDriver : IAsyncDisposable
         if (sessionCookie != null)
         {
             services
-                .AddHttpClient(nameof(NHttpClient))
+                .AddHttpClient(nameof(ApiClient))
                 .AddHttpMessageHandler(() => new SessionCookieHandler(sessionCookie));
             services.Replace(
                 ServiceDescriptor.Scoped<IRpcSocket>(provider =>

@@ -15,6 +15,6 @@ public class ParticipationUnscopedApiRepository
     : ApiRepository<Participation, ParticipationModel>,
         IUnscopedParticipationRepository
 {
-    public ParticipationUnscopedApiRepository(NHttpClient client, ChangeListener<Participation>? changes = null)
+    public ParticipationUnscopedApiRepository(ApiClient client, ChangeListener<Participation>? changes = null)
         : base("participations", client, changes: changes) { }
 }

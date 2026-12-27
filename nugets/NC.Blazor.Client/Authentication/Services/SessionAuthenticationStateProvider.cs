@@ -14,10 +14,10 @@ public sealed class SessionAuthenticationStateProvider : AuthenticationStateProv
 {
     const string PROFILE_ENDPOINT = "me/profile";
 
-    readonly NHttpClient _client;
+    readonly ApiClient _client;
     Task<AuthenticationState>? _state;
 
-    public SessionAuthenticationStateProvider(NHttpClient client)
+    public SessionAuthenticationStateProvider(ApiClient client)
     {
         _client = client;
     }
@@ -25,13 +25,6 @@ public sealed class SessionAuthenticationStateProvider : AuthenticationStateProv
     public override Task<AuthenticationState> GetAuthenticationStateAsync()
     {
         return _state ??= LoadAsync();
-    }
-
-    /// <summary>Asks the server again and tells the components that the signed-in state may have changed.</summary>
-    public void Refresh()
-    {
-        _state = LoadAsync();
-        NotifyAuthenticationStateChanged(_state);
     }
 
     async Task<AuthenticationState> LoadAsync()

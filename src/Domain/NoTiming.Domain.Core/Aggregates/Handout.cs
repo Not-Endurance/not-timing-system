@@ -15,4 +15,7 @@ public sealed class Handout : Result
             participation.EventId,
             storedDomainVersion
         ) { }
+
+    // Version 2: stored with the participation's id in place of a copy of the participation.
+    public override int DomainVersion => 2;
 }

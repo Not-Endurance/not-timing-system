@@ -9,6 +9,6 @@ namespace NoTiming.Storage.Core.Repositories;
 
 public class HandoutEventScopedApiRepository : EventScopedApiRepository<Handout, HandoutModel>
 {
-    public HandoutEventScopedApiRepository(NHttpClient client, EventScopeFactory<Handout> eventScopeFactory)
+    public HandoutEventScopedApiRepository(ApiClient client, EventScopeFactory<Handout> eventScopeFactory)
         : base("handouts", client, eventScopeFactory) { }
 }

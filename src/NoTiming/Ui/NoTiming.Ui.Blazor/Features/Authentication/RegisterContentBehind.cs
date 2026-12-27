@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using MudBlazor;
 using NC.Blazor.Client.Authentication;
-using NC.Blazor.Client.Authentication.Services;
 using NC.Blazor.Components.Abstractions;
 using NoTiming.Application.Contracts.Account;
 using NoTiming.Domain.Aggregates;
@@ -18,9 +17,6 @@ public class RegisterContentBehind : NStatefulComponent
 
     [Inject]
     IUiProfileContext ProfileContext { get; set; } = default!;
-
-    [Inject]
-    SessionAuthenticationStateProvider Session { get; set; } = default!;
 
     [Inject]
     NavigationManager Navigator { get; set; } = default!;
@@ -98,9 +94,9 @@ public class RegisterContentBehind : NStatefulComponent
         try
         {
             await Account.VerifyCodeAsync(Email, Code);
-            Session.Refresh();
             await OfferPasskeyAsync();
-            Navigator.NavigateTo("/");
+            // A reload, because the services keep what they loaded for the anonymous visitor.
+            Navigator.NavigateTo(Routes.HOME, forceLoad: true);
         }
         catch (Exception ex) when (AccountMessages.For(ex) is { } message)
         {

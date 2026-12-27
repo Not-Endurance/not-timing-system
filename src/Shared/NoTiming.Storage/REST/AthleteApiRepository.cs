@@ -9,6 +9,6 @@ namespace NoTiming.Storage.REST;
 
 public class AthleteApiRepository : ApiRepository<Athlete, AthleteModel>
 {
-    public AthleteApiRepository(NHttpClient client)
+    public AthleteApiRepository(ApiClient client)
         : base("athletes", client) { }
 }

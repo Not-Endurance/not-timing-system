@@ -224,9 +224,7 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
         );
         await api.Create(IntegrationPayloadFactory.Official(eventId, officialUser.Id, id: 6702));
 
-        // The judge's clock is inside the first phase's rest: after its presentation, before the next phase starts.
-        var clock = new ManualTimeProvider(start.AddMinutes(40));
-        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl, clock);
+        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl);
         await judge.Start();
         await judge.Connect(eventInformation);
         await using var officialUi = new UiDriver(
@@ -266,8 +264,6 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
 
         var finalArrival = firstPresentation.AddMinutes(75);
         var finalPresentation = finalArrival.AddMinutes(5);
-        // The rest is over: the next phase has started, so the final phase's changes are not handout-due.
-        clock.Set(finalArrival);
         await RecordWitnessSnapshot(officialUi, SnapshotType.Arrive, selectedNumber, finalArrival);
         await RecordWitnessSnapshot(officialUi, SnapshotType.Present, selectedNumber, finalPresentation);
 
@@ -290,7 +286,8 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
         );
 
         var manualHandouts = judge.GetRequiredService<ICreateHandout>();
-        await manualHandouts.Create(manualNumber);
+        Assert.True(await manualHandouts.Create(manualNumber));
+        Assert.False(await manualHandouts.Create(manualNumber));
 
         await WaitForHandouts(
             api,

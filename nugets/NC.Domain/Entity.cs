@@ -11,18 +11,18 @@ public abstract class Entity : InLineEntityValidator, IEntity, IEquatable<Entity
     /// Provide <paramref name="id"/> when updating state null to generate it
     /// </summary>
     /// <param name="id">Id, generated when null</param>
-    protected Entity(int? id, int domainVersion = 1, int? storedDomainVersion = null)
+    protected Entity(int? id, int? storedDomainVersion = null)
     {
         Id = id ?? DomainModelHelper.GenerateId();
-        DomainVersion = domainVersion;
         EnsureStoredVersionMatches(storedDomainVersion);
     }
 
     /// <summary>
     /// The version of the domain rules this entity was built with. It is stored with the document, so a document
-    /// written by other rules is refused when it is loaded.
+    /// written by other rules is refused when it is loaded. Override it when the stored shape changes.
     /// </summary>
-    public int DomainVersion { get; }
+    /// <remarks>Return a constant: the constructor reads this before the derived constructor has run.</remarks>
+    public virtual int DomainVersion => 1;
 
     public int Id { get; }
 

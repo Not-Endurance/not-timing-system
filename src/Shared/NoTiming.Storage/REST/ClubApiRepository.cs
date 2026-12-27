@@ -8,6 +8,6 @@ namespace NoTiming.Storage.REST;
 
 public class ClubApiRepository : ApiRepository<Club, ClubModel>
 {
-    public ClubApiRepository(NHttpClient client)
+    public ClubApiRepository(ApiClient client)
         : base("clubs", client) { }
 }

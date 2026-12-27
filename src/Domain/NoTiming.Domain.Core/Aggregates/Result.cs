@@ -17,7 +17,7 @@ public class Result : Aggregate, IEventScoped
         int eventId,
         int? storedDomainVersion = null
     )
-        : base(id, storedDomainVersion: storedDomainVersion)
+        : base(id, storedDomainVersion)
     {
         EventId = eventId;
         RankingId = rankingId;

@@ -4,13 +4,19 @@ using NoTiming.Domain.Core.Aggregates;
 
 namespace NoTiming.Application.Contracts.Core.Models;
 
-public class HandoutModel : IEventScoped, ISoftDeletableDocument, IKrudModel<Handout>
+public class HandoutModel : IEventScoped, ISoftDeletableDocument, IKrudModel<Handout>, IReferencing<ParticipationModel>
 {
     public static HandoutModel From(Handout handout)
     {
         var model = new HandoutModel();
         model.MapFrom(handout);
         return model;
+    }
+
+    ParticipationModel IReferencing<ParticipationModel>.Reference
+    {
+        get => Participation;
+        set => Participation = value;
     }
 
     public int DomainVersion { get; set; }

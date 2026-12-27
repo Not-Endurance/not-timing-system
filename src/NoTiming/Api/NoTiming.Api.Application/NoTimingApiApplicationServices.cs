@@ -8,6 +8,7 @@ using NC.Storage;
 using NoTiming.Api.Application.Features.Participations;
 using NoTiming.Api.Application.Features.Snapshots;
 using NoTiming.Api.Application.Features.Ui.Authorization;
+using NoTiming.Api.Application.Mongo.Mapping;
 using NoTiming.Api.Application.Mongo.Repositories;
 
 namespace NoTiming.Api.Application;
@@ -43,5 +44,6 @@ public static class NoTimingApiApplicationServices
 
         var builder = new NStorageBuilder(services, configuration);
         builder.AddMongoStorage(connectionString, Assembly.GetExecutingAssembly());
+        ParticipationReferenceMapping.Register();
     }
 }

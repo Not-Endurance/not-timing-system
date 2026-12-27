@@ -7,6 +7,6 @@ namespace NoTiming.Storage.Core.Repositories;
 
 public class RankingEventScopedApiRepository : EventScopedApiRepository<Ranking, RankingModel>
 {
-    public RankingEventScopedApiRepository(NHttpClient client, EventScopeFactory<Ranking> eventScopeFactory)
+    public RankingEventScopedApiRepository(ApiClient client, EventScopeFactory<Ranking> eventScopeFactory)
         : base("rankings", client, eventScopeFactory) { }
 }

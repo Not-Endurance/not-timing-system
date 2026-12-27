@@ -7,6 +7,6 @@ namespace NoTiming.Storage.Core.Repositories;
 
 public class RankingApiRepository : ApiRepository<Ranking, RankingModel>
 {
-    public RankingApiRepository(NHttpClient client)
+    public RankingApiRepository(ApiClient client)
         : base("rankings", client) { }
 }

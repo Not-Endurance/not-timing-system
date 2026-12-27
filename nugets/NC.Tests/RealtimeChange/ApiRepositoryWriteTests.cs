@@ -196,12 +196,12 @@ public sealed class ApiRepositoryWriteTests
         );
     }
 
-    static NHttpClient CreateClient(HttpMessageHandler handler)
+    static ApiClient CreateClient(HttpMessageHandler handler)
     {
-        return new NHttpClient(
+        return new ApiClient(
             new StubFactory(new HttpClient(handler)),
             new FixedClientIdentity("test-client"),
-            NullLogger<NHttpClient>.Instance,
+            NullLogger<ApiClient>.Instance,
             Options.Create(new NHttpSettings { Url = BASE_URL })
         );
     }
@@ -225,7 +225,7 @@ public sealed class ApiRepositoryWriteTests
 
     internal sealed class ThingApiRepository : ApiRepository<Thing, ThingModel>
     {
-        public ThingApiRepository(NHttpClient client, ChangeListener<Thing>? changes)
+        public ThingApiRepository(ApiClient client, ChangeListener<Thing>? changes)
             : base("things", client, changes: changes) { }
     }
 

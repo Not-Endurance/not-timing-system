@@ -25,7 +25,7 @@ public class ParticipationEventScopedApiRepository
     readonly INoTimingSocketContext _socketContext;
 
     public ParticipationEventScopedApiRepository(
-        NHttpClient client,
+        ApiClient client,
         EventScopeFactory<Participation> eventScopeFactory,
         INoTimingSocketContext socketContext,
         ChangeListener<Participation>? changes = null

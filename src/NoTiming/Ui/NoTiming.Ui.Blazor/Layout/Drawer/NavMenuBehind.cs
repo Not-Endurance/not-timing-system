@@ -1,5 +1,4 @@
 using MudBlazor;
-using NC.Blazor.Client.Authentication.Services;
 using NC.Blazor.Components.Abstractions;
 using NoTiming.Application.Contracts.Socket;
 using NoTiming.Blazor.Components.SelectEvents;
@@ -19,7 +18,7 @@ public class NavMenuBehind : NStatefulComponent
     IUiAccountService Account { get; set; } = default!;
 
     [Inject]
-    SessionAuthenticationStateProvider Session { get; set; } = default!;
+    NavigationManager Navigator { get; set; } = default!;
 
     [Inject]
     IUiAccessContext AccessState { get; set; } = default!;
@@ -51,9 +50,8 @@ public class NavMenuBehind : NStatefulComponent
         try
         {
             await Account.SignOutAsync();
-            Session.Refresh();
-            await SocketService.Disconnect();
-            await CloseResponsiveDrawerSafe();
+            // A reload, because the services keep what they loaded for the person who signed out.
+            Navigator.NavigateTo(Routes.HOME, forceLoad: true);
         }
         catch (Exception ex)
         {

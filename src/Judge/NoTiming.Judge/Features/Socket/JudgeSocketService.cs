@@ -50,6 +50,12 @@ public class JudgeSocketService : NStatefulService, INoTimingSocketService, ISco
         {
             return;
         }
+        if (Event != null && Event.Id != eventInformation.Id)
+        {
+            // Disconnect dispatches EventDisconnected, so everything held for the old event is cleared first.
+            await Disconnect();
+        }
+
         await _socket.Connect(eventInformation.Id.ToString());
         if (!_socket.IsConnected)
         {

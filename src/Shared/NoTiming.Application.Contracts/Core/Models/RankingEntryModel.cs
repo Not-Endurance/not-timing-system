@@ -3,7 +3,7 @@ using NoTiming.Domain.Core.Aggregates;
 
 namespace NoTiming.Application.Contracts.Core.Models;
 
-public class RankingEntryModel
+public class RankingEntryModel : IReferencing<ParticipationModel>
 {
     public static RankingEntryModel MapFrom(RankingEntry rankingEntry)
     {
@@ -16,9 +16,15 @@ public class RankingEntryModel
         };
     }
 
+    ParticipationModel IReferencing<ParticipationModel>.Reference
+    {
+        get => Participation;
+        set => Participation = value;
+    }
+
     public int DomainVersion { get; set; }
 
-    public ParticipationModel Participation { get; init; } = default!;
+    public ParticipationModel Participation { get; set; } = default!;
     public int? Rank { get; set; }
     public bool IsNotRanked { get; init; }
 

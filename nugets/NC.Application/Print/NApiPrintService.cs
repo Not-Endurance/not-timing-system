@@ -14,9 +14,9 @@ public interface INPrintApiService : ITransient
 
 public class NApiPrintService : INPrintApiService
 {
-    readonly NHttpClient _client;
+    readonly ApiClient _client;
 
-    public NApiPrintService(NHttpClient client)
+    public NApiPrintService(ApiClient client)
     {
         _client = client;
     }

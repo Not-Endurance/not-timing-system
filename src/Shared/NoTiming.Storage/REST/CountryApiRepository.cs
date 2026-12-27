@@ -7,6 +7,6 @@ namespace NoTiming.Storage.REST;
 
 public class CountryApiRepository : ApiRepository<Country, CountryModel>
 {
-    public CountryApiRepository(NHttpClient client)
+    public CountryApiRepository(ApiClient client)
         : base("countries", client) { }
 }

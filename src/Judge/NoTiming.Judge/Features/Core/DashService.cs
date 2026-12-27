@@ -5,7 +5,6 @@ using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Socket;
 using NoTiming.Application.Core;
 using NoTiming.Domain.Setup.Services.StartValidation;
-using NoTiming.Judge.Features.Core.State;
 
 namespace NoTiming.Judge.Features.Core;
 
@@ -13,21 +12,18 @@ public class DashService : IDashService, IScoped
 {
     readonly INoTimingSocketService _socketService;
     readonly IActiveEventsContext _activeEventService;
-    readonly IEnumerable<ICoreDependentObservables> _coreDependentObservables;
     readonly IEventInformationRepository _eventInformationRepository;
     readonly IConfigureEventService _configureEvents;
 
     public DashService(
         INoTimingSocketService socketService,
         IActiveEventsContext activeEventService,
-        IEnumerable<ICoreDependentObservables> coreDependentObservables,
         IEventInformationRepository eventInformationRepository,
         IConfigureEventService configureEvents
     )
     {
         _socketService = socketService;
         _activeEventService = activeEventService;
-        _coreDependentObservables = coreDependentObservables;
         _eventInformationRepository = eventInformationRepository;
         _configureEvents = configureEvents;
     }
@@ -64,11 +60,7 @@ public class DashService : IDashService, IScoped
         {
             _activeEventService.Remove(eventId.Value);
         }
-        ResetCoreDependentObservables();
-        if (_socketService.IsConnected)
-        {
-            await _socketService.Disconnect();
-        }
+        await _socketService.Disconnect();
     }
 
     public async Task Reset()
@@ -79,15 +71,6 @@ public class DashService : IDashService, IScoped
         {
             _activeEventService.Remove(eventId.Value);
         }
-        ResetCoreDependentObservables();
-    }
-
-    void ResetCoreDependentObservables()
-    {
-        // TODO: replace with events when implement domain event dispatcher and handlers
-        foreach (var observable in _coreDependentObservables)
-        {
-            observable.ResetHasLoaded();
-        }
+        await _socketService.Disconnect();
     }
 }

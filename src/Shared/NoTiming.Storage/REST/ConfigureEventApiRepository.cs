@@ -13,7 +13,7 @@ public class ConfigureEventApiRepository : ApiRepository<ConfigureEvent, Configu
 {
     readonly IDomainEventDispatcher _domainEventDispatcher;
 
-    public ConfigureEventApiRepository(NHttpClient httpClient, IDomainEventDispatcher domainEventDispatcher)
+    public ConfigureEventApiRepository(ApiClient httpClient, IDomainEventDispatcher domainEventDispatcher)
         : base("configure-event", httpClient)
     {
         _domainEventDispatcher = domainEventDispatcher;

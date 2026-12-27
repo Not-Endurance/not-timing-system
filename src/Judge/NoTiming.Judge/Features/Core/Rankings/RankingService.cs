@@ -1,7 +1,6 @@
 using MediatR;
 using NC.Application.Behinds.Adapters;
 using NC.Application.RealtimeChange;
-using NC.Async;
 using NC.Exceptions;
 using NC.Injection;
 using NC.Krud.Abstractions;
@@ -11,7 +10,6 @@ using NoTiming.Application.Contracts.Socket;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Events;
 using NoTiming.Domain.Core.Objects.Documents;
-using NoTiming.Judge.Features.Core.State;
 
 namespace NoTiming.Judge.Features.Core.Rankings;
 
@@ -21,7 +19,6 @@ public class RankingService
         IRankingService,
         IRankingMenuService,
         IResultsDocumentService,
-        ICoreDependentObservables,
         INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
         INotificationHandler<EventDisconnected>,
@@ -30,7 +27,6 @@ public class RankingService
     readonly INoTimingSocketContext _socketContext;
     readonly IEventScopedRepository<Ranking> _rankings;
     readonly IEventScopedRepository<Official> _officials;
-    readonly CoalesceInvoker _coalesced;
     readonly ChangeCache<Participation> _changes;
     Ranking? _current;
     IReadOnlyList<Official> _loadedOfficials = [];
@@ -46,7 +42,6 @@ public class RankingService
         _rankings = rankings;
         _officials = officials;
         _changes = changes;
-        _coalesced = new();
     }
 
     public Ranking Current =>
@@ -122,7 +117,7 @@ public class RankingService
 
     public async Task Handle(Changed<Participation> notification, CancellationToken cancellationToken)
     {
-        await _coalesced.Invoke(() => UpdateRanklist(notification.Id));
+        await UpdateRanklist(notification.Id);
     }
 
     public async Task Handle(EventConnected notification, CancellationToken cancellationToken)
@@ -139,6 +134,10 @@ public class RankingService
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Shows the changed participation in the rankings that hold it. Nothing is saved, because rankings are stored with
+    /// participation ids. Every change must be applied: skipping one leaves that participation out of date here.
+    /// </summary>
     async Task UpdateRanklist(int participationId)
     {
         await Load();
@@ -148,7 +147,7 @@ public class RankingService
             return;
         }
 
-        // Read here, not when the notification arrives, so a coalesced update applies the latest state.
+        // Read after the load, so the latest state is applied.
         var participation = _changes.Find(participationId);
         if (participation is null)
         {
@@ -159,12 +158,7 @@ public class RankingService
         var isUpdated = false;
         foreach (var ranking in Rankings)
         {
-            if (!ranking.Update(participation))
-            {
-                continue;
-            }
-            await _rankings.Update(ranking);
-            isUpdated = true;
+            isUpdated |= ranking.Update(participation);
         }
 
         if (!isUpdated)

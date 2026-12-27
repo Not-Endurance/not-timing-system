@@ -29,7 +29,7 @@ public abstract class ApiRepository<T, TModel> : IRepository<T>
 
     protected ApiRepository(
         string endpoint,
-        NHttpClient client,
+        ApiClient client,
         IRepositoryScopeFactory<T>? scopeFactory = null,
         ChangeListener<T>? changes = null
     )
@@ -40,7 +40,7 @@ public abstract class ApiRepository<T, TModel> : IRepository<T>
         _changes = changes;
     }
 
-    protected NHttpClient Client { get; }
+    protected ApiClient Client { get; }
     protected string Endpoint => _endpoint;
 
     protected virtual string BuildEndpoint(object urn, Expression<Func<T, bool>>? filter = null)

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using MediatR;
 using NC.Application.Behinds.Adapters;
 using NC.Application.CRUD.Ports;
@@ -10,9 +11,8 @@ using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Socket;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations.Entities;
+using NoTiming.Domain.Core.Events;
 using NoTiming.Domain.Core.Objects.Documents;
-using NoTiming.Domain.Objects;
-using NoTiming.Judge.Features.Core.State;
 
 namespace NoTiming.Judge.Features.Core.Handouts;
 
@@ -20,24 +20,24 @@ public class HandoutsService
     : NStatefulService<ObservableList<ResultsDocument>>,
         IHandoutsService,
         ICreateHandout,
-        ICoreDependentObservables,
-        INotificationHandler<Changed<Participation>>
+        INotificationHandler<Changed<Participation>>,
+        INotificationHandler<EventConnected>,
+        INotificationHandler<EventDisconnected>
 {
     readonly SemaphoreSlim _semaphore = new(1);
     readonly INoTimingSocketContext _socketContext;
     readonly IEventScopedRepository<Handout> _handoutRepository;
     readonly IRepository<Participation> _participations;
     readonly IEventScopedRepository<Official> _officials;
-    readonly ChangeCache<Participation> _changes;
-    readonly TimeProvider _time;
+    readonly ChangeListener<Participation> _changes;
+    readonly ConcurrentDictionary<int, int> _completedPhases = [];
 
     public HandoutsService(
         INoTimingSocketContext socketContext,
         IEventScopedRepository<Handout> handouts,
         IRepository<Participation> participations,
         IEventScopedRepository<Official> officials,
-        ChangeCache<Participation> changes,
-        TimeProvider time
+        ChangeListener<Participation> changes
     )
     {
         _socketContext = socketContext;
@@ -45,7 +45,6 @@ public class HandoutsService
         _participations = participations;
         _officials = officials;
         _changes = changes;
-        _time = time;
     }
 
     public IReadOnlyList<ResultsDocument> Documents => State;
@@ -56,15 +55,22 @@ public class HandoutsService
         {
             return false;
         }
-        var handouts = await _handoutRepository.ReadMany();
-        var officials = await _officials.ReadMany();
-        if (State.Count != 0)
+
+        // Phases completed before now make no handouts. Known numbers are kept, so a phase completed while the
+        // connection was lost still makes one on the participation's next change.
+        await _changes.Reload();
+        foreach (var participation in _changes.Cache)
         {
-            return true;
+            _completedPhases.TryAdd(participation.Id, CountCompletedPhases(participation));
         }
-        var documents = handouts.Select(handout => new ResultsDocument(handout, _socketContext.Event, officials));
-        State.Replace(documents);
+
+        await ReadDocuments();
         return true;
+    }
+
+    public Task Reload()
+    {
+        return ReadDocuments();
     }
 
     public async Task Delete(IEnumerable<ResultsDocument> documents)
@@ -84,12 +90,12 @@ public class HandoutsService
         }
     }
 
-    public async Task Create(int number)
+    public async Task<bool> Create(int number)
     {
         var participation = await _participations.Read(x => x.Combination.Number == number);
         GuardHelper.ThrowIfDefault(participation);
 
-        await CreateDocument(participation);
+        return await CreateIfMissing(participation);
     }
 
     public async Task<IEnumerable<Combination>> GetCombinations()
@@ -98,19 +104,54 @@ public class HandoutsService
     }
 
     /// <summary>
-    /// A handout is made for a participation whose last started phase is complete and not the final phase. A handout
-    /// already made for the participation is replaced, so each participation has one handout. A notice carries only the Id
-    /// and can repeat for the same state, so a handout already made from the same phase times is kept.
+    /// A completed phase makes a handout, unless the participation already has one or has no phases left. Other changes
+    /// make none, so a printed handout does not come back.
     /// </summary>
     public async Task Handle(Changed<Participation> notification, CancellationToken cancellationToken)
     {
-        var participation = _changes.Find(notification.Id);
-        if (participation is null || !participation.IsHandoutDue(_time.GetUtcNow()))
+        var participation = _changes.Cache.Find(notification.Id);
+        if (participation is null || !HasCompletedPhase(participation))
         {
             return;
         }
 
-        await CreateDocument(participation, skipIfCurrent: true);
+        // Participation.IsComplete is false for eliminated participations, which need no handout at the end either.
+        if (participation.Phases.All(x => x.IsComplete()))
+        {
+            return;
+        }
+
+        await CreateIfMissing(participation);
+    }
+
+    public async Task Handle(EventConnected notification, CancellationToken cancellationToken)
+    {
+        await ReloadState();
+    }
+
+    public Task Handle(EventDisconnected notification, CancellationToken cancellationToken)
+    {
+        _completedPhases.Clear();
+        State.Clear();
+        ClearState();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Whether more phases are complete than when this participation was last seen. A change carries only an Id, and the
+    /// cache already holds the new state, so the earlier number is kept here.
+    /// </summary>
+    bool HasCompletedPhase(Participation participation)
+    {
+        var completed = CountCompletedPhases(participation);
+        var previous = _completedPhases.GetValueOrDefault(participation.Id);
+        _completedPhases[participation.Id] = completed;
+        return completed > previous;
+    }
+
+    static int CountCompletedPhases(Participation participation)
+    {
+        return participation.Phases.Count(x => x.IsComplete());
     }
 
     async Task<IEnumerable<Combination>> SafeGetCombinations()
@@ -118,32 +159,16 @@ public class HandoutsService
         return await _participations.ReadMany().Select(x => x.Combination);
     }
 
-    async Task CreateDocument(Participation participation, bool skipIfCurrent = false)
+    async Task ReadDocuments()
     {
         var eventInformation = GuardHelper.ThrowIfDefault(_socketContext.Event);
-        var officials = await _officials.ReadMany();
-
-        var handout = new Handout(participation);
-        var document = new ResultsDocument(handout, eventInformation, officials);
 
         await _semaphore.WaitAsync();
         try
         {
-            if (skipIfCurrent && HasHandoutFromSamePhases(participation))
-            {
-                return;
-            }
-
-            await _handoutRepository.DeleteMany(x => x.Entries.Any(entry => entry.ParticipationId == participation.Id));
-            var existingDocuments = State
-                .Where(x => x.Entries.Any(entry => entry.ParticipationId == participation.Id))
-                .ToList();
-            if (existingDocuments.Count != 0)
-            {
-                State.RemoveRange(existingDocuments);
-            }
-            await _handoutRepository.Create(handout);
-            State.AddOrReplace(document);
+            var handouts = await _handoutRepository.ReadMany();
+            var officials = await _officials.ReadMany();
+            State.Replace(handouts.Select(x => new ResultsDocument(x, eventInformation, officials)));
         }
         finally
         {
@@ -151,24 +176,30 @@ public class HandoutsService
         }
     }
 
-    // Only one handout is held per participation, so it is the one to compare with. Its phase times are the state it was
-    // made from.
-    bool HasHandoutFromSamePhases(Participation participation)
+    async Task<bool> CreateIfMissing(Participation participation)
     {
-        var made = State.Where(x => x.Entries.Any(entry => entry.ParticipationId == participation.Id)).ToList();
-        if (made.Count != 1)
+        var eventInformation = GuardHelper.ThrowIfDefault(_socketContext.Event);
+
+        await _semaphore.WaitAsync();
+        try
         {
-            return false;
+            var existing = await _handoutRepository.Read(x =>
+                x.Entries.Any(entry => entry.ParticipationId == participation.Id)
+            );
+            if (existing != null)
+            {
+                return false;
+            }
+
+            var officials = await _officials.ReadMany();
+            var handout = new Handout(participation);
+            await _handoutRepository.Create(handout);
+            State.AddOrReplace(new ResultsDocument(handout, eventInformation, officials));
+            return true;
         }
-
-        var madeFrom = made[0].Entries.Single(entry => entry.ParticipationId == participation.Id).Participation;
-        return PhaseTimes(madeFrom).SequenceEqual(PhaseTimes(participation));
-    }
-
-    static List<(Timestamp? Arrive, Timestamp? Present, Timestamp? Represent)> PhaseTimes(Participation participation)
-    {
-        return participation
-            .Phases.Select(phase => (phase.ArriveTime, phase.PresentTime, phase.RepresentTime))
-            .ToList();
+        finally
+        {
+            _semaphore.Release();
+        }
     }
 }
