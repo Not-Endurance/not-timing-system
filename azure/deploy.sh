@@ -56,11 +56,24 @@ parameter() {
   jq -r --arg name "$1" '.[$name].value // empty' <<<"$parameters"
 }
 
-app=$(parameter webAppName)
-plan=$(parameter planName)
+app="app-$project-$environment"
+plan="asp-$project-$environment"
+key_vault="kv-$project-$environment"
 custom_domain=$(parameter customDomain)
-key_vault=$(parameter keyVaultName)
-key_vault=${key_vault:-kv-$project-$environment}
+
+# Whether the domain's records point at the app, which Azure checks before it binds a domain.
+dns_ready() {
+  local cname verification
+  cname=$(curl -fsS --max-time 20 "https://dns.google/resolve?name=$custom_domain&type=CNAME" | jq -r '.Answer[0].data // empty')
+  verification=$(curl -fsS --max-time 20 "https://dns.google/resolve?name=asuid.$custom_domain&type=TXT" | jq -r '.Answer[]?.data | gsub("\""; "")')
+  [ "${cname%.}" = "$default_host" ] && grep -qixF "$verification_id" <<<"$verification"
+}
+
+read_live() {
+  live=$(az webapp show --resource-group "$group" --name "$app" --output json)
+  default_host=$(jq -r .defaultHostName <<<"$live")
+  verification_id=$(jq -r .customDomainVerificationId <<<"$live")
+}
 
 [ "$(az group exists --name "$group")" = true ] || fail "$group doesn't exist. Run bootstrap.bicep first (see azure/README.md)."
 
@@ -76,15 +89,16 @@ missing=$(jq -r --argjson stored "$stored" '[.keyVaultReferences.value[]] - $sto
 exists=$(az webapp list --resource-group "$group" --query "length([?name=='$app'])" --output tsv)
 current_tier=""
 addresses_before=""
+healthy_before=false
 
 if [ "$exists" = 1 ]; then
-  live=$(az webapp show --resource-group "$group" --name "$app" --output json)
+  read_live
   addresses_before=$(jq -r '.possibleOutboundIpAddresses' <<<"$live" | tr ',' '\n' | sort)
 
-  plan_id=$(jq -r '.appServicePlanId // .serverFarmId' <<<"$live")
-  live_plan=${plan_id##*/}
-  [ "${live_plan,,}" = "${plan,,}" ] || fail "$app runs on plan $live_plan, but the parameters say $plan."
-  current_tier=$(az appservice plan show --ids "$plan_id" --query sku.name --output tsv)
+  current_tier=$(az appservice plan show --resource-group "$group" --name "$plan" --query sku.name --output tsv)
+  if curl -fsS --max-time 60 --retry 2 --retry-all-errors --output /dev/null "https://$default_host/healthz"; then
+    healthy_before=true
+  fi
 
   live_settings=$(az webapp config appsettings list --resource-group "$group" --name "$app" --output json)
   unknown=$(jq -r --argjson module "$settings_module" --argjson parameters "$parameters" '
@@ -98,21 +112,31 @@ if [ "$exists" = 1 ]; then
   if [ "$environment" = prd ]; then
     live_rp=$(jq -r '.[] | select(.name == "Authentication__RelyingPartyId") | .value' <<<"$live_settings")
     rp=$(parameter relyingPartyId)
-    [ -z "$live_rp" ] || [ "$live_rp" = "$rp" ] ||
+    # Before the domain is bound, the ID is the parent of the default host, where passkeys can't be enrolled.
+    [ -z "$live_rp" ] || [ "$live_rp" = "$rp" ] || [ "$live_rp" = "${default_host#*.}" ] ||
       fail "the passkey relying-party ID would change from $live_rp to $rp, which invalidates every enrolled passkey."
   fi
-elif [ "$(az webapp list --query "length([?name=='$app'])" --output tsv)" != 0 ]; then
-  fail "$app exists in another resource group. Move it to $group first (see azure/README.md)."
 fi
 
 if [ "$environment" = prd ]; then
   tier=$(parameter sku)
-  [ -z "$current_tier" ] || [ "$current_tier" = "$tier" ] || fail "$plan is on $current_tier, but the parameters say $tier."
 else
   tier=${tier:-${current_tier:-$(parameter sku)}}
 fi
 
-deployment=(--resource-group "$group" --parameters "$parameters_file" --parameters "sku=$tier")
+# A bound domain stays bound even if the lookup fails, so a DNS problem can't take the app off its domain.
+bound=false
+if [ "$exists" = 1 ] && jq -e --arg host "$custom_domain" '.hostNames | index($host)' <<<"$live" >/dev/null; then
+  bound=true
+fi
+bind_domain=false
+if [ "$tier" != F1 ] && [ "$exists" = 1 ]; then
+  if [ "$bound" = true ] || dns_ready; then
+    bind_domain=true
+  fi
+fi
+
+deployment=(--resource-group "$group" --parameters "$parameters_file" --parameters "sku=$tier" "bindDomain=$bind_domain")
 
 if [ "$preview" = true ]; then
   report "Preview of $group on $tier (currently ${current_tier:-not deployed})."
@@ -127,8 +151,7 @@ fi
 if [ "$exists" = 1 ] && [ "$tier" = F1 ] && [ "$current_tier" != F1 ]; then
   az webapp config set --resource-group "$group" --name "$app" --always-on false --output none
 
-  bound=$(az webapp show --resource-group "$group" --name "$app" --query "length(hostNames[?@=='$custom_domain'])" --output tsv)
-  if [ "$bound" != 0 ]; then
+  if [ "$bound" = true ]; then
     az webapp config hostname delete --resource-group "$group" --webapp-name "$app" --hostname "$custom_domain" --output none
   fi
 
@@ -142,24 +165,29 @@ fi
 
 az deployment group create "${deployment[@]}" --name "$project-$environment-$(date -u +%Y%m%d%H%M%S)" --output none
 
-live=$(az webapp show --resource-group "$group" --name "$app" --output json)
-default_host=$(jq -r '.defaultHostName' <<<"$live")
+read_live
 report "$app is on $tier in $group."
 
 hosts=("$default_host")
-[ "$tier" = F1 ] || hosts+=("$custom_domain")
+[ "$bind_domain" = false ] || hosts+=("$custom_domain")
 for host in "${hosts[@]}"; do
-  # A new app has nothing deployed yet, so only an existing one is expected to answer.
-  if [ "$exists" = 1 ]; then
+  # A new app has nothing deployed yet, so only one that answered before is expected to answer now.
+  if [ "$healthy_before" = true ]; then
     status=$(curl -fsS --max-time 30 --retry 20 --retry-delay 15 --retry-all-errors "https://$host/healthz" | jq -r .status)
     [ "$status" = ok ] || { report "https://$host/healthz answered '$status'."; exit 1; }
     report "https://$host is healthy."
   else
-    report "https://$host is ready for its first deploy."
+    report "https://$host wasn't answering before this run, so its health wasn't checked."
   fi
 done
 
 addresses_after=$(jq -r '.possibleOutboundIpAddresses' <<<"$live" | tr ',' '\n' | sort)
-if [ -n "$addresses_before" ] && [ "$addresses_before" != "$addresses_after" ]; then
-  report "The app's possible outbound addresses changed. Update the Atlas access list to: $(paste -sd' ' <<<"$addresses_after")"
+if [ "$addresses_before" != "$addresses_after" ]; then
+  report "The app's possible outbound addresses are new or changed. Update the Atlas access list to: $(paste -sd' ' <<<"$addresses_after")"
+fi
+
+if [ "$bind_domain" = false ] && ! dns_ready; then
+  report "To use $custom_domain, create these DNS records, then run this again on B1:"
+  report "- CNAME $custom_domain -> $default_host"
+  report "- TXT asuid.$custom_domain -> $verification_id"
 fi

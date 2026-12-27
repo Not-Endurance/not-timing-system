@@ -17,7 +17,7 @@ env:
   UI_PUBLISH_PATH: NoTiming.Ui/publish
   SOURCE_PATH: src/NoTiming.Shell
   ARTIFACT_PATH: NoTiming/publish
-  AZURE_RESOURCE: nts-warp-prod
+  AZURE_RESOURCE: app-notiming-prd
 
 jobs:
   unit-tests:
@@ -87,6 +87,10 @@ jobs:
     needs: [unit-tests, migrate-mongo]
     runs-on: ubuntu-latest
     name: Production - MessageBus
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write
     steps:
     - name: Checkout code
       uses: actions/checkout@v6
@@ -123,9 +127,15 @@ jobs:
         mkdir -p "${{ env.ARTIFACT_PATH }}/wwwroot"
         cp -r "${{ env.UI_PUBLISH_PATH }}/wwwroot/." "${{ env.ARTIFACT_PATH }}/wwwroot/"
 
+    - name: Sign in to Azure
+      uses: azure/login@v2
+      with:
+        client-id: ${{ vars.AZURE_CLIENT_ID }}
+        tenant-id: ${{ vars.AZURE_TENANT_ID }}
+        subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
     - name: Deploy to Azure Web App
       uses: azure/webapps-deploy@v3
       with:
         app-name: ${{ env.AZURE_RESOURCE }}
-        publish-profile: ${{ secrets.AZURE_NTS_NEXUS_WARP_PRODUCTION_PUBLISH_PROFILE }}
         package: ${{ env.ARTIFACT_PATH }}

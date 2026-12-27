@@ -3,14 +3,14 @@
 param environment string
 
 param location string = resourceGroup().location
-param planName string
-param webAppName string
 
 @allowed(['F1', 'B1'])
 param sku string
 
-@description('Host name of the app on a paid tier.')
 param customDomain string
+
+@description('Whether to serve the app from customDomain. deploy.sh turns it on when the tier and DNS allow it.')
+param bindDomain bool = false
 
 @description('Passkey relying-party ID, a parent domain of customDomain. Changing it invalidates every enrolled passkey.')
 param relyingPartyId string
@@ -19,10 +19,11 @@ param relyingPartyId string
 param emailProvider string
 
 param emailSenderAddress string
-param keyVaultName string = 'kv-notiming-${environment}'
 
 @description('Settings that only this environment has. Never put a secret here.')
 param extraSettings object = {}
+
+var webAppName = 'app-notiming-${environment}'
 
 resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
   name: 'id-notiming-${environment}-app'
@@ -40,28 +41,29 @@ module monitoring '../modules/monitoring.bicep' = {
 module webApp '../modules/web-app.bicep' = {
   name: 'web-app'
   params: {
-    planName: planName
+    planName: 'asp-notiming-${environment}'
     webAppName: webAppName
     location: location
     sku: sku
     runtime: 'DOTNETCORE|10.0'
     startupCommand: 'dotnet NoTiming.Shell.dll'
     customDomain: customDomain
+    bindDomain: bindDomain
     identityId: appIdentity.id
     insightsId: monitoring.outputs.insightsId
   }
 }
 
 // NoTiming refuses to start unless its origin is a subdomain of the relying-party ID, so the ID has to follow the host.
-// On the Free tier it's the parent of the default host. Emailed codes work there, and passkeys don't.
+// Without the domain it's the parent of the default host. Emailed codes work there, and passkeys don't.
 var defaultHostName = webApp.outputs.defaultHostName
-var activeRelyingPartyId = sku == 'F1' ? substring(defaultHostName, indexOf(defaultHostName, '.') + 1) : relyingPartyId
+var activeRelyingPartyId = bindDomain ? relyingPartyId : substring(defaultHostName, indexOf(defaultHostName, '.') + 1)
 
 module appSettings '../modules/app-settings.bicep' = {
   name: 'app-settings'
   params: {
     webAppName: webAppName
-    keyVaultName: keyVaultName
+    keyVaultName: 'kv-notiming-${environment}'
     settings: {
       ASPNETCORE_ENVIRONMENT: environment == 'prd' ? 'Production' : 'Staging'
       Authentication__AppOrigin: 'https://${webApp.outputs.hostName}'

@@ -17,9 +17,6 @@ param githubRepository string
 @description('GitHub environment that the deploy jobs run in.')
 param githubEnvironment string
 
-@description('Key Vault names are global. Override this if the default is taken.')
-param keyVaultName string = 'kv-${project}-${environment}'
-
 resource group 'Microsoft.Resources/resourceGroups@2024-03-01' = {
   name: 'rg-${project}-${environment}'
   location: location
@@ -38,7 +35,6 @@ module access 'modules/environment-access.bicep' = {
     location: location
     githubRepository: githubRepository
     githubEnvironment: githubEnvironment
-    keyVaultName: keyVaultName
   }
 }
 

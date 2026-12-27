@@ -3,7 +3,6 @@ param environment string
 param location string
 param githubRepository string
 param githubEnvironment string
-param keyVaultName string
 
 var contributor = subscriptionResourceId(
   'Microsoft.Authorization/roleDefinitions',
@@ -36,7 +35,7 @@ resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-3
 }
 
 resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = {
-  name: keyVaultName
+  name: 'kv-${project}-${environment}'
   location: location
   properties: {
     tenantId: subscription().tenantId
