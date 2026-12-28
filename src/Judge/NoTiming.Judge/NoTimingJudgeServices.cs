@@ -39,8 +39,8 @@ public static class NoTimingJudgeServices
         services.AddTransient<AccountSessionHandler>();
         services
             .AddHttpClient(nameof(ApiClient))
-            .ConfigurePrimaryHttpMessageHandler(() =>
-                new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }
+            .ConfigurePrimaryHttpMessageHandler(
+                () => new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }
             )
             .AddHttpMessageHandler<AccountSessionHandler>();
         services.Replace(ServiceDescriptor.Scoped<IRpcSocket, AccountSessionSocket>());

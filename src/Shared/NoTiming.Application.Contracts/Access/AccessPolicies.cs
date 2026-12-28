@@ -5,8 +5,10 @@ public static class AccessPolicies
 {
     /// <summary>The user has the Manager role.</summary>
     public const string MANAGER = "NoTimingManager";
+
     /// <summary>The user is a manager, or an operator of at least one event.</summary>
     public const string STAFF = "NoTimingStaff";
+
     /// <summary>
     /// The user is a manager, or an operator of the event that the request names. The event is the <c>eventId</c> route
     /// value, or the group of a hub connection.

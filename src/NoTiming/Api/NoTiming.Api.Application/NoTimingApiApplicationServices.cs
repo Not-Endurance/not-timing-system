@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -10,7 +11,6 @@ using NoTiming.Api.Application.Features.Snapshots;
 using NoTiming.Api.Application.Features.Ui.Authorization;
 using NoTiming.Api.Application.Mongo.Mapping;
 using NoTiming.Api.Application.Mongo.Repositories;
-using System.Reflection;
 
 namespace NoTiming.Api.Application;
 

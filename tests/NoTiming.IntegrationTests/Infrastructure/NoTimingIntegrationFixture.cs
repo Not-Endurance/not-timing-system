@@ -16,13 +16,14 @@ public sealed class NoTimingIntegrationFixture : IAsyncLifetime
 
     public NoTimingIntegrationFixture()
     {
-        _managerSeed = new(() =>
-            new MongoAccess(MongoConnectionString).SeedUserAsync(
-                AccountTestData.NewId(),
-                Manager.Email,
-                proved: false,
-                [AccessRoles.MANAGER]
-            )
+        _managerSeed = new(
+            () =>
+                new MongoAccess(MongoConnectionString).SeedUserAsync(
+                    AccountTestData.NewId(),
+                    Manager.Email,
+                    proved: false,
+                    [AccessRoles.MANAGER]
+                )
         );
     }
 
