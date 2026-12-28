@@ -85,10 +85,7 @@ public sealed class RoleManagementTests : IClassFixture<NoTimingIntegrationFixtu
 
         Assert.Equal(HttpStatusCode.OK, await CreateClub(cookie, role == AccessRoles.OWNER ? 31003 : 31004));
         Assert.Equal(HttpStatusCode.OK, await Send("GET", "api/users", cookie));
-        Assert.Equal(
-            HttpStatusCode.OK,
-            await Send("POST", "event-bus/judge/negotiate?connectionGroup=1", cookie)
-        );
+        Assert.Equal(HttpStatusCode.OK, await Send("POST", "event-bus/judge/negotiate?connectionGroup=1", cookie));
     }
 
     /// <summary>A person with the role on their row before they first sign in, as an admin is set up.</summary>
