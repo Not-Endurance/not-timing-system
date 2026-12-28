@@ -286,7 +286,12 @@ public sealed class DuplicateAthleteHorseMigrationTests : IAsyncLifetime
     {
         await Insert("countries", CountryModel.From(ROMANIA).ToBsonDocument());
         await SeedAthlete(110426193, "Maria Petrova");
-        var romania = new BsonDocument { { "_id", 0 }, { "Name", "Romania" }, { "IsoCode", "ROU" } };
+        var romania = new BsonDocument
+        {
+            { "_id", 0 },
+            { "Name", "Romania" },
+            { "IsoCode", "ROU" },
+        };
         await SeedParticipation(FIRST_EVENT, 1, 110426193, "Maria Petrova", 11, "Karina");
         await SeedParticipation(SECOND_EVENT, 1, 0, "Maria Petrova", 11, "Karina", x => x["Country"] = romania);
 
