@@ -21,8 +21,9 @@ public sealed class DuplicateAthleteHorseMigrationTests : IAsyncLifetime
     const string MIGRATION = "20261228120000-merge-duplicate-athletes-horses.js";
     const int FIRST_EVENT = 1960;
     const int SECOND_EVENT = 1961;
+    const int TEST_EVENT = 428335793;
     static readonly Country BULGARIA = new(1, "Bulgaria", "BG", "BUL", "bg-BG");
-    static readonly Country ROMANIA = new(2, "Romania", "RO", "ROU", "ro-RO");
+    static readonly Country ROMANIA = new(2, "Romania", "ROU", "ROU", "ro-RO");
 
     readonly RepositoryPaths _paths = RepositoryPaths.Discover();
     readonly MongoDbContainer _mongo = new MongoDbBuilder().WithImage("mongo:6.0").Build();
@@ -222,6 +223,72 @@ public sealed class DuplicateAthleteHorseMigrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Up_WhenTheTestEventWasNeverStarted_ShouldDeleteItAndMergeItsAthletes()
+    {
+        await SeedAthlete(1, "Ivan Petrov");
+        await SeedSetup(TEST_EVENT, (3, 1, "Ivan Petrov", 11, "Karina"), (6, 2, "Ivan Petrov", 12, "Diana"));
+        await RenameSetup(TEST_EVENT, "Тест");
+        await SeedParticipation(FIRST_EVENT, 1, athleteId: 2, "Ivan Petrov", horseId: 12, "Diana");
+
+        await Migrate();
+
+        Assert.Empty(await Ids("configure_events"));
+        Assert.Equal([1], await Ids("athletes"));
+        Assert.Equal(1, (await ReadCombination(FIRST_EVENT, 1)).Athlete.Id);
+    }
+
+    [Fact]
+    public async Task Up_WhenAnotherEventHasTheTestEventsId_ShouldKeepIt()
+    {
+        await SeedSetup(TEST_EVENT, (1, 1, "Ivan Petrov", 11, "Karina"));
+
+        await Migrate();
+
+        Assert.Equal([TEST_EVENT], await Ids("configure_events"));
+    }
+
+    [Fact]
+    public async Task Up_WhenTheTestEventWasStarted_ShouldKeepIt()
+    {
+        await SeedSetup(TEST_EVENT, (1, 1, "Ivan Petrov", 11, "Karina"));
+        await RenameSetup(TEST_EVENT, "Тест");
+        await SeedParticipation(TEST_EVENT, 1, athleteId: 1, "Ivan Petrov", horseId: 11, "Karina", id: 1);
+
+        await Migrate();
+
+        Assert.Equal([TEST_EVENT], await Ids("configure_events"));
+    }
+
+    [Fact]
+    public async Task Up_WhenACopyHasTheMistypedFeiId_ShouldCorrectAndMergeIt()
+    {
+        await SeedAthlete(1017609938, "Ivan Petrov", feiId: "10012345");
+        await SeedParticipation(FIRST_EVENT, 1, 1444824594, "Ivan Petrov", 11, "Karina", x => x["FeiId"] = "10012335");
+
+        await Migrate();
+
+        var athlete = (await ReadCombination(FIRST_EVENT, 1)).Athlete;
+        Assert.Equal((1017609938, "10012345"), (athlete.Id, athlete.FeiId));
+    }
+
+    [Fact]
+    public async Task Up_WhenTheAthleteHasTheWrongCountry_ShouldCorrectItAndMergeTheCopies()
+    {
+        await Insert("countries", CountryModel.From(ROMANIA).ToBsonDocument());
+        await SeedAthlete(110426193, "Maria Petrova");
+        var romania = new BsonDocument { { "_id", 0 }, { "Name", "Romania" }, { "IsoCode", "ROU" } };
+        await SeedParticipation(FIRST_EVENT, 1, 110426193, "Maria Petrova", 11, "Karina");
+        await SeedParticipation(SECOND_EVENT, 1, 0, "Maria Petrova", 11, "Karina", x => x["Country"] = romania);
+
+        await Migrate();
+
+        var athlete = await _database.GetCollection<AthleteModel>("athletes").Find(x => true).SingleAsync();
+        Assert.Equal("Romania", athlete.MapToEntity().Country.Name);
+        Assert.Equal("Romania", (await ReadCombination(FIRST_EVENT, 1)).Athlete.Country.Name);
+        Assert.Equal(110426193, (await ReadCombination(SECOND_EVENT, 1)).Athlete.Id);
+    }
+
+    [Fact]
     public async Task Up_WhenAnEventIsLive_ShouldStopWithoutWriting()
     {
         await MigrateAllButThis();
@@ -295,13 +362,14 @@ public sealed class DuplicateAthleteHorseMigrationTests : IAsyncLifetime
         string athlete,
         int horseId,
         string horse,
-        Action<BsonDocument>? changeAthlete = null
+        Action<BsonDocument>? changeAthlete = null,
+        int? id = null
     )
     {
         var participation = IntegrationPayloadFactory.ActiveParticipation(
             eventId,
             number,
-            id: eventId * 10 + number,
+            id: id ?? eventId * 10 + number,
             startTime: new DateTimeOffset(2026, 5, 1, 8, 0, 0, TimeSpan.Zero)
         );
         var document = ParticipationModel.MapFrom(participation).ToBsonDocument();
@@ -366,6 +434,13 @@ public sealed class DuplicateAthleteHorseMigrationTests : IAsyncLifetime
     Task Insert(string collection, BsonDocument document)
     {
         return _database.GetCollection<BsonDocument>(collection).InsertOneAsync(document);
+    }
+
+    Task RenameSetup(int eventId, string name)
+    {
+        return _database
+            .GetCollection<BsonDocument>("configure_events")
+            .UpdateOneAsync(new BsonDocument("_id", eventId), new BsonDocument("$set", new BsonDocument("Name", name)));
     }
 
     async Task<int[]> Ids(string collection)

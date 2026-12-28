@@ -20,6 +20,9 @@
 //
 // Only the id changes in events. The name, club and FEI id that an event was held with stay as they were.
 //
+// Three groups can't be told apart by these rules. The organiser decided them by hand, and CORRECTIONS fixes their data first,
+// so that the rules then merge them. A database without these records is not affected.
+//
 // It also stamps DomainVersion on the country inside each stored athlete. The earlier migrations left out that collection, so
 // the app refused to load those athletes: "Country: stored 0, code 1".
 //
@@ -52,6 +55,15 @@ const KINDS = [
   },
 ];
 
+const CORRECTIONS = {
+  // A test event that was never started. It has the same athlete twice, which would keep that athlete's records apart.
+  testEvent: { _id: 428335793, Name: "Тест" },
+  // The copies of the first athlete have a mistyped FEI id. The second is the same athlete, with the right one.
+  feiId: { copies: 1444824594, record: 1017609938 },
+  // This athlete is stored with the wrong country.
+  country: { record: 110426193, isoCode: "ROU" },
+};
+
 function isBlank(value) {
   return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
 }
@@ -73,6 +85,43 @@ function combinationsOf(collection, document) {
     }))
   );
   return [...listed, ...competing].filter(({ combination }) => combination);
+}
+
+// Corrects the loaded documents. Returns the test event's id if it has to be deleted, and the values to write.
+async function correct(db, documents, athletes) {
+  const { testEvent, feiId, country } = CORRECTIONS;
+  const changes = [];
+  const change = (collection, id, set) => changes.push({ collection, id, set });
+
+  const isTestEvent = ({ collection, document }) =>
+    collection === CONFIGURE_EVENTS && document._id === testEvent._id && document.Name === testEvent.Name;
+  const isUsed =
+    (await db.collection(EVENTS).countDocuments({ _id: testEvent._id })) > 0 ||
+    documents.some(({ collection, document }) => collection === PARTICIPATIONS && document.EventId === testEvent._id);
+  const deletedEvent = !isUsed && documents.some(isTestEvent) ? testEvent._id : null;
+  const kept = deletedEvent === null ? documents : documents.filter((x) => !isTestEvent(x));
+
+  const right = athletes.find(({ _id }) => _id === feiId.record);
+  const wrong = athletes.find(({ _id }) => _id === country.record);
+  const stored = await db.collection("countries").findOne({ IsoCode: country.isoCode });
+  if (wrong && stored && wrong.Country?._id !== stored._id) {
+    wrong.Country = stored;
+    change("athletes", wrong._id, { Country: stored });
+  }
+  for (const { collection, document } of kept) {
+    for (const { path, combination } of combinationsOf(collection, document)) {
+      const copy = combination.Athlete;
+      if (copy?._id === feiId.copies && !isBlank(right?.FeiId) && copy.FeiId !== right.FeiId) {
+        copy.FeiId = right.FeiId;
+        change(collection, document._id, { [`${path}.Athlete.FeiId`]: right.FeiId });
+      }
+      if (copy?._id === country.record && stored && copy.Country?._id !== stored._id) {
+        copy.Country = stored;
+        change(collection, document._id, { [`${path}.Athlete.Country`]: stored });
+      }
+    }
+  }
+  return { documents: kept, deletedEvent, changes };
 }
 
 // One entry per stored record, with every copy of it in an event, and one per id and name for the copies without a record.
@@ -263,17 +312,24 @@ module.exports = {
   async up(db) {
     await ensureNoLiveEvent(db);
 
-    const documents = [];
+    const loaded = [];
     for (const collection of [PARTICIPATIONS, CONFIGURE_EVENTS]) {
       for (const document of await db.collection(collection).find({}).toArray()) {
-        documents.push({ collection, document });
+        loaded.push({ collection, document });
       }
     }
+
+    const athletes = await db.collection("athletes").find({}).toArray();
+    const { documents, deletedEvent, changes } = await correct(db, loaded, athletes);
+    console.log(
+      `corrections: ${changes.length} values changed, ${deletedEvent === null ? "no test event" : `test event ${deletedEvent}`} deleted`
+    );
 
     const readCountry = countryReader(await db.collection("countries").find({}).toArray());
     const plans = [];
     for (const kind of KINDS) {
-      const records = await db.collection(kind.collection).find({}).toArray();
+      const records =
+        kind.collection === "athletes" ? athletes : await db.collection(kind.collection).find({}).toArray();
       const { merges, apart } = plan(
         collect(records, documents, kind.field),
         readCountry,
@@ -311,6 +367,13 @@ module.exports = {
     }
 
     await db.collection("athletes").updateMany(UNSTAMPED, { $set: { "Country.DomainVersion": COUNTRY_VERSION } });
+
+    for (const { collection, id, set } of changes) {
+      await db.collection(collection).updateOne({ _id: id }, { $set: set });
+    }
+    if (deletedEvent !== null) {
+      await db.collection(CONFIGURE_EVENTS).deleteOne({ _id: deletedEvent });
+    }
 
     // Duplicates are deleted last, so an interrupted run never leaves an event with an id that has lost its record, and the
     // next run finishes the work.
