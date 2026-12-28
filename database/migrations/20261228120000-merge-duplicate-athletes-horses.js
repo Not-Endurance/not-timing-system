@@ -2,17 +2,26 @@
 // many times, with a different id each time. This merges the records whose names match into one, and points every
 // participation and combination that used the others at it.
 //
-// Names match when they differ only in case and spaces. A matching name can still be a different athlete or horse, so records
-// are kept apart when:
+// Names match when they differ only in case and spaces. An event held with English names can store only the English name, so
+// a copy without a record also matches the one record that has its name as the English name.
+//
+// A matching name can still be a different athlete or horse, so records are kept apart when:
 //
 // - they have different FEI ids, countries or users, or
-// - they were in the same event under different numbers. An event can't have the same athlete or horse in two combinations,
-//   and the app would refuse to load it.
+// - they are in the setup of the same event under different numbers. The app refuses to load a setup that has the same
+//   athlete or horse in two combinations. Two horses in one event are different horses even without a setup, but an athlete
+//   can ride more than one.
 //
 // If any records in a group of matching names have to be kept apart, only those that share an FEI id are merged. The rest of
 // the group is left as it is, because the name alone doesn't say which of them each record belongs to.
 //
+// Old events stored the id 0 for every athlete, so an id without a record is not enough to tell who it is. Its copies are
+// matched by id and name together.
+//
 // Only the id changes in events. The name, club and FEI id that an event was held with stay as they were.
+//
+// It also stamps DomainVersion on the country inside each stored athlete. The earlier migrations left out that collection, so
+// the app refused to load those athletes: "Country: stored 0, code 1".
 //
 // It stops if any event is live. Set MIGRATION_DRY_RUN=1 to list every group without writing anything. Names are only
 // printed in a dry run, because the logs of a real run can be public.
@@ -23,9 +32,24 @@ const EVENTS = "event_informations";
 const PARTICIPATIONS = "event_participations";
 const CONFIGURE_EVENTS = "configure_events";
 
+const COUNTRY_VERSION = 1;
+const UNSTAMPED = { "Country._id": { $exists: true }, "Country.DomainVersion": { $in: [null, 0] } };
+
 const KINDS = [
-  { collection: "athletes", field: "Athlete", filled: ["NameEnglish", "FeiId", "Club", "User"] },
-  { collection: "horses", field: "Horse", filled: ["NameEnglish", "FeiId"] },
+  {
+    collection: "athletes",
+    field: "Athlete",
+    canStartTwice: true,
+    filled: ["NameEnglish", "FeiId", "Club", "User"],
+    isFeiId: (value) => /^\d+$/.test(value) && Number(value) <= 2147483647,
+  },
+  {
+    collection: "horses",
+    field: "Horse",
+    canStartTwice: false,
+    filled: ["NameEnglish", "FeiId"],
+    isFeiId: () => true,
+  },
 ];
 
 function isBlank(value) {
@@ -51,9 +75,9 @@ function combinationsOf(collection, document) {
   return [...listed, ...competing].filter(({ combination }) => combination);
 }
 
-// One entry per id, with its stored record, if it still has one, and every copy of it in an event.
+// One entry per stored record, with every copy of it in an event, and one per id and name for the copies without a record.
 function collect(records, documents, field) {
-  const byId = new Map(records.map((record) => [record._id, { id: record._id, record, uses: [] }]));
+  const entries = new Map(records.map((record) => [String(record._id), { id: record._id, record, uses: [] }]));
   for (const { collection, document } of documents) {
     const eventId = collection === PARTICIPATIONS ? document.EventId : document._id;
     for (const { path, combination } of combinationsOf(collection, document)) {
@@ -61,13 +85,15 @@ function collect(records, documents, field) {
       if (isBlank(copy?._id)) {
         continue;
       }
-      if (!byId.has(copy._id)) {
-        byId.set(copy._id, { id: copy._id, record: null, uses: [] });
+      const recordKey = String(copy._id);
+      const key = entries.has(recordKey) ? recordKey : `${copy._id} ${nameKey(copy.Name)}`;
+      if (!entries.has(key)) {
+        entries.set(key, { id: copy._id, record: null, uses: [] });
       }
-      byId.get(copy._id).uses.push({ collection, document, path, eventId, number: combination.Number, copy });
+      entries.get(key).uses.push({ collection, document, path, eventId, number: combination.Number, copy });
     }
   }
-  return [...byId.values()];
+  return [...entries.values()];
 }
 
 // The values an entry has for a field: its record's, or those of its copies when the record has none.
@@ -79,13 +105,26 @@ function valuesOf(entry, read) {
 
 const feiIds = (entry) => valuesOf(entry, (x) => x.FeiId);
 
-function reasonsToKeepApart(entries) {
+// Old copies have a country id of 0 or one that no longer exists, and some have the NF code in place of the ISO code. The
+// code is looked up in the countries collection, so the same country always gives the same value.
+function countryReader(countries) {
+  const byCode = new Map();
+  for (const country of countries) {
+    for (const code of [country.NfCode, country.IsoCode].filter((x) => !isBlank(x))) {
+      byCode.set(code.toUpperCase(), country._id);
+    }
+  }
+  return ({ Country: country }) =>
+    byCode.get(country?.IsoCode?.toUpperCase()) ?? country?.IsoCode ?? nameKey(country?.Name);
+}
+
+function reasonsToKeepApart(entries, readCountry, canStartTwice) {
   const differ = (read) => new Set(entries.flatMap((entry) => valuesOf(entry, read))).size > 1;
   const reasons = [];
   if (differ((x) => x.FeiId)) {
     reasons.push("different FEI ids");
   }
-  if (differ((x) => x.Country?._id)) {
+  if (differ(readCountry)) {
     reasons.push("different countries");
   }
   if (differ((x) => x.User?._id)) {
@@ -94,7 +133,10 @@ function reasonsToKeepApart(entries) {
 
   const starts = new Map();
   for (const entry of entries) {
-    for (const { eventId, number } of entry.uses) {
+    for (const { collection, eventId, number } of entry.uses) {
+      if (canStartTwice && collection !== CONFIGURE_EVENTS) {
+        continue;
+      }
       starts.set(eventId, [...(starts.get(eventId) ?? []), { id: entry.id, number }]);
     }
   }
@@ -118,18 +160,26 @@ function groupBy(items, getKey) {
   return [...groups.values()];
 }
 
-// An id without a record has only its copies to go by. If they have different names, it isn't matched to anything.
-function entryKey(entry) {
-  if (entry.record) {
-    return nameKey(entry.record.Name);
+// The function that gives the name an entry is matched by.
+function keyReader(entries) {
+  const records = entries.filter(({ record }) => record).map(({ record }) => record);
+  const names = new Set(records.map((record) => nameKey(record.Name)));
+  const byEnglishName = new Map();
+  for (const record of records.filter(({ NameEnglish }) => !isBlank(NameEnglish))) {
+    const english = nameKey(record.NameEnglish);
+    byEnglishName.set(english, (byEnglishName.get(english) ?? new Set()).add(nameKey(record.Name)));
   }
-  const keys = new Set(entry.uses.map(({ copy }) => nameKey(copy.Name)));
-  return keys.size === 1 ? [...keys][0] : null;
+  return ({ record, uses }) => {
+    const key = nameKey((record ?? uses[0].copy).Name);
+    const matches = byEnglishName.get(key);
+    return !record && !names.has(key) && matches?.size === 1 ? [...matches][0] : key;
+  };
 }
 
-// The record that stays: one that exists, then one linked to a user, then one with an FEI id, then the one used most.
+// The one that stays: never id 0, then one that has a record, then one linked to a user, then one with an FEI id, then the one used most.
 function chooseCanonical(entries) {
   const rank = (entry) => [
+    entry.id === 0 ? 0 : 1,
     entry.record ? 1 : 0,
     entry.record?.User ? 1 : 0,
     isBlank(entry.record?.FeiId) ? 0 : 1,
@@ -144,11 +194,12 @@ function chooseCanonical(entries) {
   });
 }
 
-function plan(entries) {
+function plan(entries, readCountry, canStartTwice) {
+  const reasonsFor = (group) => reasonsToKeepApart(group, readCountry, canStartTwice);
   const merges = [];
   const apart = [];
-  for (const group of groupBy(entries, entryKey).filter((x) => x.length > 1)) {
-    const reasons = reasonsToKeepApart(group);
+  for (const group of groupBy(entries, keyReader(entries)).filter((x) => x.length > 1)) {
+    const reasons = reasonsFor(group);
     if (reasons.length === 0) {
       merges.push(group);
       continue;
@@ -156,7 +207,7 @@ function plan(entries) {
     const sameFeiId = groupBy(group, (entry) => {
       const ids = new Set(feiIds(entry));
       return ids.size === 1 ? [...ids][0] : null;
-    }).filter((x) => x.length > 1 && reasonsToKeepApart(x).length === 0);
+    }).filter((x) => x.length > 1 && reasonsFor(x).length === 0);
     merges.push(...sameFeiId);
     apart.push({ group, reasons });
   }
@@ -169,13 +220,20 @@ function plan(entries) {
   };
 }
 
-// Values that only a duplicate has. The canonical record's own values are never replaced.
-function missingValues({ canonical, duplicates }, fields) {
+// Values that only a duplicate has. The canonical record's own values are never replaced. An FEI id can also come from a copy
+// in an event, because the whole group has at most one. The app only accepts a number for an athlete's.
+function missingValues({ canonical, duplicates }, { filled, isFeiId }) {
   const found = {};
-  for (const field of canonical.record ? fields : []) {
+  for (const field of canonical.record ? filled : []) {
     const source = duplicates.find(({ record }) => record && !isBlank(record[field]));
     if (isBlank(canonical.record[field]) && source) {
       found[field] = source.record[field];
+    }
+  }
+  if (canonical.record && isBlank(canonical.record.FeiId) && !found.FeiId) {
+    const [feiId] = [canonical, ...duplicates].flatMap(feiIds);
+    if (feiId && isFeiId(feiId)) {
+      found.FeiId = feiId;
     }
   }
   return found;
@@ -212,17 +270,22 @@ module.exports = {
       }
     }
 
+    const readCountry = countryReader(await db.collection("countries").find({}).toArray());
     const plans = [];
     for (const kind of KINDS) {
       const records = await db.collection(kind.collection).find({}).toArray();
-      const { merges, apart } = plan(collect(records, documents, kind.field));
+      const { merges, apart } = plan(
+        collect(records, documents, kind.field),
+        readCountry,
+        kind.canStartTwice
+      );
       plans.push({ kind, merges });
 
       const duplicates = merges.flatMap((merge) => merge.duplicates);
       const deleted = duplicates.filter(({ record }) => record).length;
       if (DRY_RUN) {
         for (const merge of merges) {
-          const filled = Object.keys(missingValues(merge, kind.filled));
+          const filled = Object.keys(missingValues(merge, kind));
           console.log(
             `merge ${kind.collection}: keep ${show(merge.canonical)}, replace ${merge.duplicates.map(show).join("; ")}` +
               (filled.length > 0 ? `; take ${filled.join(", ")} from the duplicates` : "")
@@ -240,17 +303,21 @@ module.exports = {
       );
     }
 
+    console.log(`athletes: ${await db.collection("athletes").countDocuments(UNSTAMPED)} have a country without a version`);
+
     if (DRY_RUN) {
       // Failing on purpose keeps migrate-mongo from recording the migration as applied.
       throw new Error("Dry run finished and wrote nothing. Run again without MIGRATION_DRY_RUN to apply it.");
     }
+
+    await db.collection("athletes").updateMany(UNSTAMPED, { $set: { "Country.DomainVersion": COUNTRY_VERSION } });
 
     // Duplicates are deleted last, so an interrupted run never leaves an event with an id that has lost its record, and the
     // next run finishes the work.
     const updates = new Map();
     for (const { kind, merges } of plans) {
       for (const merge of merges) {
-        const values = missingValues(merge, kind.filled);
+        const values = missingValues(merge, kind);
         if (Object.keys(values).length > 0) {
           await db.collection(kind.collection).updateOne({ _id: merge.canonical.id }, { $set: values });
         }

@@ -64,7 +64,9 @@ A dry run stops at the first pending migration that supports it, so apply the ol
 
 - The record that stays is one linked to a user, then one with an FEI id, then the one used most. It takes the English name, FEI id, club or user that only a duplicate has.
 - Events keep the name, club and FEI id they were held with. Only the id changes.
-- Records with different FEI ids, countries or users are kept apart. So are records that were in the same event under different numbers, because the app refuses to load an event with the same athlete or horse in two combinations. In such a group only the records that share an FEI id are merged.
+- Old events stored the id 0 for every athlete, and other ids that no longer have a record. Those are matched by name. If the event used the English name, it also matches the record with that English name.
+- Records with different FEI ids, countries or users are kept apart. So are records in the setup of one event under different numbers, because the app refuses to load a setup with the same athlete or horse in two combinations. In such a group only the records that share an FEI id are merged.
+- It stamps `DomainVersion` on the country inside each athlete. The earlier migrations left out the `athletes` collection, and the app refused to load it.
 
 It refuses to run while an event is live, and it can't be reversed. Take a backup and dry run it first. The dry run lists each group it would merge (`merge`) and each group it leaves for a person to look at (`check`):
 
