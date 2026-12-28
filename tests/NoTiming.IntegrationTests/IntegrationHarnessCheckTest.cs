@@ -90,7 +90,7 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
             $"NoTiming API list endpoint did not return participation #{participationNumber}. Raw response: {seededParticipationsRaw}"
         );
 
-        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl);
+        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl, await _fixture.SignInManagerAsync());
         await using var officialUi = new UiDriver(
             _fixture.NoTimingBaseUrl,
             await _fixture.SignInAsync(OFFICIAL_USER),
@@ -224,7 +224,7 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
         );
         await api.Create(IntegrationPayloadFactory.Official(eventId, officialUser.Id, id: 6702));
 
-        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl);
+        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl, await _fixture.SignInManagerAsync());
         await judge.Start();
         await judge.Connect(eventInformation);
         await using var officialUi = new UiDriver(
@@ -457,7 +457,7 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
         );
         await api.Create(IntegrationPayloadFactory.Official(eventId, officialUser.Id, id: 6601));
 
-        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl, clock);
+        await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl, await _fixture.SignInManagerAsync(), clock);
         await using var officialUi = new UiDriver(
             _fixture.NoTimingBaseUrl,
             await _fixture.SignInAsync(OFFICIAL_USER),

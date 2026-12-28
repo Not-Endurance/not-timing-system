@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NC.Application.CRUD.Ports;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
+using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Shared;
 using NoTiming.Application.Contracts.Shared.Models;
 
@@ -24,6 +26,7 @@ public class CountryController : ApiControllerBase
     }
 
     [HttpPost("countries")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Insert()
     {
         var request = Request;
@@ -37,6 +40,7 @@ public class CountryController : ApiControllerBase
     }
 
     [HttpPatch("countries")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Update()
     {
         var request = Request;
@@ -50,6 +54,7 @@ public class CountryController : ApiControllerBase
     }
 
     [HttpGet("countries")]
+    [AllowAnonymous]
     public async Task<IActionResult> List()
     {
         var request = Request;

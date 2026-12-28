@@ -1,15 +1,16 @@
-using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NC.Application.Authentication.User;
 using NC.Server.ClientIdentity;
 using NC.Storage;
+using NoTiming.Api.Application.Features.Access;
 using NoTiming.Api.Application.Features.Participations;
 using NoTiming.Api.Application.Features.Snapshots;
 using NoTiming.Api.Application.Features.Ui.Authorization;
 using NoTiming.Api.Application.Mongo.Mapping;
 using NoTiming.Api.Application.Mongo.Repositories;
+using System.Reflection;
 
 namespace NoTiming.Api.Application;
 
@@ -23,6 +24,8 @@ public static class NoTimingApiApplicationServices
         services.AddMongoStorageRepositories(configuration);
         services.AddNRequestClientIdentity();
         services.AddSingleton<IReceiveSnapshotAccessPolicy, MongoUiReceiveAccessPolicy>();
+        services.AddSingleton<IEventOperatorLookup, MongoEventOperatorLookup>();
+        services.AddSingleton<IEventAccess, EventAccess>();
         services.AddSingleton<EventWriteLocks>();
         services.AddScoped<ParticipationApiService>();
         services.AddScoped<SnapshotApiService>();

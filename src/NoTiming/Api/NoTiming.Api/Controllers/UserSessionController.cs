@@ -180,9 +180,4 @@ public class UserSessionController : CrudControllerBase<NoTimingUserSessionModel
     {
         return string.Equals(userIdentifier, userId.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
-
-    IActionResult Forbidden()
-    {
-        return StatusCode(StatusCodes.Status403Forbidden);
-    }
 }

@@ -20,6 +20,11 @@ Deployable hosts and the capabilities they are built from.
 - **Legacy user** - a user row from before identity, with no proved address. It is adopted in place when a code for its address is verified.
 - **Outbox** - the non-production email provider. It stores each message in a collection, so a test can read the code.
 
+## Access
+- **Manager** - a user with the `Manager` role. Creates and deletes events, edits the shared registries (athletes, horses, clubs, countries, settings), and runs every event. The role is set on the user row.
+- **Event operator** - a user linked as an operator of an event. Runs that event, from its setup to its results, and no other.
+- **Staff** - a manager, or an operator of any event. Reads the registries and the user directory.
+
 ## Persistence
 - **Repository** - a class that reads and writes one collection. Services depend on its interface, so the store behind it can change with minimal change to them. Named `*Repository`, not `*Store`.
 - **Document** - the shape of a row as stored in MongoDB. It carries no database attributes; how it is stored is set by a class map in `Stores/MongoDB/Mapping`.

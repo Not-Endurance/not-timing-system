@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NC.Storage.Mongo;
+using NoTiming.Api.Application.Features.Access;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
@@ -8,14 +9,15 @@ using NoTiming.Application.Contracts.Core.Models;
 
 namespace NoTiming.Api.Controllers;
 
-public class OperatorController : CrudControllerBase<OperatorModel>
+public class OperatorController : EventScopedControllerBase<OperatorModel>
 {
     public OperatorController(
         IFunctionLogger<OperatorController> logger,
         IMongoRepository<OperatorModel> operators,
-        ITelemetryService telemetry
+        ITelemetryService telemetry,
+        IEventAccess access
     )
-        : base(logger, operators, telemetry) { }
+        : base(logger, operators, telemetry, access) { }
 
     [HttpPost("operators")]
     public async Task<IActionResult> Create()

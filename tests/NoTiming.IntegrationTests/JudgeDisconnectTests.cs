@@ -70,7 +70,7 @@ public sealed class JudgeDisconnectTests : IClassFixture<NoTimingIntegrationFixt
 
     async Task<JudgeDriver> ConnectJudge(int eventId)
     {
-        var judge = new JudgeDriver(_fixture.NoTimingBaseUrl);
+        var judge = new JudgeDriver(_fixture.NoTimingBaseUrl, await _fixture.SignInManagerAsync());
         await judge.Start();
         await judge.Connect(IntegrationPayloadFactory.EventInformation(eventId));
 

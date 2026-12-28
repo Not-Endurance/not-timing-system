@@ -17,6 +17,8 @@ using NoTiming.Domain.Aggregates;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.IntegrationTests.Infrastructure;
 using NoTiming.Judge;
+using NoTiming.Judge.Contracts.Features.Account;
+using NoTiming.Judge.Features.Account;
 using NoTiming.Storage;
 
 namespace NoTiming.IntegrationTests.Drivers;
@@ -29,7 +31,7 @@ internal sealed class JudgeDriver : IAsyncDisposable
     readonly IRepository<Participation> _participationRepository;
     readonly IOptions<NHttpSettings> _httpSettings;
 
-    public JudgeDriver(Uri noTimingBaseUrl, TimeProvider? time = null)
+    public JudgeDriver(Uri noTimingBaseUrl, string? sessionCookie = null, TimeProvider? time = null)
     {
         var configuration = DriverConfiguration.Create(
             noTimingBaseUrl,
@@ -44,6 +46,7 @@ internal sealed class JudgeDriver : IAsyncDisposable
         services.ConfigureNoTimingStorage(configuration).AddRestApiStorage();
         services.AddNoTimingJudge(configuration, typeof(NoTimingJudgeServices).Assembly);
         services.AddNotifier();
+        services.AddSingleton<ISessionStorage>(new InMemorySessionStorage(sessionCookie));
 
         _provider = services.BuildServiceProvider();
         _socketService = _provider.GetRequiredService<INoTimingSocketService>();
@@ -78,10 +81,12 @@ internal sealed class JudgeDriver : IAsyncDisposable
         return (await _participationRepository.ReadMany()).ToArray();
     }
 
-    public Task Start()
+    public async Task Start()
     {
+        // The app restores its session before it starts its services.
+        await _provider.GetRequiredService<IAccountService>().Restore();
         EnsureRpcClientsInitialized();
-        return _provider.Startup();
+        await _provider.Startup();
     }
 
     public async Task Connect(EventInformation eventInformation)

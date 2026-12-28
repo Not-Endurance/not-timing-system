@@ -25,9 +25,20 @@ public abstract class CrudControllerBase<T> : ApiControllerBase
 
     protected IMongoRepository<T> Repository => _repository;
 
+    /// <summary>Whether the caller may write the items in a request body. A route's own policy is checked before this.</summary>
+    protected virtual Task<bool> CanWrite(IReadOnlyCollection<T> items)
+    {
+        return Task.FromResult(true);
+    }
+
     protected async Task<IActionResult> CreateCore(HttpRequest request)
     {
         var payload = await ReadBody<T>(request);
+        if (!await CanWrite([payload]))
+        {
+            return Forbidden();
+        }
+
         await _repository.Create(payload);
         return Ok();
     }
@@ -55,11 +66,16 @@ public abstract class CrudControllerBase<T> : ApiControllerBase
     protected async Task<IActionResult> UpdateCore(HttpRequest request)
     {
         var payload = await ReadBody<T>(request);
+        if (!await CanWrite([payload]))
+        {
+            return Forbidden();
+        }
+
         await _repository.Update(payload);
         return Ok();
     }
 
-    protected async Task<IActionResult> DeleteCore(int id)
+    protected virtual async Task<IActionResult> DeleteCore(int id)
     {
         await _repository.Delete(id);
         return Ok();
@@ -68,6 +84,11 @@ public abstract class CrudControllerBase<T> : ApiControllerBase
     protected async Task<IActionResult> DeleteManyCore(HttpRequest request)
     {
         var payload = await ReadBody<T[]>(request);
+        if (!await CanWrite(payload))
+        {
+            return Forbidden();
+        }
+
         await _repository.DeleteMany(payload);
         return Ok();
     }

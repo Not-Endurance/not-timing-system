@@ -1,19 +1,19 @@
 using System.Net;
-using System.Net.Http;
+using NC.Application.CRUD.Ports;
 
-namespace NoTiming.Ui.Blazor.Features.Authentication;
+namespace NoTiming.Blazor.Components.Authentication;
 
 /// <summary>The words the sign-in pages show for a refused request. The reason is never more specific than the server's.</summary>
 public static class AccountMessages
 {
     public static string? For(Exception exception)
     {
-        if (exception is not HttpRequestException { StatusCode: { } status })
+        if (exception is not RepositoryException { StatusCode: { } status })
         {
             return null;
         }
 
-        return status switch
+        return (HttpStatusCode)status switch
         {
             HttpStatusCode.BadRequest => Check_details_string,
             HttpStatusCode.Unauthorized => Code_not_right_or_expired_string,

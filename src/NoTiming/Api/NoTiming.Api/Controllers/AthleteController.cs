@@ -1,9 +1,11 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NC.Storage.Mongo;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
+using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Setup;
 using NoTiming.Application.Contracts.Setup.Models;
 
@@ -19,6 +21,7 @@ public class AthleteController : CrudControllerBase<AthleteModel>
         : base(logger, athletes, telemetry) { }
 
     [HttpPost("athletes")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Create()
     {
         var request = Request;
@@ -29,6 +32,7 @@ public class AthleteController : CrudControllerBase<AthleteModel>
     }
 
     [HttpPatch("athletes")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Update()
     {
         var request = Request;
@@ -39,6 +43,7 @@ public class AthleteController : CrudControllerBase<AthleteModel>
     }
 
     [HttpDelete("athletes/{id:int}")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Delete(int id)
     {
         var request = Request;
@@ -49,6 +54,7 @@ public class AthleteController : CrudControllerBase<AthleteModel>
     }
 
     [HttpDelete("athletes")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> DeleteMany()
     {
         var request = Request;
@@ -59,6 +65,7 @@ public class AthleteController : CrudControllerBase<AthleteModel>
     }
 
     [HttpGet("athletes/{id:int}")]
+    [Authorize(Policy = AccessPolicies.STAFF)]
     public async Task<IActionResult> Read(int id)
     {
         var request = Request;
@@ -69,6 +76,7 @@ public class AthleteController : CrudControllerBase<AthleteModel>
     }
 
     [HttpGet("athletes")]
+    [Authorize(Policy = AccessPolicies.STAFF)]
     public async Task<IActionResult> ReadMany()
     {
         var request = Request;

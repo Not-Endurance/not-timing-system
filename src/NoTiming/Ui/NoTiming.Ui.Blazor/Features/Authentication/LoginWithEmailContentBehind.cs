@@ -3,6 +3,7 @@ using Microsoft.JSInterop;
 using MudBlazor;
 using NC.Blazor.Client.Authentication;
 using NC.Blazor.Components.Abstractions;
+using NoTiming.Blazor.Components.Authentication;
 using NoTiming.Ui.Contracts.Features.Account;
 
 namespace NoTiming.Ui.Blazor.Features.Authentication;

@@ -4,6 +4,7 @@ using MudBlazor;
 using NC.Blazor.Client.Authentication;
 using NC.Blazor.Components.Abstractions;
 using NoTiming.Application.Contracts.Account;
+using NoTiming.Blazor.Components.Authentication;
 using NoTiming.Domain.Aggregates;
 using NoTiming.Ui.Contracts.Features.Account;
 using NoTiming.Ui.Contracts.Features.Profile;
