@@ -7,6 +7,7 @@ using NC.Server.ClientIdentity;
 using NC.Storage;
 using NoTiming.Api.Application.Features.Access;
 using NoTiming.Api.Application.Features.Participations;
+using NoTiming.Api.Application.Features.Roles;
 using NoTiming.Api.Application.Features.Snapshots;
 using NoTiming.Api.Application.Features.Ui.Authorization;
 using NoTiming.Api.Application.Mongo.Mapping;
@@ -26,6 +27,7 @@ public static class NoTimingApiApplicationServices
         services.AddSingleton<IReceiveSnapshotAccessPolicy, MongoUiReceiveAccessPolicy>();
         services.AddSingleton<IEventOperatorLookup, MongoEventOperatorLookup>();
         services.AddSingleton<IEventAccess, EventAccess>();
+        services.AddSingleton<RoleAssignmentService>();
         services.AddSingleton<EventWriteLocks>();
         services.AddScoped<ParticipationApiService>();
         services.AddScoped<SnapshotApiService>();

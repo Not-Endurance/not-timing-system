@@ -406,6 +406,25 @@ namespace NoTiming.Shared.Localization
         public static string Never_used_string => LocalizeString(nameof(Never_used_string));
         public static string Remove_passkey_confirmation_string =>
             LocalizeString(nameof(Remove_passkey_confirmation_string));
+        public static string Roles_string => LocalizeString(nameof(Roles_string));
+        public static string Admin_string => LocalizeString(nameof(Admin_string));
+        public static string Admins_string => LocalizeString(nameof(Admins_string));
+        public static string Owner_string => LocalizeString(nameof(Owner_string));
+        public static string Owners_string => LocalizeString(nameof(Owners_string));
+        public static string Manager_string => LocalizeString(nameof(Manager_string));
+        public static string Managers_string => LocalizeString(nameof(Managers_string));
+        public static string No_role_string => LocalizeString(nameof(No_role_string));
+        public static string Remove_role_string => LocalizeString(nameof(Remove_role_string));
+        public static string Change_role_of_0_string => LocalizeString(nameof(Change_role_of_0_string));
+        public static string Search_by_email_string => LocalizeString(nameof(Search_by_email_string));
+        public static string Nobody_found_string => LocalizeString(nameof(Nobody_found_string));
+        public static string First_0_matches_string => LocalizeString(nameof(First_0_matches_string));
+        public static string Nobody_has_this_role_string => LocalizeString(nameof(Nobody_has_this_role_string));
+        public static string Roles_no_access_string => LocalizeString(nameof(Roles_no_access_string));
+        public static string Give_role_0_to_1_string => LocalizeString(nameof(Give_role_0_to_1_string));
+        public static string Remove_role_0_from_1_string => LocalizeString(nameof(Remove_role_0_from_1_string));
+        public static string Role_changed_string => LocalizeString(nameof(Role_changed_string));
+        public static string Role_not_changed_string => LocalizeString(nameof(Role_not_changed_string));
     }
 }
 #pragma warning restore NA0004

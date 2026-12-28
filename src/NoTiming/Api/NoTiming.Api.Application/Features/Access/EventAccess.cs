@@ -20,7 +20,7 @@ internal sealed class EventAccess : IEventAccess
             return false;
         }
 
-        return user.IsInRole(AccessRoles.MANAGER) || await _operators.IsOperator(userId, eventId);
+        return IsManager(user) || await _operators.IsOperator(userId, eventId);
     }
 
     public async Task<bool> IsStaff(ClaimsPrincipal user)
@@ -30,6 +30,11 @@ internal sealed class EventAccess : IEventAccess
             return false;
         }
 
-        return user.IsInRole(AccessRoles.MANAGER) || await _operators.IsOperatorOfAny(userId);
+        return IsManager(user) || await _operators.IsOperatorOfAny(userId);
+    }
+
+    static bool IsManager(ClaimsPrincipal user)
+    {
+        return RoleHierarchy.AtLeast(AccessRoles.MANAGER).Any(user.IsInRole);
     }
 }

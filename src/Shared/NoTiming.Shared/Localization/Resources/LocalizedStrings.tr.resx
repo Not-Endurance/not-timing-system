@@ -1057,4 +1057,61 @@
   <data name="Remove_passkey_confirmation_string" xml:space="preserve">
     <value>Bu geçiş anahtarı kaldırılsın mı? Bu cihazda onunla giriş yapamayacaksınız.</value>
   </data>
+  <data name="Roles_string" xml:space="preserve">
+    <value>Roller</value>
+  </data>
+  <data name="Admin_string" xml:space="preserve">
+    <value>Yönetici</value>
+  </data>
+  <data name="Admins_string" xml:space="preserve">
+    <value>Yöneticiler</value>
+  </data>
+  <data name="Owner_string" xml:space="preserve">
+    <value>Sahip</value>
+  </data>
+  <data name="Owners_string" xml:space="preserve">
+    <value>Sahipler</value>
+  </data>
+  <data name="Manager_string" xml:space="preserve">
+    <value>Müdür</value>
+  </data>
+  <data name="Managers_string" xml:space="preserve">
+    <value>Müdürler</value>
+  </data>
+  <data name="No_role_string" xml:space="preserve">
+    <value>Rol yok</value>
+  </data>
+  <data name="Remove_role_string" xml:space="preserve">
+    <value>Rolü kaldır</value>
+  </data>
+  <data name="Change_role_of_0_string" xml:space="preserve">
+    <value>{0} kullanıcısının rolünü değiştir</value>
+  </data>
+  <data name="Search_by_email_string" xml:space="preserve">
+    <value>E-posta ile ara</value>
+  </data>
+  <data name="Nobody_found_string" xml:space="preserve">
+    <value>Kimse bulunamadı. Kişiler kaydolduktan sonra burada görünür.</value>
+  </data>
+  <data name="First_0_matches_string" xml:space="preserve">
+    <value>İlk {0} eşleşme gösteriliyor. Daraltmak için e-postanın daha fazlasını yazın.</value>
+  </data>
+  <data name="Nobody_has_this_role_string" xml:space="preserve">
+    <value>Bu role sahip kimse yok.</value>
+  </data>
+  <data name="Roles_no_access_string" xml:space="preserve">
+    <value>Bu sayfaya erişiminiz yok.</value>
+  </data>
+  <data name="Give_role_0_to_1_string" xml:space="preserve">
+    <value>{0} rolü {1} kullanıcısına verilsin mi?</value>
+  </data>
+  <data name="Remove_role_0_from_1_string" xml:space="preserve">
+    <value>{0} rolü {1} kullanıcısından kaldırılsın mı?</value>
+  </data>
+  <data name="Role_changed_string" xml:space="preserve">
+    <value>Rol değiştirildi</value>
+  </data>
+  <data name="Role_not_changed_string" xml:space="preserve">
+    <value>Sayfa yüklendikten sonra erişim değiştiği için rol değiştirilmedi. Listeler şimdi güncel.</value>
+  </data>
 </root>

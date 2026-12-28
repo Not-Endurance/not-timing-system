@@ -41,6 +41,9 @@ internal interface IIdentityUserRepository
 
     Task<IdentityResult> UpdateAsync(IdentityUserDocument user, CancellationToken cancellationToken);
 
+    /// <summary>Replaces the user's roles. It fails when another request changed the user since it was read.</summary>
+    Task<IdentityResult> UpdateRoles(IdentityUserDocument user, string[] roles, CancellationToken cancellationToken);
+
     Task AddOrUpdatePasskeyAsync(
         IdentityUserDocument user,
         UserPasskeyInfo passkey,

@@ -95,5 +95,12 @@
         </NNavLink>
     </MudNavGroup>
 
+    @if (ShowRoles)
+    {
+        <NNavLink Endpoint="@ROLES_PAGE">
+            <strong>@Roles_string</strong>
+        </NNavLink>
+    }
+
 </MudNavMenu>
  

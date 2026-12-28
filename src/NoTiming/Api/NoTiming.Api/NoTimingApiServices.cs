@@ -21,8 +21,12 @@ public static class NoTimingApiServices
         services.AddAuthorization(options =>
         {
             options.AddPolicy(
+                AccessPolicies.MANAGE_ROLES,
+                policy => policy.RequireAuthenticatedUser().RequireRole(RoleHierarchy.AtLeast(AccessRoles.OWNER))
+            );
+            options.AddPolicy(
                 AccessPolicies.MANAGER,
-                policy => policy.RequireAuthenticatedUser().RequireRole(AccessRoles.MANAGER)
+                policy => policy.RequireAuthenticatedUser().RequireRole(RoleHierarchy.AtLeast(AccessRoles.MANAGER))
             );
             options.AddPolicy(
                 AccessPolicies.STAFF,

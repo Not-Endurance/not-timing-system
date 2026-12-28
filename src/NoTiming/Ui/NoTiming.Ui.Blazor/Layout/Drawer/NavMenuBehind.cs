@@ -1,5 +1,6 @@
 using MudBlazor;
 using NC.Blazor.Components.Abstractions;
+using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Socket;
 using NoTiming.Blazor.Components.SelectEvents;
 using NoTiming.Ui.Blazor.Features;
@@ -34,6 +35,8 @@ public class NavMenuBehind : NStatefulComponent
 
     protected bool ShowSnapshots => UiAccessPolicy.CanViewSnapshots(AccessState.AccessLevel);
     protected bool ShowProfileHeader => ProfileContext.User != null;
+    protected bool ShowRoles =>
+        RoleHierarchy.Below(RoleHierarchy.HighestOf(ProfileContext.User?.Roles ?? [])).Count > 0;
     protected bool HasActiveEvent => SocketService.IsConnected && SocketService.Event != null;
     protected string ActiveEventTitle => SocketService.Event?.Name ?? Event_string;
     protected string WelcomeName => ProfileContext.WelcomeName;

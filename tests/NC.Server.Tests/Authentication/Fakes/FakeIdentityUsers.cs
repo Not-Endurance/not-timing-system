@@ -79,7 +79,9 @@ internal sealed class FakeIdentityUsers : IIdentityUserRepository
         CancellationToken cancellationToken = default
     )
     {
-        return change(Copy(_stored[userId]));
+        return _stored.TryGetValue(userId, out var user)
+            ? change(Copy(user))
+            : Task.FromResult(IdentityResult.Failed(new IdentityError { Code = "UserNotFound" }));
     }
 
     public Task<IdentityResult> UpdateAsync(IdentityUserDocument user, CancellationToken cancellationToken)
@@ -90,6 +92,21 @@ internal sealed class FakeIdentityUsers : IIdentityUserRepository
         }
 
         _stored[user.Id] = Copy(user);
+        return Task.FromResult(IdentityResult.Success);
+    }
+
+    public Task<IdentityResult> UpdateRoles(
+        IdentityUserDocument user,
+        string[] roles,
+        CancellationToken cancellationToken
+    )
+    {
+        if (FailUpdates)
+        {
+            return Task.FromResult(IdentityResult.Failed());
+        }
+
+        _stored[user.Id].Roles = roles;
         return Task.FromResult(IdentityResult.Success);
     }
 

@@ -526,6 +526,26 @@ internal sealed class IdentityUserRepository
         return _users.UpdateOneAsync(x => x.Id == userId, update, cancellationToken: cancellationToken);
     }
 
+    public async Task<IdentityResult> UpdateRoles(
+        IdentityUserDocument user,
+        string[] roles,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await _users.UpdateOneAsync(
+            Builders<IdentityUserDocument>.Filter.And(
+                Builders<IdentityUserDocument>.Filter.Eq(x => x.Id, user.Id),
+                Builders<IdentityUserDocument>.Filter.Eq(x => x.ConcurrencyStamp, user.ConcurrencyStamp)
+            ),
+            Builders<IdentityUserDocument>.Update.Set(x => x.Roles, roles).Set(x => x.ConcurrencyStamp, NewStamp()),
+            cancellationToken: cancellationToken
+        );
+
+        return result.MatchedCount == 0
+            ? IdentityResult.Failed(_describer.ConcurrencyFailure())
+            : IdentityResult.Success;
+    }
+
     public void Dispose() { }
 
     static string BuildName(string givenName, string? middleName, string surname)

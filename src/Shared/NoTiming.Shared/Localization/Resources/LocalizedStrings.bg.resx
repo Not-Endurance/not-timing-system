@@ -1260,4 +1260,61 @@
   <data name="Confirmation_code_string" xml:space="preserve">
     <value>Код за потвърждение</value>
   </data>
+  <data name="Roles_string" xml:space="preserve">
+    <value>Роли</value>
+  </data>
+  <data name="Admin_string" xml:space="preserve">
+    <value>Администратор</value>
+  </data>
+  <data name="Admins_string" xml:space="preserve">
+    <value>Администратори</value>
+  </data>
+  <data name="Owner_string" xml:space="preserve">
+    <value>Собственик</value>
+  </data>
+  <data name="Owners_string" xml:space="preserve">
+    <value>Собственици</value>
+  </data>
+  <data name="Manager_string" xml:space="preserve">
+    <value>Мениджър</value>
+  </data>
+  <data name="Managers_string" xml:space="preserve">
+    <value>Мениджъри</value>
+  </data>
+  <data name="No_role_string" xml:space="preserve">
+    <value>Без роля</value>
+  </data>
+  <data name="Remove_role_string" xml:space="preserve">
+    <value>Премахни ролята</value>
+  </data>
+  <data name="Change_role_of_0_string" xml:space="preserve">
+    <value>Промени ролята на {0}</value>
+  </data>
+  <data name="Search_by_email_string" xml:space="preserve">
+    <value>Търсене по имейл</value>
+  </data>
+  <data name="Nobody_found_string" xml:space="preserve">
+    <value>Няма намерени хора. Хората се появяват тук, след като се регистрират.</value>
+  </data>
+  <data name="First_0_matches_string" xml:space="preserve">
+    <value>Показани са първите {0} съвпадения. Въведете по-голяма част от имейла, за да ги стесните.</value>
+  </data>
+  <data name="Nobody_has_this_role_string" xml:space="preserve">
+    <value>Никой няма тази роля.</value>
+  </data>
+  <data name="Roles_no_access_string" xml:space="preserve">
+    <value>Нямате достъп до тази страница.</value>
+  </data>
+  <data name="Give_role_0_to_1_string" xml:space="preserve">
+    <value>Да дадем ли ролята {0} на {1}?</value>
+  </data>
+  <data name="Remove_role_0_from_1_string" xml:space="preserve">
+    <value>Да премахнем ли ролята {0} от {1}?</value>
+  </data>
+  <data name="Role_changed_string" xml:space="preserve">
+    <value>Ролята е променена</value>
+  </data>
+  <data name="Role_not_changed_string" xml:space="preserve">
+    <value>Ролята не е променена, защото достъпът се е променил след зареждането на страницата. Списъците вече са актуални.</value>
+  </data>
 </root>

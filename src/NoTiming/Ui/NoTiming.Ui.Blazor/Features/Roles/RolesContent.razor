@@ -1,0 +1,64 @@
+@using NC.Blazor.Components.Input
+@using NoTiming.Application.Contracts.Access
+
+@attribute [Route(ROLES_PAGE)]
+@attribute [Authorize]
+@inherits RolesContentBehind
+
+<NContent Title="@Roles_string" IsLoading="@IsLoading" Class="not-mid-width">
+    <Main>
+        @if (!CanManage)
+        {
+            <MudText>@Roles_no_access_string</MudText>
+        }
+        else
+        {
+            <MudStack Spacing="4">
+                <MudStack Spacing="2">
+                    <form @onsubmit="SearchSafe">
+                        <MudStack Row Spacing="2" AlignItems="AlignItems.Center">
+                            <NTextField @bind-Value="Term"
+                                        For="() => Term"
+                                        Label="@Search_by_email_string"
+                                        InputType="InputType.Search"
+                                        Immediate />
+                            <NButtonPrimary Text="@NC.Localization.NStrings.Search_string"
+                                            ButtonType="ButtonType.Submit"
+                                            Disabled="@(string.IsNullOrWhiteSpace(Term))" />
+                        </MudStack>
+                    </form>
+
+                    @if (Found is { Count: 0 })
+                    {
+                        <MudText role="status">@Nobody_found_string</MudText>
+                    }
+
+                    @foreach (var person in Found ?? [])
+                    {
+                        <PersonRole @key="person.Id" Person="@person" OwnRole="@OwnRole" OnAssign="role => AssignSafe(person, role)" />
+                    }
+
+                    @if (Found?.Count == RoleConstants.SEARCH_LIMIT)
+                    {
+                        <MudText Typo="Typo.body2">@string.Format(First_0_matches_string, RoleConstants.SEARCH_LIMIT)</MudText>
+                    }
+                </MudStack>
+
+                @foreach (var role in RoleHierarchy.Roles)
+                {
+                    <MudStack Spacing="2">
+                        <MudText Typo="Typo.h6">@RoleLabels.PluralOf(role)</MudText>
+                        @if (Holders.All(x => x.Role != role))
+                        {
+                            <MudText Typo="Typo.body2">@Nobody_has_this_role_string</MudText>
+                        }
+                        @foreach (var person in Holders.Where(x => x.Role == role))
+                        {
+                            <PersonRole @key="person.Id" Person="@person" OwnRole="@OwnRole" OnAssign="next => AssignSafe(person, next)" />
+                        }
+                    </MudStack>
+                }
+            </MudStack>
+        }
+    </Main>
+</NContent>
