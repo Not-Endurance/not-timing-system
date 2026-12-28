@@ -8,8 +8,8 @@ using NoTiming.Domain.Setup.Aggregates;
 using NoTiming.IntegrationTests.Drivers;
 using NoTiming.IntegrationTests.Infrastructure;
 using Testcontainers.MongoDb;
-using CountryModel = NoTiming.Application.Contracts.Shared.Models.CountryModel;
 using CombinationModel = NoTiming.Application.Contracts.Core.Models.CombinationModel;
+using CountryModel = NoTiming.Application.Contracts.Shared.Models.CountryModel;
 using ParticipationModel = NoTiming.Application.Contracts.Core.Models.ParticipationModel;
 using Setup = NoTiming.Domain.Setup.Aggregates.ConfigureEvents;
 
@@ -154,8 +154,18 @@ public sealed class DuplicateAthleteHorseMigrationTests : IAsyncLifetime
         await Insert("countries", CountryModel.From(BULGARIA).ToBsonDocument());
         await SeedAthlete(9, "Ivan Petrov");
         await SeedAthlete(8, "Maria Petrova");
-        var bulgaria = new BsonDocument { { "_id", 0 }, { "Name", "Bulgaria" }, { "IsoCode", "BUL" } };
-        var greece = new BsonDocument { { "_id", 0 }, { "Name", "Greece" }, { "IsoCode", "GRC" } };
+        var bulgaria = new BsonDocument
+        {
+            { "_id", 0 },
+            { "Name", "Bulgaria" },
+            { "IsoCode", "BUL" },
+        };
+        var greece = new BsonDocument
+        {
+            { "_id", 0 },
+            { "Name", "Greece" },
+            { "IsoCode", "GRC" },
+        };
         await SeedParticipation(FIRST_EVENT, 1, 1, "Ivan Petrov", 11, "Karina", x => x["Country"] = bulgaria);
         await SeedParticipation(FIRST_EVENT, 2, 2, "Maria Petrova", 12, "Diana", x => x["Country"] = greece);
 
@@ -335,16 +345,12 @@ public sealed class DuplicateAthleteHorseMigrationTests : IAsyncLifetime
     async Task MigrateAllButThis()
     {
         await Migrate();
-        await _database.GetCollection<BsonDocument>("changelog").DeleteOneAsync(new BsonDocument("fileName", MIGRATION));
+        await _database
+            .GetCollection<BsonDocument>("changelog")
+            .DeleteOneAsync(new BsonDocument("fileName", MIGRATION));
     }
 
-    Task SeedAthlete(
-        int id,
-        string name,
-        string? feiId = null,
-        string? nameEnglish = null,
-        Country? country = null
-    )
+    Task SeedAthlete(int id, string name, string? feiId = null, string? nameEnglish = null, Country? country = null)
     {
         var athlete = new Athlete(name, nameEnglish, feiId, country ?? BULGARIA, null, id);
         return Insert("athletes", AthleteModel.From(athlete).ToBsonDocument());
@@ -381,10 +387,7 @@ public sealed class DuplicateAthleteHorseMigrationTests : IAsyncLifetime
         return Insert("event_participations", document);
     }
 
-    Task SeedSetup(
-        int eventId,
-        params (int Number, int AthleteId, string Athlete, int HorseId, string Horse)[] starts
-    )
+    Task SeedSetup(int eventId, params (int Number, int AthleteId, string Athlete, int HorseId, string Horse)[] starts)
     {
         var combinations = starts
             .Select(x => new Setup.Combination(
