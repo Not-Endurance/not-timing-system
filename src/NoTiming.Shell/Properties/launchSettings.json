@@ -9,7 +9,6 @@
         "IS_LOCALHOST": "true",
         "PORT": "11337",
         "MONGO_CONNECTION_STRING": "mongodb://localhost:27017/nts",
-        "START_LOCAL_MONGO": "true",
         "WITNESS_UI_PATH": "obj/ui/wwwroot"
       },
       "applicationUrl": "http://localhost:11337"

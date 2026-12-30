@@ -8,12 +8,15 @@ NoTiming hosts three things on one port:
 
 ## Run locally
 
-To start the Shell and Judge together, see [Debug](../../README.md#debug) in the repository README.
+Start MongoDB from the repository root:
 
-To start only the Shell, run the `Development` launch profile from Visual Studio, or run `dotnet run` in this directory. It needs Docker Desktop to be running. The profile:
+```bash
+docker compose -f docker/compose.yaml up -d mongodb
+```
+
+Then run the `Development` launch profile from Visual Studio, or run `dotnet run` in this directory. The profile:
 
 - listens on port 11337
-- starts the `mongodb` service of `docker/compose.yaml` when nothing answers on `localhost:27017` (`START_LOCAL_MONGO`)
 - serves the Ui from a Debug build copy
 - opens `http://app.localhost:11337/ui/` in Visual Studio; `dotnet run` opens no browser
 
