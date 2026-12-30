@@ -8,11 +8,7 @@ namespace NoTiming.Judge.MAUI;
 
 public partial class App : Microsoft.Maui.Controls.Application
 {
-    public App(
-        IMauiProcessService mauiProcessService,
-        NEnvironment environment,
-        IOptions<RpcSettings> rpcSettings
-    )
+    public App(IMauiProcessService mauiProcessService, NEnvironment environment, IOptions<RpcSettings> rpcSettings)
     {
         InitializeComponent();
         mauiProcessService.SetAppName("NTS Judge");

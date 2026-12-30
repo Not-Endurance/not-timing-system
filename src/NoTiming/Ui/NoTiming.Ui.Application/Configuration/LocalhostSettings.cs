@@ -6,7 +6,7 @@ namespace NoTiming.Ui.Application.Configuration;
 // localhostsettings files name another server. The dev server serves the Ui at the root; the Shell serves it under /ui/.
 public static class LocalhostSettings
 {
-    static readonly string[] ENVIRONMENTS = 
+    static readonly string[] ENVIRONMENTS =
     [
         NEnvionmentNames.DEVELOPMENT,
         NEnvionmentNames.STAGING,
