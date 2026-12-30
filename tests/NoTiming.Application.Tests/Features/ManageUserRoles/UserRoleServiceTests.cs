@@ -55,7 +55,9 @@ public sealed class UserRoleServiceTests
     [Fact]
     public async Task Search_WhenManyMatch_ShouldStopAtTheLimit()
     {
-        var people = Enumerable.Range(1, UserRoleConstants.SEARCH_LIMIT + 5).Select(x => Person(x, $"p{x}@example.test"));
+        var people = Enumerable
+            .Range(1, UserRoleConstants.SEARCH_LIMIT + 5)
+            .Select(x => Person(x, $"p{x}@example.test"));
 
         var found = await Service([.. people]).Search("example");
 

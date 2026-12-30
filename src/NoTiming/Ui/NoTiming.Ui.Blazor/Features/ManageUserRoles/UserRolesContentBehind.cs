@@ -6,8 +6,8 @@ using NC.Blazor.Helpers;
 using NC.Notify;
 using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Access.Models;
-using NoTiming.Ui.Contracts.Features.Profile;
 using NoTiming.Ui.Contracts.Features.ManageUserRoles;
+using NoTiming.Ui.Contracts.Features.Profile;
 
 namespace NoTiming.Ui.Blazor.Features.ManageUserRoles;
 

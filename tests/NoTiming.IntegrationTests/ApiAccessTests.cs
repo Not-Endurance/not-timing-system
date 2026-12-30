@@ -165,11 +165,7 @@ public sealed class ApiAccessTests : IClassFixture<NoTimingIntegrationFixture>
         ];
         other.Competitions =
         [
-            new()
-            {
-                Id = 21066,
-                Participations = [new() { Id = 21067, Combination = other.Combinations[0] }],
-            },
+            new() { Id = 21066, Participations = [new() { Id = 21067, Combination = other.Combinations[0] }] },
         ];
         Assert.Equal(HttpStatusCode.OK, await Send("POST", "api/configure-event", manager, other));
 
@@ -184,7 +180,10 @@ public sealed class ApiAccessTests : IClassFixture<NoTimingIntegrationFixture>
             Assert.DoesNotContain(LINKED_EMAIL, limited.ToJson());
         }
 
-        Assert.Contains(LINKED_EMAIL, (await Read<ConfigureEventModel>($"api/configure-event/{otherSetup}", manager)).ToJson());
+        Assert.Contains(
+            LINKED_EMAIL,
+            (await Read<ConfigureEventModel>($"api/configure-event/{otherSetup}", manager)).ToJson()
+        );
         Assert.Equal(HttpStatusCode.OK, await Send("PATCH", "api/configure-event", cookie, own));
         Assert.Equal(HttpStatusCode.Forbidden, await Send("PATCH", "api/configure-event", cookie, Setup(otherSetup)));
         Assert.Equal(HttpStatusCode.Forbidden, await Send("DELETE", $"api/configure-event/{ownSetup}", cookie));

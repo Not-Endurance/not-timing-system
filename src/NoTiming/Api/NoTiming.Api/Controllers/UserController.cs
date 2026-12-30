@@ -19,11 +19,7 @@ public class UserController : ApiControllerBase
 {
     readonly IUserRepository _users;
 
-    public UserController(
-        IFunctionLogger<UserController> logger,
-        IUserRepository users,
-        ITelemetryService telemetry
-    )
+    public UserController(IFunctionLogger<UserController> logger, IUserRepository users, ITelemetryService telemetry)
         : base(logger, telemetry)
     {
         _users = users;

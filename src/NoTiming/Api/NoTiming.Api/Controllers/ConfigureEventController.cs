@@ -132,6 +132,8 @@ public class ConfigureEventController : ApiControllerBase
 
     async Task<ConfigureEventModel> LimitToCaller(ConfigureEventModel configureEvent)
     {
-        return await _access.CanOperate(User, configureEvent.Id) ? configureEvent : LinkedUsers.LeaveOut(configureEvent);
+        return await _access.CanOperate(User, configureEvent.Id)
+            ? configureEvent
+            : LinkedUsers.LeaveOut(configureEvent);
     }
 }
