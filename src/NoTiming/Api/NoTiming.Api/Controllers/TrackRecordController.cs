@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NoTiming.Api.Application.Features.TrackRecords;
 using NoTiming.Api.Application.Logging;
@@ -9,6 +10,7 @@ using NoTiming.Domain.Core.Objects.TrackRecords;
 namespace NoTiming.Api.Controllers;
 
 /// <summary>The rides of one athlete or horse in all past events. Any signed-in user reads them.</summary>
+[Authorize]
 public class TrackRecordController : ApiControllerBase
 {
     readonly TrackRecordService _service;
