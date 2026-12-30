@@ -26,8 +26,7 @@ public class NAccountLayoutBehind : NComponent
     protected int SignInAttempt { get; private set; }
 
     /// <summary>The form is already on the page while the app is held back, so the button starts it again.</summary>
-    protected EventCallback SignInRequested =>
-        IsAppHeld ? EventCallback.Factory.Create(this, RestartSignIn) : default;
+    protected EventCallback SignInRequested => IsAppHeld ? EventCallback.Factory.Create(this, RestartSignIn) : default;
 
     /// <summary>The title in the top bar.</summary>
     [Parameter, EditorRequired]
@@ -86,10 +85,20 @@ public class NAccountLayoutBehind : NComponent
         IsReady = true;
     }
 
-    protected Task HandleSignedOut()
+    protected async Task HandleSignedOutSafe()
     {
-        // A stored session reports its own end.
-        return _session == null ? OnSessionChanged.InvokeAsync() : Task.CompletedTask;
+        try
+        {
+            // A stored session reports its own end.
+            if (_session == null)
+            {
+                await OnSessionChanged.InvokeAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Handle(ex);
+        }
     }
 
     public override void Dispose()

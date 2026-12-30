@@ -22,6 +22,9 @@ public class NAccountMenuBehind : NComponent
     [Inject]
     IServiceProvider Services { get; set; } = default!;
 
+    [CascadingParameter(Name = "CloseResponsiveDrawer")]
+    Func<Task>? CloseResponsiveDrawer { get; set; }
+
     protected bool IsLoaded { get; private set; }
 
     /// <summary>
@@ -63,7 +66,11 @@ public class NAccountMenuBehind : NComponent
     {
         try
         {
-            _user = (await Authentication.GetAuthenticationStateAsync()).User;
+            // An app that keeps its own session knows without asking that nobody is signed in.
+            if (Services.GetService<IStoredSession>()?.IsSignedIn != false)
+            {
+                _user = (await Authentication.GetAuthenticationStateAsync()).User;
+            }
         }
         catch (Exception ex)
         {
@@ -77,6 +84,12 @@ public class NAccountMenuBehind : NComponent
     {
         try
         {
+            // On a narrow screen the side panel covers the form.
+            if (CloseResponsiveDrawer != null)
+            {
+                await CloseResponsiveDrawer();
+            }
+
             await OnSignIn.InvokeAsync();
         }
         catch (Exception ex)

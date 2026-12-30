@@ -22,7 +22,7 @@ public class MainLayoutBehind : NStatefulComponent
 
     protected string WelcomeName => ProfileContext.WelcomeName;
 
-    /// <summary>The page. The router sets it on every layout by this name.</summary>
+    /// <summary>The page. Blazor sets it on every layout by this name.</summary>
     [Parameter]
     public RenderFragment? Body { get; set; }
 
@@ -31,9 +31,16 @@ public class MainLayoutBehind : NStatefulComponent
         await Observe(ProfileContext);
     }
 
-    protected void OpenHome()
+    protected void OpenHomeSafe()
     {
-        // A reload, because the services keep what they loaded for the person who signed out.
-        Navigator.NavigateTo(Routes.HOME, forceLoad: true);
+        try
+        {
+            // A reload, because the services keep what they loaded for the person who signed out.
+            Navigator.NavigateTo(Routes.HOME, forceLoad: true);
+        }
+        catch (Exception ex)
+        {
+            Handle(ex);
+        }
     }
 }

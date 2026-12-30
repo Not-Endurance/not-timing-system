@@ -25,13 +25,13 @@ public class JudgeMainLayoutBehind : LayoutComponentBase
             {
                 await SocketService.Disconnect();
             }
-
-            // A reload, because the services keep what they loaded for the person who was signed in before.
-            Navigator.NavigateTo(JudgeRoutes.HOME, forceLoad: true);
         }
         catch (Exception ex)
         {
             SafeHelper.HandleException(ex);
         }
+
+        // A reload, because the services keep what they loaded for the person who was signed in before.
+        Navigator.NavigateTo(JudgeRoutes.HOME, forceLoad: true);
     }
 }
