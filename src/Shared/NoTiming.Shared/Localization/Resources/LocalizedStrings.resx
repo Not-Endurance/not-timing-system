@@ -1341,4 +1341,94 @@
   <data name="Search_by_name_or_FEI_ID_string" xml:space="preserve">
     <value>Search by name or FEI ID</value>
   </data>
+  <data name="Vet_gate_page_string" xml:space="preserve">
+    <value>VetGate</value>
+  </data>
+  <data name="Vet_gate_string" xml:space="preserve">
+    <value>Vet gate</value>
+  </data>
+  <data name="Record_vet_gate_string" xml:space="preserve">
+    <value>Record vet gate</value>
+  </data>
+  <data name="Gate_string" xml:space="preserve">
+    <value>Gate</value>
+  </data>
+  <data name="Heart_rate_string" xml:space="preserve">
+    <value>Heart rate</value>
+  </data>
+  <data name="Second_heart_rate_string" xml:space="preserve">
+    <value>Heart rate, second presentation</value>
+  </data>
+  <data name="Heart_rate_after_trot_string" xml:space="preserve">
+    <value>Heart rate after the trot</value>
+  </data>
+  <data name="Cardiac_recovery_string" xml:space="preserve">
+    <value>Cardiac recovery</value>
+  </data>
+  <data name="Mucous_membranes_string" xml:space="preserve">
+    <value>Mucous membranes</value>
+  </data>
+  <data name="Capillary_refill_string" xml:space="preserve">
+    <value>Capillary refill</value>
+  </data>
+  <data name="Skin_turgor_string" xml:space="preserve">
+    <value>Skin turgor</value>
+  </data>
+  <data name="Gut_sounds_string" xml:space="preserve">
+    <value>Gut sounds</value>
+  </data>
+  <data name="Girth_back_withers_string" xml:space="preserve">
+    <value>Girth, back, withers</value>
+  </data>
+  <data name="Muscle_tone_string" xml:space="preserve">
+    <value>Muscle tone</value>
+  </data>
+  <data name="Gait_string" xml:space="preserve">
+    <value>Gait</value>
+  </data>
+  <data name="Remarks_string" xml:space="preserve">
+    <value>Remarks</value>
+  </data>
+  <data name="Remarks_hint_string" xml:space="preserve">
+    <value>Wounds, unusual gait, heart sounds, demeanour</value>
+  </data>
+  <data name="Reinspection_heart_rate_string" xml:space="preserve">
+    <value>Re-inspection heart rate</value>
+  </data>
+  <data name="Vet_gate_result_string" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="Pass_string" xml:space="preserve">
+    <value>Pass</value>
+  </data>
+  <data name="Fail_string" xml:space="preserve">
+    <value>Fail</value>
+  </data>
+  <data name="Vet_initials_string" xml:space="preserve">
+    <value>Vet's initials</value>
+  </data>
+  <data name="bpm_string" xml:space="preserve">
+    <value>bpm</value>
+  </data>
+  <data name="seconds_string" xml:space="preserve">
+    <value>s</value>
+  </data>
+  <data name="Requested_string" xml:space="preserve">
+    <value>Requested</value>
+  </data>
+  <data name="Compulsory_string" xml:space="preserve">
+    <value>Compulsory</value>
+  </data>
+  <data name="Required_for_a_vet_gate_result_string" xml:space="preserve">
+    <value>Needed for a result</value>
+  </data>
+  <data name="Must_be_between__and__string" xml:space="preserve">
+    <value>Must be between {0} and {1}</value>
+  </data>
+  <data name="Phase__is_not_in_this_participation_string" xml:space="preserve">
+    <value>Phase '{0}' is not in this participation</value>
+  </data>
+  <data name="Pick_a_participation_string" xml:space="preserve">
+    <value>Pick a participation by number or name</value>
+  </data>
 </root>

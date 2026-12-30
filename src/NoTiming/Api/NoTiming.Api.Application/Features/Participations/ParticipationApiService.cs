@@ -1,6 +1,7 @@
 using NC.Domain.Exceptions;
 using NC.Storage.Mongo;
 using NoTiming.Application.Contracts.Core;
+using NoTiming.Application.Contracts.Core.Commands;
 using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations;
@@ -43,6 +44,15 @@ public sealed class ParticipationApiService
     public Task<ParticipationModel> SetInspection(int eventId, int participationId, bool isRequested)
     {
         return Change(eventId, participationId, participation => participation.ToggleInspection(isRequested));
+    }
+
+    public Task<ParticipationModel> RecordVetGate(int eventId, int participationId, RecordVetGateModel model)
+    {
+        return Change(
+            eventId,
+            participationId,
+            participation => participation.RecordVetGate(model.PhaseId, model.Exam.MapToEntity())
+        );
     }
 
     public Task<ParticipationModel> Withdraw(int eventId, int participationId)

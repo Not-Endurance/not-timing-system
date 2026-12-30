@@ -18,6 +18,7 @@ public static class NoTimingApiServices
         services.AddControllers(options => options.Filters.Add<ApiExceptionFilter>());
         services.AddScoped<IAuthorizationHandler, StaffHandler>();
         services.AddScoped<IAuthorizationHandler, OperateEventHandler>();
+        services.AddScoped<IAuthorizationHandler, RecordVetGateHandler>();
         services.AddAuthorization(options =>
         {
             options.AddPolicy(
@@ -35,6 +36,10 @@ public static class NoTimingApiServices
             options.AddPolicy(
                 AccessPolicies.OPERATE_EVENT,
                 policy => policy.RequireAuthenticatedUser().AddRequirements(new OperateEventRequirement())
+            );
+            options.AddPolicy(
+                AccessPolicies.RECORD_VET_GATE,
+                policy => policy.RequireAuthenticatedUser().AddRequirements(new RecordVetGateRequirement())
             );
         });
 

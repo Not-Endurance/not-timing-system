@@ -1341,4 +1341,94 @@
   <data name="Search_by_name_or_FEI_ID_string" xml:space="preserve">
     <value>Търсене по име или FEI ID</value>
   </data>
+  <data name="Vet_gate_page_string" xml:space="preserve">
+    <value>Ветеринарен преглед</value>
+  </data>
+  <data name="Vet_gate_string" xml:space="preserve">
+    <value>Ветеринарен преглед</value>
+  </data>
+  <data name="Record_vet_gate_string" xml:space="preserve">
+    <value>Запиши ветеринарен преглед</value>
+  </data>
+  <data name="Gate_string" xml:space="preserve">
+    <value>Гейт</value>
+  </data>
+  <data name="Heart_rate_string" xml:space="preserve">
+    <value>Пулс</value>
+  </data>
+  <data name="Second_heart_rate_string" xml:space="preserve">
+    <value>Пулс при повторно представяне</value>
+  </data>
+  <data name="Heart_rate_after_trot_string" xml:space="preserve">
+    <value>Пулс след тръс</value>
+  </data>
+  <data name="Cardiac_recovery_string" xml:space="preserve">
+    <value>Сърдечно възстановяване</value>
+  </data>
+  <data name="Mucous_membranes_string" xml:space="preserve">
+    <value>Лигавици</value>
+  </data>
+  <data name="Capillary_refill_string" xml:space="preserve">
+    <value>Капилярно пълнене</value>
+  </data>
+  <data name="Skin_turgor_string" xml:space="preserve">
+    <value>Тургор на кожата</value>
+  </data>
+  <data name="Gut_sounds_string" xml:space="preserve">
+    <value>Чревни шумове</value>
+  </data>
+  <data name="Girth_back_withers_string" xml:space="preserve">
+    <value>Подпруг, гръб, холка</value>
+  </data>
+  <data name="Muscle_tone_string" xml:space="preserve">
+    <value>Мускулен тонус</value>
+  </data>
+  <data name="Gait_string" xml:space="preserve">
+    <value>Походка</value>
+  </data>
+  <data name="Remarks_string" xml:space="preserve">
+    <value>Забележки</value>
+  </data>
+  <data name="Remarks_hint_string" xml:space="preserve">
+    <value>Рани, необичайна походка, сърдечни тонове, поведение</value>
+  </data>
+  <data name="Reinspection_heart_rate_string" xml:space="preserve">
+    <value>Пулс при повторен преглед</value>
+  </data>
+  <data name="Vet_gate_result_string" xml:space="preserve">
+    <value>Резултат</value>
+  </data>
+  <data name="Pass_string" xml:space="preserve">
+    <value>Преминал</value>
+  </data>
+  <data name="Fail_string" xml:space="preserve">
+    <value>Непреминал</value>
+  </data>
+  <data name="Vet_initials_string" xml:space="preserve">
+    <value>Инициали на ветеринаря</value>
+  </data>
+  <data name="bpm_string" xml:space="preserve">
+    <value>уд./мин</value>
+  </data>
+  <data name="seconds_string" xml:space="preserve">
+    <value>сек.</value>
+  </data>
+  <data name="Requested_string" xml:space="preserve">
+    <value>Изискан</value>
+  </data>
+  <data name="Compulsory_string" xml:space="preserve">
+    <value>Задължителен</value>
+  </data>
+  <data name="Required_for_a_vet_gate_result_string" xml:space="preserve">
+    <value>Необходимо за резултат</value>
+  </data>
+  <data name="Must_be_between__and__string" xml:space="preserve">
+    <value>Трябва да е между {0} и {1}</value>
+  </data>
+  <data name="Phase__is_not_in_this_participation_string" xml:space="preserve">
+    <value>Фаза '{0}' не е част от това участие</value>
+  </data>
+  <data name="Pick_a_participation_string" xml:space="preserve">
+    <value>Изберете участие по номер или име</value>
+  </data>
 </root>

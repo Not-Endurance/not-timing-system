@@ -1,7 +1,5 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using NC.Application.RPC;
 using NoTiming.Api.Application.Features.Access;
 
 namespace NoTiming.Api.Access;
@@ -12,8 +10,6 @@ namespace NoTiming.Api.Access;
 /// </summary>
 internal sealed class OperateEventHandler : AuthorizationHandler<OperateEventRequirement>
 {
-    const string EVENT_ID = "eventId";
-
     readonly IEventAccess _access;
 
     public OperateEventHandler(IEventAccess access)
@@ -28,20 +24,11 @@ internal sealed class OperateEventHandler : AuthorizationHandler<OperateEventReq
     {
         if (
             context.Resource is HttpContext http
-            && ReadEventId(http.Request) is { } eventId
+            && http.Request.ReadEventId() is { } eventId
             && await _access.CanOperate(context.User, eventId)
         )
         {
             context.Succeed(requirement);
         }
-    }
-
-    static int? ReadEventId(HttpRequest request)
-    {
-        // The route wins, so a query value can't stand in for the event that a route acts on.
-        var value = request.RouteValues.TryGetValue(EVENT_ID, out var route)
-            ? route?.ToString()
-            : request.Query[RpcConstants.CONNECTION_GROUP_KEY].ToString();
-        return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : null;
     }
 }

@@ -39,4 +39,7 @@ public enum OfficialRole
 
     [Description("Veterinary Service Member")]
     VeterinaryServiceMember = 12,
+
+    [Description("Veterinary Writer")]
+    VeterinaryWriter = 13,
 }

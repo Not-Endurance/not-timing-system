@@ -1,3 +1,4 @@
+using NC.Domain.Exceptions;
 using NoTiming.Domain.Aggregates;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations.Entities;
@@ -85,6 +86,83 @@ public sealed class ParticipationTests
 
         Assert.Equal(1, participation.Phases.Current.Id);
         Assert.DoesNotContain(participation.DequeueDomainEvents(), x => x is ParticipationArrived);
+    }
+
+    [Fact]
+    public void RecordVetGate_WhenPhaseHasNoExam_ShouldSetItOnThatPhaseOnly()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var participation = CreateParticipation(start, CreatePhase(start, id: 1), CreatePhase(start, id: 2));
+        var exam = new VetGateExam(heartRate: 60);
+
+        participation.RecordVetGate(2, exam);
+
+        Assert.Equal([null, exam], participation.Phases.Select(x => x.VetGate));
+    }
+
+    [Fact]
+    public void RecordVetGate_WhenPhaseHasAnExam_ShouldReplaceIt()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var participation = CreateParticipation(start, CreatePhase(start, id: 1));
+        participation.RecordVetGate(1, new VetGateExam(heartRate: 60, gait: VetGateScore.B));
+        var corrected = new VetGateExam(heartRate: 62);
+
+        participation.RecordVetGate(1, corrected);
+
+        Assert.Equal(corrected, participation.Phases.Single().VetGate);
+    }
+
+    [Fact]
+    public void RecordVetGate_WhenEveryFindingIsCleared_ShouldLeaveNoExam()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var participation = CreateParticipation(start, CreatePhase(start, id: 1));
+        participation.RecordVetGate(1, new VetGateExam(heartRate: 60));
+
+        participation.RecordVetGate(1, new VetGateExam());
+
+        Assert.Null(participation.Phases.Single().VetGate);
+    }
+
+    [Fact]
+    public void RecordVetGate_WhenResultIsFail_ShouldNotEliminate()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var participation = CreateParticipation(
+            start,
+            CreatePhase(start, start.AddHours(1), start.AddHours(1).AddMinutes(10), id: 1)
+        );
+
+        participation.RecordVetGate(
+            1,
+            new VetGateExam(heartRate: 70, result: VetGateResult.Fail, vetInitials: "AB")
+        );
+
+        Assert.False(participation.IsEliminated());
+        Assert.Empty(participation.DequeueDomainEvents());
+    }
+
+    [Fact]
+    public void RecordVetGate_WhenPhaseIsNotInTheParticipation_ShouldBeRefused()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var participation = CreateParticipation(start, CreatePhase(start, id: 1));
+
+        Assert.Throws<DomainException>(() => participation.RecordVetGate(9, new VetGateExam(heartRate: 60)));
+    }
+
+    [Fact]
+    public void Update_WhenPhaseHasAnExam_ShouldKeepIt()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var participation = CreateParticipation(start, CreatePhase(start, id: 1));
+        var exam = new VetGateExam(heartRate: 60);
+        participation.RecordVetGate(1, exam);
+
+        participation.Update(new PhaseState(1, start, start.AddHours(1), null, null));
+
+        Assert.Equal(exam, participation.Phases.Single().VetGate);
     }
 
     static Participation CreateParticipation(DateTimeOffset start, params Phase[] phases)

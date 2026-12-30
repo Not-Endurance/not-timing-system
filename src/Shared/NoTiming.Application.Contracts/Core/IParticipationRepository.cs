@@ -1,6 +1,7 @@
 using NC.Application.CRUD.Ports;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations;
+using NoTiming.Domain.Core.Aggregates.Participations.Objects;
 using NoTiming.Domain.Watcher;
 
 namespace NoTiming.Application.Contracts.Core;
@@ -24,6 +25,9 @@ public interface IParticipationRepository : IRepository<Participation>
     Task<Participation?> SetRepresentation(int participationId, bool isRequested);
 
     Task<Participation?> SetInspection(int participationId, bool isRequested);
+
+    /// <summary>Sets or replaces the vet's findings at one phase. An exam without findings removes them.</summary>
+    Task<Participation?> RecordVetGate(int participationId, int phaseId, VetGateExam exam);
 
     Task<Participation?> Withdraw(int participationId);
 

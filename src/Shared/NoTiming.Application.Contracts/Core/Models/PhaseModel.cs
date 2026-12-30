@@ -33,6 +33,7 @@ public class PhaseModel
             AveragePhaseSpeed = phase.GetAveragePhaseSpeed(),
             AverageSpeed = phase.GetAverageSpeed(),
             IsComplete = phase.IsComplete(),
+            VetGate = phase.VetGate == null ? null : VetGateExamModel.MapFrom(phase.VetGate),
         };
     }
 
@@ -61,6 +62,7 @@ public class PhaseModel
     public double? AveragePhaseSpeed { get; init; }
     public double? AverageSpeed { get; init; }
     public bool IsComplete { get; init; }
+    public VetGateExamModel? VetGate { get; init; }
 
     public Phase MapToEntity()
     {
@@ -79,7 +81,8 @@ public class PhaseModel
             IsRequiredInspectionRequested,
             IsRequiredInspectionCompulsory,
             Id,
-            storedDomainVersion: DomainVersion
+            storedDomainVersion: DomainVersion,
+            vetGate: VetGate?.MapToEntity()
         );
     }
 }

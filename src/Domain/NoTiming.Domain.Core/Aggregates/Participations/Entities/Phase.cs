@@ -1,5 +1,6 @@
 ﻿using NC.Domain.Exceptions;
 using NoTiming.Domain.Aggregates;
+using NoTiming.Domain.Core.Aggregates.Participations.Objects;
 using static NoTiming.Domain.Core.Aggregates.SnapshotResultType;
 
 namespace NoTiming.Domain.Core.Aggregates.Participations.Entities;
@@ -24,7 +25,8 @@ public class Phase : Entity
         bool isRequiredInspectionRequested,
         bool isRequiredInspectionCompulsory,
         int? id = null,
-        int? storedDomainVersion = null
+        int? storedDomainVersion = null,
+        VetGateExam? vetGate = null
     )
         : base(id, storedDomainVersion: storedDomainVersion)
     {
@@ -41,6 +43,7 @@ public class Phase : Entity
         IsRequiredInspectionRequested = isRequiredInspectionRequested;
         IsRequiredInspectionCompulsory = isRequiredInspectionCompulsory;
         CompulsoryThresholdSpan = compulsoryThresholdSpan;
+        VetGate = vetGate;
     }
 
     Timestamp? VetTime => RepresentTime ?? PresentTime;
@@ -58,6 +61,7 @@ public class Phase : Entity
     public bool IsRequiredInspectionRequested { get; internal set; }
     public bool IsRequiredInspectionCompulsory { get; private set; }
     public TimeSpan? CompulsoryThresholdSpan { get; private set; }
+    public VetGateExam? VetGate { get; private set; }
 
     internal SnapshotResult Process(Snapshot snapshot, int eventId)
     {
@@ -121,6 +125,11 @@ public class Phase : Entity
         PresentTime = Timestamp.Create(state.PresentTime);
         RepresentTime = Timestamp.Create(state.RepresentTime);
         CheckCompulsoryThreshold();
+    }
+
+    internal void RecordVetGate(VetGateExam exam)
+    {
+        VetGate = exam.IsEmpty ? null : exam;
     }
 
     internal bool ViolatesRecoveryTime()

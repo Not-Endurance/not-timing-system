@@ -132,6 +132,18 @@ public class ParticipationController : EventScopedControllerBase<ParticipationMo
         return Ok(await _commands.SetInspection(eventId, participationId, model.IsRequested));
     }
 
+    [HttpPost("participations/{eventId:int}/{participationId:int}/vet-gate")]
+    [Authorize(Policy = AccessPolicies.RECORD_VET_GATE)]
+    public async Task<IActionResult> RecordVetGate(int eventId, int participationId)
+    {
+        var request = Request;
+        using var activity = StartFunctionActivity(nameof(RecordVetGate));
+        TagRequest(request);
+        LogInformation(request, nameof(RecordVetGate));
+        var model = await ReadBody<RecordVetGateModel>(request);
+        return Ok(await _commands.RecordVetGate(eventId, participationId, model));
+    }
+
     [HttpPost("participations/{eventId:int}/{participationId:int}/withdraw")]
     [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> Withdraw(int eventId, int participationId)
