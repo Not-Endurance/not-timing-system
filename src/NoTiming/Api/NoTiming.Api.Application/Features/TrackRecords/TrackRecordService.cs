@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using NC.Application.CRUD.Ports;
+using NC.Exceptions;
 using NoTiming.Api.Application.Event;
 using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Domain.Core.Objects.TrackRecords;
@@ -53,8 +54,11 @@ public sealed class TrackRecordService
 
     static Expression<Func<ParticipationModel, bool>> RidesOf(TrackRecordKind kind, int id)
     {
-        return kind == TrackRecordKind.Athlete
-            ? x => x.Combination.Athlete.Id == id
-            : x => x.Combination.Horse.Id == id;
+        return kind switch
+        {
+            TrackRecordKind.Athlete => x => x.Combination.Athlete.Id == id,
+            TrackRecordKind.Horse => x => x.Combination.Horse.Id == id,
+            _ => throw GuardHelper.Exception($"Unknown track record kind '{kind}'"),
+        };
     }
 }

@@ -38,7 +38,7 @@ public class TrackRecordContentBehind : NComponent
         await LoadSubjects();
     }
 
-    protected async Task SelectKind(TrackRecordKind kind)
+    protected async Task SelectKindSafe(TrackRecordKind kind)
     {
         if (kind == Kind)
         {
@@ -56,7 +56,7 @@ public class TrackRecordContentBehind : NComponent
         return Task.FromResult<IEnumerable<TrackRecordSubject?>>(found);
     }
 
-    protected async Task SelectSubject(TrackRecordSubject? subject)
+    protected async Task SelectSubjectSafe(TrackRecordSubject? subject)
     {
         Clear();
         Subject = subject;
@@ -85,7 +85,7 @@ public class TrackRecordContentBehind : NComponent
         }
     }
 
-    protected void ToggleEveryRide(bool isOpen)
+    protected void ToggleEveryRideSafe(bool isOpen)
     {
         _openRides.Clear();
         if (isOpen && Record != null)

@@ -12,7 +12,7 @@
         <MudStack Spacing="4">
             <MudToggleGroup T="TrackRecordKind"
                             Value="@Kind"
-                            ValueChanged="SelectKind"
+                            ValueChanged="SelectKindSafe"
                             SelectionMode="SelectionMode.SingleSelection"
                             Color="Color.Primary"
                             Delimiters="true">
@@ -23,9 +23,10 @@
             <NAutocomplete @key="Kind"
                            T="TrackRecordSubject"
                            Value="@Subject"
-                           ValueChanged="SelectSubject"
+                           ValueChanged="SelectSubjectSafe"
                            SearchSafe="SearchSafe"
                            Label="@Search_by_name_or_FEI_ID_string"
+                           MaxItems="100"
                            Clearable>
                 <ItemTemplate Context="subject">
                     <MudText>@subject</MudText>
@@ -42,7 +43,7 @@
             else if (Record != null)
             {
                 <NSwitch Value="@IsEveryRideOpen"
-                         ValueChanged="ToggleEveryRide"
+                         ValueChanged="ToggleEveryRideSafe"
                          Label="@Show_phase_details_string" />
 
                 <TrackRecordComponent Record="Record" OpenRides="OpenRides" OnToggleSafe="ToggleRideSafe" />

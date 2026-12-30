@@ -36,11 +36,21 @@ public class TrackRecordComponentBehind : NComponent
         return $"{entry.Date:d} {entry.Event.Name}";
     }
 
-    /// <summary>A ride that counts in several rankings says which category each place is in.</summary>
+    /// <summary>
+    /// A ride that counts in several rankings says which one each place is in: by category, or by name when the categories repeat.
+    /// </summary>
     protected static string FormatPlacings(TrackRecordEntry entry)
     {
-        return entry.Placings.Count == 1
-            ? entry.Placings[0].Rank.ToString()
-            : string.Join(", ", entry.Placings.Select(x => $"{x.Rank} ({x.Category})"));
+        var placings = entry.Placings;
+        if (placings.Count == 1)
+        {
+            return placings[0].Rank.ToString();
+        }
+
+        var categoriesDiffer = placings.DistinctBy(x => x.Category).Count() == placings.Count;
+        return string.Join(
+            ", ",
+            placings.Select(x => $"{x.Rank} ({(categoriesDiffer ? x.Category.ToString() : x.Ranking)})")
+        );
     }
 }

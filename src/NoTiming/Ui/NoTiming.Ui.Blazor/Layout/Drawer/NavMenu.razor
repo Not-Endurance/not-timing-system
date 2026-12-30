@@ -5,6 +5,8 @@
 <MudNavMenu>
 
     <MudNavGroup Title="@Guest_string" Expanded="true">
+        <MudNavLink OnClick="OpenSelectEventDialog">@Select_event_string</MudNavLink>
+
         @if (HasActiveEvent)
         {
             <MudNavGroup Title="@ActiveEventTitle" Expanded="true">
@@ -25,8 +27,6 @@
                 </NNavLink>
             </MudNavGroup>
         }
-
-        <MudNavLink OnClick="OpenSelectEventDialog">@Select_event_string</MudNavLink>
 
         <NNavLink Endpoint="@PAST_EVENTS_PAGE">
             <strong>@Past_events_string</strong>
