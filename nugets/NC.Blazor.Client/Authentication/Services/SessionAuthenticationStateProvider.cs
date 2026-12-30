@@ -39,6 +39,12 @@ public sealed class SessionAuthenticationStateProvider : AuthenticationStateProv
         {
             return Anonymous();
         }
+        catch
+        {
+            // A failed request is no answer, so the next caller asks again.
+            _state = null;
+            throw;
+        }
     }
 
     static AuthenticationState Anonymous()
@@ -71,6 +77,11 @@ public sealed class SessionProfile
             new(ClaimTypes.NameIdentifier, Id.ToString()),
             new(ClaimTypes.Name, Name ?? Email ?? string.Empty),
         };
+
+        if (GivenName != null)
+        {
+            claims.Add(new Claim(ClaimTypes.GivenName, GivenName));
+        }
 
         if (Email != null)
         {

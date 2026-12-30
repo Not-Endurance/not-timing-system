@@ -11,8 +11,6 @@ internal interface IIdentityUserRepository
 {
     Task<IdentityUserDocument?> FindByUserId(int userId, CancellationToken cancellationToken = default);
 
-    Task<List<IdentityUserDocument>> FindAll(CancellationToken cancellationToken);
-
     Task<List<IdentityUserDocument>> FindAllByEmail(string normalizedEmail, CancellationToken cancellationToken);
 
     Task<IdentityUserDocument> CreateProvedUser(

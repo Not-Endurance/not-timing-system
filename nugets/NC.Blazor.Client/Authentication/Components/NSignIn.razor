@@ -1,0 +1,41 @@
+@using MudBlazor
+@using NC.Blazor.Components.Buttons
+@using NC.Blazor.Components.Input
+
+@inherits NSignInBehind
+
+<MudStack Spacing="3">
+    @if (Step != FirstStep)
+    {
+        <div>
+            <NButtonBack OnClick="GoBack" />
+        </div>
+    }
+
+    @switch (Step)
+    {
+        case SignInStep.Method:
+            <NButtonPrimary Text="@Sign_in_with_passkey_string" Size="Size.Large" Style="width:100%" OnClick="SignInWithPasskeySafe" />
+            <NButtonSecondary Text="@Sign_in_with_code_string" Size="Size.Large" Style="width:100%" OnClick="ChooseCode" />
+            break;
+        case SignInStep.Email:
+            <NTextField @bind-Value="Email" For="() => Email" Label="@Email_string" Required />
+            <NButtonPrimary Text="@Send_me_a_code_string" Size="Size.Large" Style="width:100%" OnClick="SendCodeSafe" />
+            break;
+        case SignInStep.Code:
+            <MudText>@Enter_six_digit_code_string</MudText>
+            <NTextField @bind-Value="Code" For="() => Code" Label="@Code_string" Required />
+            <NButtonPrimary Text="@Sign_in_string" Size="Size.Large" Style="width:100%" OnClick="VerifySafe" />
+            break;
+    }
+
+    @if (Step == FirstStep && OnRegister.HasDelegate)
+    {
+        <NButtonPrimary Text="@Create_an_account_string" Size="Size.Large" Style="width:100%" OnClick="RegisterSafe" />
+    }
+
+    @if (Message != null)
+    {
+        <MudText Color="Color.Error" role="alert">@Message</MudText>
+    }
+</MudStack>

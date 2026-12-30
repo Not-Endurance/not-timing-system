@@ -1,9 +1,12 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NC.Storage.Mongo;
+using NoTiming.Api.Application.Features.Access;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
+using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Setup;
 using NoTiming.Application.Contracts.Setup.Models;
 
@@ -11,14 +14,27 @@ namespace NoTiming.Api.Controllers;
 
 public class AthleteController : CrudControllerBase<AthleteModel>
 {
+    readonly IEventAccess _access;
+
     public AthleteController(
         IFunctionLogger<AthleteController> logger,
         IMongoRepository<AthleteModel> athletes,
-        ITelemetryService telemetry
+        ITelemetryService telemetry,
+        IEventAccess access
     )
-        : base(logger, athletes, telemetry) { }
+        : base(logger, athletes, telemetry)
+    {
+        _access = access;
+    }
+
+    /// <summary>Any signed-in user reads the athletes. Only staff also read the user that an athlete is linked to.</summary>
+    protected override async Task<IEnumerable<AthleteModel>> LimitToCaller(IEnumerable<AthleteModel> items)
+    {
+        return await _access.IsStaff(User) ? items : items.Select(LinkedUsers.LeaveOut);
+    }
 
     [HttpPost("athletes")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Create()
     {
         var request = Request;
@@ -29,6 +45,7 @@ public class AthleteController : CrudControllerBase<AthleteModel>
     }
 
     [HttpPatch("athletes")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Update()
     {
         var request = Request;
@@ -39,6 +56,7 @@ public class AthleteController : CrudControllerBase<AthleteModel>
     }
 
     [HttpDelete("athletes/{id:int}")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Delete(int id)
     {
         var request = Request;
@@ -49,6 +67,7 @@ public class AthleteController : CrudControllerBase<AthleteModel>
     }
 
     [HttpDelete("athletes")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> DeleteMany()
     {
         var request = Request;

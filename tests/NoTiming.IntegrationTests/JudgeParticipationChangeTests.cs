@@ -172,7 +172,7 @@ public sealed class JudgeParticipationChangeTests : IClassFixture<NoTimingIntegr
             await api.Create(participation);
         }
 
-        var judge = new JudgeDriver(_fixture.NoTimingBaseUrl);
+        var judge = new JudgeDriver(_fixture.NoTimingBaseUrl, await _fixture.SignInManagerAsync());
         await judge.Start();
         await judge.Connect(eventInformation);
         await judge.GetRequiredService<IParticipationContext>().Load();

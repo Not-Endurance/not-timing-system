@@ -14,6 +14,7 @@ public static class NoTimingJudgeMauiServices
         return services
             .AddMauiPlatformServices(configuration)
             .AddNoTimingJudge(configuration, Assembly.GetExecutingAssembly())
-            .AddJudgeBlazor(configuration);
+            .AddJudgeBlazor(configuration)
+            .AddMauiSession();
     }
 }

@@ -71,6 +71,11 @@ public abstract class ApiControllerBase : ControllerBase
         return new OkObjectResult(Result.Failure(errors));
     }
 
+    protected IActionResult Forbidden()
+    {
+        return StatusCode(StatusCodes.Status403Forbidden);
+    }
+
     protected IActionResult InvalidPayload(string message)
     {
         return new BadRequestObjectResult(message);

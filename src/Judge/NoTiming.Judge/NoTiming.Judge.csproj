@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\nugets\NC.Blazor.Client\NC.Blazor.Client.csproj" />
     <ProjectReference Include="..\NoTiming.Judge.Contracts\NoTiming.Judge.Contracts.csproj" />
     <ProjectReference Include="..\..\Shared\NoTiming.Application\NoTiming.Application.csproj" />
   </ItemGroup>

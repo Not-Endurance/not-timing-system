@@ -20,6 +20,7 @@ using SetupHorseModel = NoTiming.Application.Contracts.Setup.Models.HorseModel;
 
 namespace NoTiming.IntegrationTests.Drivers;
 
+/// <summary>Sets up and reads a scenario's data over REST, signed in as a manager.</summary>
 internal sealed class NoTimingApiDriver : IDisposable
 {
     readonly HttpClient _client;
@@ -340,6 +341,12 @@ internal sealed class NoTimingApiDriver : IDisposable
         if (payload != null)
         {
             request.Content = new StringContent(payload.ToJson(), Encoding.UTF8, "application/json");
+        }
+
+        request.Headers.Add("Cookie", await _fixture.SignInManagerAsync());
+        if (method != HttpMethod.Get)
+        {
+            request.Headers.Add("X-NTS-Request", "1");
         }
 
         using var response = await _client.SendAsync(request);

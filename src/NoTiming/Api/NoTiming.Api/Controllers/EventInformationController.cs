@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NC.Application.CRUD.Ports;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
+using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Core.Models;
 
@@ -30,6 +32,7 @@ public class EventInformationController : ApiControllerBase
     }
 
     [HttpPost("event")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Create()
     {
         var request = Request;
@@ -43,6 +46,7 @@ public class EventInformationController : ApiControllerBase
     }
 
     [HttpGet("event/{id:int}")]
+    [AllowAnonymous]
     public async Task<IActionResult> Read(int id)
     {
         var request = Request;
@@ -54,6 +58,7 @@ public class EventInformationController : ApiControllerBase
     }
 
     [HttpGet("event")]
+    [AllowAnonymous]
     public async Task<IActionResult> List()
     {
         var request = Request;
@@ -65,6 +70,7 @@ public class EventInformationController : ApiControllerBase
     }
 
     [HttpGet("event/active")]
+    [AllowAnonymous]
     public async Task<IActionResult> ListActive()
     {
         var request = Request;
@@ -76,6 +82,7 @@ public class EventInformationController : ApiControllerBase
     }
 
     [HttpGet("event/past")]
+    [AllowAnonymous]
     public async Task<IActionResult> ListPast()
     {
         var request = Request;
@@ -88,6 +95,7 @@ public class EventInformationController : ApiControllerBase
     }
 
     [HttpDelete("event/{id:int}")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Delete(int id)
     {
         var request = Request;
@@ -105,31 +113,34 @@ public class EventInformationController : ApiControllerBase
         return Ok();
     }
 
-    [HttpDelete("event/{id:int}/reset")]
-    public async Task<IActionResult> Reset(int id)
+    [HttpDelete("event/{eventId:int}/reset")]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
+    public async Task<IActionResult> Reset(int eventId)
     {
         var request = Request;
         using var activity = StartFunctionActivity(nameof(Reset));
         TagRequest(request);
         LogInformation(request, nameof(Reset));
 
-        await _resetService.Reset(id);
+        await _resetService.Reset(eventId);
         return Ok();
     }
 
-    [HttpPost("event/{id:int}/deactivate")]
-    public async Task<IActionResult> Deactivate(int id)
+    [HttpPost("event/{eventId:int}/deactivate")]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
+    public async Task<IActionResult> Deactivate(int eventId)
     {
         var request = Request;
         using var activity = StartFunctionActivity(nameof(Deactivate));
         TagRequest(request);
         LogInformation(request, nameof(Deactivate));
 
-        await _businessService.Deactivate(id);
+        await _businessService.Deactivate(eventId);
         return Ok();
     }
 
     [HttpPost("event/{id:int}/reopen")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Reopen(int id)
     {
         var request = Request;
@@ -141,14 +152,15 @@ public class EventInformationController : ApiControllerBase
         return Ok();
     }
 
-    [HttpPost("event/{id:int}/start")]
-    public async Task<IActionResult> Start(int id)
+    [HttpPost("event/{eventId:int}/start")]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
+    public async Task<IActionResult> Start(int eventId)
     {
         var request = Request;
         using var activity = StartFunctionActivity(nameof(Start));
         TagRequest(request);
         LogInformation(request, nameof(Start));
 
-        return Ok(await _businessService.Start(id));
+        return Ok(await _businessService.Start(eventId));
     }
 }

@@ -7,6 +7,7 @@ using NC.Application.CRUD.Ports;
 using NC.Application.HTTP;
 using NC.Application.RPC;
 using NC.Application.RPC.Clients;
+using NC.Blazor.Client.Authentication.Interface;
 using NC.Krud.Abstractions;
 using NC.Notify;
 using NC.Startup;
@@ -29,7 +30,7 @@ internal sealed class JudgeDriver : IAsyncDisposable
     readonly IRepository<Participation> _participationRepository;
     readonly IOptions<NHttpSettings> _httpSettings;
 
-    public JudgeDriver(Uri noTimingBaseUrl, TimeProvider? time = null)
+    public JudgeDriver(Uri noTimingBaseUrl, string? sessionCookie = null, TimeProvider? time = null)
     {
         var configuration = DriverConfiguration.Create(
             noTimingBaseUrl,
@@ -44,6 +45,8 @@ internal sealed class JudgeDriver : IAsyncDisposable
         services.ConfigureNoTimingStorage(configuration).AddRestApiStorage();
         services.AddNoTimingJudge(configuration, typeof(NoTimingJudgeServices).Assembly);
         services.AddNotifier();
+        services.AddNStoredSession();
+        services.AddSingleton<ISessionStorage>(new InMemorySessionStorage(sessionCookie));
 
         _provider = services.BuildServiceProvider();
         _socketService = _provider.GetRequiredService<INoTimingSocketService>();
@@ -78,10 +81,12 @@ internal sealed class JudgeDriver : IAsyncDisposable
         return (await _participationRepository.ReadMany()).ToArray();
     }
 
-    public Task Start()
+    public async Task Start()
     {
+        // The app restores its session before it starts its services.
+        await _provider.GetRequiredService<IStoredSession>().Restore();
         EnsureRpcClientsInitialized();
-        return _provider.Startup();
+        await _provider.Startup();
     }
 
     public async Task Connect(EventInformation eventInformation)

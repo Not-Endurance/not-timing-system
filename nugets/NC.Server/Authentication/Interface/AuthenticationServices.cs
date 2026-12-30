@@ -54,6 +54,7 @@ public static class AuthenticationServices
         services.AddSingleton<IIdentityUserRepository>(provider =>
             provider.GetRequiredService<IdentityUserRepository>()
         );
+        services.AddSingleton<IUserRepository>(provider => provider.GetRequiredService<IdentityUserRepository>());
         services.AddIdentityCore<IdentityUserDocument>().AddUserStore<IdentityUserRepository>().AddSignInManager();
         services.AddHttpContextAccessor();
         services.AddHostedService<AuthenticationIndexes>();
@@ -106,7 +107,6 @@ public static class AuthenticationServices
         services.AddScoped<IPasskeyManager>(provider => provider.GetRequiredService<PasskeyService>());
         services.AddScoped<IAuthentication<TProfile>, AuthenticationService<TProfile>>();
         services.AddScoped<AccountProfiles<TProfile>>();
-        services.AddSingleton<IUserDirectory<TProfile>, UserDirectory<TProfile>>();
         services.AddScoped<ProfileRules<TProfile>>();
         services.AddScoped<IPasskeyCeremony, SignInManagerPasskeyCeremony>();
         services.AddSingleton<ILegacyUserAdoption, LegacyUserAdoption>();

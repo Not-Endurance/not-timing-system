@@ -10,7 +10,6 @@ using NC.Blazor.Client;
 using NC.Krud.ServiceRegistration;
 using NoTiming.Application;
 using NoTiming.Shared;
-using NoTiming.Ui.Application.Features.Account;
 using NoTiming.Ui.Application.Features.Profile;
 using NoTiming.Ui.Application.Features.Socket;
 using NoTiming.Ui.Application.Storage.Repositories;
@@ -42,10 +41,6 @@ public static class NoTimingUiApplicationServices
             .AddDomainEvents()
             .AddHttp(settings => settings.Host = serverOrigin)
             .AddUserSessions();
-
-        // Every write the Ui makes carries the header the server's state-change guard requires.
-        services.AddTransient<UiRequestGuardHandler>();
-        services.AddHttpClient(nameof(ApiClient)).AddHttpMessageHandler<UiRequestGuardHandler>();
 
         // Deployed builds leave RpcSettings.Host empty and call the origin the UI is served from.
         services.PostConfigure<RpcSettings>(settings =>

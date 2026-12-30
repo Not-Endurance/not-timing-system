@@ -1,10 +1,13 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NC.Storage.Mongo;
+using NoTiming.Api.Application.Features.Access;
 using NoTiming.Api.Application.Features.Participations;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
+using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Core.Commands;
 using NoTiming.Application.Contracts.Core.Models;
@@ -15,7 +18,7 @@ namespace NoTiming.Api.Controllers;
 /// Participations. The stored state is read and set up here, and the judge commands that change a running participation
 /// are here too. Each command runs its rule in the API and returns the new state of the participation.
 /// </summary>
-public class ParticipationController : CrudControllerBase<ParticipationModel>
+public class ParticipationController : EventScopedControllerBase<ParticipationModel>
 {
     readonly ParticipationApiService _commands;
 
@@ -23,9 +26,10 @@ public class ParticipationController : CrudControllerBase<ParticipationModel>
         IFunctionLogger<ParticipationController> logger,
         IMongoRepository<ParticipationModel> participations,
         ITelemetryService telemetry,
+        IEventAccess access,
         ParticipationApiService commands
     )
-        : base(logger, participations, telemetry)
+        : base(logger, participations, telemetry, access)
     {
         _commands = commands;
     }
@@ -71,6 +75,7 @@ public class ParticipationController : CrudControllerBase<ParticipationModel>
     }
 
     [HttpGet("participations/{id:int}")]
+    [AllowAnonymous]
     public async Task<IActionResult> Read(int id)
     {
         var request = Request;
@@ -81,6 +86,7 @@ public class ParticipationController : CrudControllerBase<ParticipationModel>
     }
 
     [HttpGet("participations")]
+    [AllowAnonymous]
     public async Task<IActionResult> ReadMany()
     {
         var request = Request;
@@ -91,6 +97,7 @@ public class ParticipationController : CrudControllerBase<ParticipationModel>
     }
 
     [HttpPost("participations/{eventId:int}/phase")]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> UpdatePhase(int eventId)
     {
         var request = Request;
@@ -102,6 +109,7 @@ public class ParticipationController : CrudControllerBase<ParticipationModel>
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/representation")]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> SetRepresentation(int eventId, int participationId)
     {
         var request = Request;
@@ -113,6 +121,7 @@ public class ParticipationController : CrudControllerBase<ParticipationModel>
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/inspection")]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> SetInspection(int eventId, int participationId)
     {
         var request = Request;
@@ -124,6 +133,7 @@ public class ParticipationController : CrudControllerBase<ParticipationModel>
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/withdraw")]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> Withdraw(int eventId, int participationId)
     {
         var request = Request;
@@ -134,6 +144,7 @@ public class ParticipationController : CrudControllerBase<ParticipationModel>
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/retire")]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> Retire(int eventId, int participationId)
     {
         var request = Request;
@@ -144,6 +155,7 @@ public class ParticipationController : CrudControllerBase<ParticipationModel>
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/finish-not-ranked")]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> FinishNotRanked(int eventId, int participationId)
     {
         var request = Request;
@@ -155,6 +167,7 @@ public class ParticipationController : CrudControllerBase<ParticipationModel>
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/disqualify")]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> Disqualify(int eventId, int participationId)
     {
         var request = Request;
@@ -166,6 +179,7 @@ public class ParticipationController : CrudControllerBase<ParticipationModel>
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/fail-to-qualify")]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> FailToQualify(int eventId, int participationId)
     {
         var request = Request;
@@ -177,6 +191,7 @@ public class ParticipationController : CrudControllerBase<ParticipationModel>
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/restore")]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> RestoreQualification(int eventId, int participationId)
     {
         var request = Request;

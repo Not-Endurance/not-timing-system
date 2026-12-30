@@ -1,0 +1,41 @@
+@inherits UserRoleBehind
+
+<MudPaper Class="pa-3" Outlined Elevation="0">
+    <MudStack Row Spacing="2" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+        <div style="min-width:0; overflow-wrap:anywhere;">
+            @if (!string.IsNullOrWhiteSpace(Person.Name))
+            {
+                <MudText><strong>@Person.Name</strong></MudText>
+            }
+            <MudText Typo="Typo.body2">@Person.Email</MudText>
+        </div>
+
+        @if (CanChange)
+        {
+            <MudMenu Label="@UserRoleLabels.Of(Person.Role)"
+                     AriaLabel="@string.Format(Change_role_of_0_string, Person.Email)"
+                     Color="Color.Primary"
+                     Variant="Variant.Outlined"
+                     EndIcon="@Icons.Material.Filled.KeyboardArrowDown"
+                     Size="Size.Small"
+                     Style="flex-shrink:0;"
+                     AnchorOrigin="Origin.BottomRight"
+                     TransformOrigin="Origin.TopRight">
+                @foreach (var role in Choices)
+                {
+                    <MudMenuItem OnClick="() => OnAssign.InvokeAsync(role)">@UserRoleLabels.Of(role)</MudMenuItem>
+                }
+                @if (Person.Role != null)
+                {
+                    <MudMenuItem OnClick="() => OnAssign.InvokeAsync(null)">
+                        <MudText Color="Color.Error">@Remove_role_string</MudText>
+                    </MudMenuItem>
+                }
+            </MudMenu>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Style="flex-shrink:0;">@UserRoleLabels.Of(Person.Role)</MudText>
+        }
+    </MudStack>
+</MudPaper>

@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NC.Application.Authentication.User;
 using NC.Server.ClientIdentity;
 using NC.Storage;
+using NoTiming.Api.Application.Features.Access;
+using NoTiming.Api.Application.Features.ManageUserRoles;
 using NoTiming.Api.Application.Features.Participations;
 using NoTiming.Api.Application.Features.Snapshots;
 using NoTiming.Api.Application.Features.Ui.Authorization;
@@ -23,6 +25,8 @@ public static class NoTimingApiApplicationServices
         services.AddMongoStorageRepositories(configuration);
         services.AddNRequestClientIdentity();
         services.AddSingleton<IReceiveSnapshotAccessPolicy, MongoUiReceiveAccessPolicy>();
+        services.AddSingleton<IEventAccess, EventAccess>();
+        services.AddSingleton<UserRoleService>();
         services.AddSingleton<EventWriteLocks>();
         services.AddScoped<ParticipationApiService>();
         services.AddScoped<SnapshotApiService>();

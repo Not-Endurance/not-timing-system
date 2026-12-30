@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NC.Application.CRUD.Ports;
+using NoTiming.Api.Application.Features.Access;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
+using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Setup;
 using NoTiming.Application.Contracts.Setup.Models;
 
@@ -13,10 +16,12 @@ public class ConfigureEventController : ApiControllerBase
 {
     readonly IRepository<ConfigureEventModel> _configureEvents;
     readonly IConfigureEventMutationGuard _mutationGuard;
+    readonly IEventAccess _access;
 
     public ConfigureEventController(
         IRepository<ConfigureEventModel> configureEventRepository,
         IConfigureEventMutationGuard mutationGuard,
+        IEventAccess access,
         IFunctionLogger<ConfigureEventController> logger,
         ITelemetryService telemetry
     )
@@ -24,9 +29,11 @@ public class ConfigureEventController : ApiControllerBase
     {
         _configureEvents = configureEventRepository;
         _mutationGuard = mutationGuard;
+        _access = access;
     }
 
     [HttpPost("configure-event")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Insert()
     {
         var request = Request;
@@ -39,6 +46,7 @@ public class ConfigureEventController : ApiControllerBase
         return Ok();
     }
 
+    /// <summary>Every setup, for any signed-in user. The linked users are only in the setups that the caller may operate.</summary>
     [HttpGet("configure-event")]
     public async Task<IActionResult> List()
     {
@@ -47,7 +55,13 @@ public class ConfigureEventController : ApiControllerBase
         TagRequest(request);
         LogInformation(request, nameof(List));
 
-        return Ok(await _configureEvents.ReadMany() ?? []);
+        var visible = new List<ConfigureEventModel>();
+        foreach (var configureEvent in await _configureEvents.ReadMany() ?? [])
+        {
+            visible.Add(await LimitToCaller(configureEvent));
+        }
+
+        return Ok(visible);
     }
 
     [HttpGet("configure-event/{id:int}")]
@@ -58,7 +72,8 @@ public class ConfigureEventController : ApiControllerBase
         TagRequest(request);
         LogInformation(request, nameof(QueryById));
 
-        return Ok(await _configureEvents.Read(id));
+        var configureEvent = await _configureEvents.Read(id);
+        return Ok(configureEvent == null ? null : await LimitToCaller(configureEvent));
     }
 
     [HttpPatch("configure-event")]
@@ -70,12 +85,18 @@ public class ConfigureEventController : ApiControllerBase
         LogInformation(request, nameof(Update));
 
         var document = await ReadBody<ConfigureEventModel>(request);
+        if (!await _access.CanOperate(User, document.Id))
+        {
+            return Forbidden();
+        }
+
         await _mutationGuard.EnsureCanMutate(document.Id);
         await _configureEvents.Update(document);
         return Ok();
     }
 
     [HttpDelete("configure-event/{id:int}")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Delete(int id)
     {
         var request = Request;
@@ -95,6 +116,7 @@ public class ConfigureEventController : ApiControllerBase
     }
 
     [HttpDelete("configure-event")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> DeleteMany()
     {
         var request = Request;
@@ -106,5 +128,12 @@ public class ConfigureEventController : ApiControllerBase
         await _mutationGuard.EnsureCanMutate(configureEvents.Select(x => x.Id));
         await _configureEvents.DeleteMany(configureEvents);
         return Ok();
+    }
+
+    async Task<ConfigureEventModel> LimitToCaller(ConfigureEventModel configureEvent)
+    {
+        return await _access.CanOperate(User, configureEvent.Id)
+            ? configureEvent
+            : LinkedUsers.LeaveOut(configureEvent);
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using NoTiming.Application.Contracts.Access;
 using NoTiming.IntegrationTests.Authentication.Harness;
 using Testcontainers.MongoDb;
 
@@ -6,9 +7,25 @@ namespace NoTiming.IntegrationTests.Infrastructure;
 
 public sealed class NoTimingIntegrationFixture : IAsyncLifetime
 {
+    static readonly IntegrationUser Manager = new("manager@example.test", "manager", "Integration Manager");
+
     readonly ConcurrentDictionary<string, Task<string>> _sessions = new(StringComparer.OrdinalIgnoreCase);
+    readonly Lazy<Task> _managerSeed;
     MongoDbContainer? _mongo;
     NoTimingProcess? _noTiming;
+
+    public NoTimingIntegrationFixture()
+    {
+        _managerSeed = new(
+            () =>
+                new MongoAccess(MongoConnectionString).SeedUserAsync(
+                    AccountTestData.NewId(),
+                    Manager.Email,
+                    proved: false,
+                    [UserRoles.MANAGER]
+                )
+        );
+    }
 
     public Uri NoTimingBaseUrl => _noTiming?.BaseUrl ?? throw new InvalidOperationException("NoTiming is not started.");
 
@@ -25,6 +42,13 @@ public sealed class NoTimingIntegrationFixture : IAsyncLifetime
     internal Task<string> SignInAsync(IntegrationUser user)
     {
         return _sessions.GetOrAdd(user.Email, _ => SignInCoreAsync(user));
+    }
+
+    /// <summary>The session cookie of a manager, who may set up and operate every event. A scenario's own setup is done as this person.</summary>
+    internal async Task<string> SignInManagerAsync()
+    {
+        await _managerSeed.Value;
+        return await SignInAsync(Manager);
     }
 
     public async Task InitializeAsync()

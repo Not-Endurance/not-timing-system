@@ -1,11 +1,21 @@
 @using NoTiming.Application
 @using NoTiming.Application.Contracts
 @using NoTiming.Ui.Blazor.Layout.Drawer
+@using NC.Blazor.Client.Authentication.Components
 @using NC.Blazor.Components.Layout
 
 @inherits MainLayoutBehind
 
-<NLayout Watermark="@LayoutWatermark" MenuTitle="@Main_menu_string">
+<NAccountLayout Watermark="@LayoutWatermark"
+                AccountName="@WelcomeName"
+                IsPasskeySupported
+                OnSessionChanged="OpenHomeSafe">
+
+    <AccountItems>
+        <NNavLink Endpoint="@PROFILE_PAGE" MenuItem="true">
+            <MudText Typo="Typo.body2" Color="Color.Primary">@Profile_page_string</MudText>
+        </NNavLink>
+    </AccountItems>
 
     <Drawer>
         <NavMenu />
@@ -15,4 +25,4 @@
         @Body
     </Content>
 
-</NLayout>
+</NAccountLayout>

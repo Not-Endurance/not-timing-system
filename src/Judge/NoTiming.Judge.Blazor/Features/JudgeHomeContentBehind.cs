@@ -1,8 +1,11 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Components.Authorization;
 using MudBlazor;
 using NC.Blazor.Components.Abstractions;
 using NC.Blazor.Dialogs;
 using NC.Blazor.Helpers;
 using NC.Domain.Exceptions;
+using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Application.Contracts.Socket;
@@ -15,6 +18,11 @@ namespace NoTiming.Judge.Blazor.Features;
 
 public class JudgeHomeContentBehind : NStatefulComponent
 {
+    ClaimsPrincipal _user = new();
+
+    [Inject]
+    AuthenticationStateProvider Authentication { get; set; } = default!;
+
     [Inject]
     protected IDialogService DialogService { get; set; } = default!;
 
@@ -33,11 +41,19 @@ public class JudgeHomeContentBehind : NStatefulComponent
     {
         await Observe(SocketService);
         await Observe(ActiveEventContext);
+        try
+        {
+            _user = (await Authentication.GetAuthenticationStateAsync()).User;
+        }
+        catch (Exception ex)
+        {
+            Handle(ex);
+        }
     }
 
     protected bool ShowStartButton(ConfigureEvent configureEvent)
     {
-        return !ActiveEventContext.IsActive(configureEvent);
+        return !ActiveEventContext.IsActive(configureEvent) && CanOperate(configureEvent);
     }
 
     protected bool ShowEditButton(ConfigureEvent configureEvent)
@@ -47,12 +63,12 @@ public class JudgeHomeContentBehind : NStatefulComponent
 
     protected bool ShowViewButton(ConfigureEvent configureEvent)
     {
-        return ActiveEventContext.IsActive(configureEvent);
+        return ActiveEventContext.IsActive(configureEvent) || !CanOperate(configureEvent);
     }
 
     protected bool ShowResetTimingButton(ConfigureEvent configureEvent)
     {
-        return SocketService.Event?.Id == configureEvent.Id;
+        return SocketService.Event?.Id == configureEvent.Id && CanOperate(configureEvent);
     }
 
     protected async Task Start(ConfigureEvent configureEvent)
@@ -110,5 +126,10 @@ public class JudgeHomeContentBehind : NStatefulComponent
         {
             Handle(ex);
         }
+    }
+
+    bool CanOperate(ConfigureEvent configureEvent)
+    {
+        return ConfigureEventAccess.CanOperate(_user, configureEvent);
     }
 }

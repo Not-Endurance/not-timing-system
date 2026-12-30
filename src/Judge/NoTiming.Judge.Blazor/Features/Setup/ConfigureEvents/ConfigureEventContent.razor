@@ -25,7 +25,10 @@
                     <MudItem xs="12" md="6">
                         <MudStack Spacing="8">
                             <KrudList T="Competition" TModel="CompetitionFormModel" TShell="CompetitionShell" Name="@Competitions_string" ReadOnly="@ReadOnly" />
-                            <KrudList T="Operator" TModel="OperatorFormModel" TShell="OperatorShell" Name="@Operators_string" ReadOnly="@ReadOnly" />
+                            @if (ShowOperators)
+                            {
+                                <KrudList T="Operator" TModel="OperatorFormModel" TShell="OperatorShell" Name="@Operators_string" ReadOnly="@ReadOnly" />
+                            }
                             <KrudList T="Loop" TModel="LoopFormModel" TShell="LoopShell" Name="@Loops_string" ReadOnly="@ReadOnly" />
                         </MudStack>
                     </MudItem>

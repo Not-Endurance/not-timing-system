@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NC.Storage.Mongo;
+using NoTiming.Api.Application.Features.Access;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
@@ -8,14 +10,15 @@ using NoTiming.Application.Contracts.Core.Models;
 
 namespace NoTiming.Api.Controllers;
 
-public class OfficialController : CrudControllerBase<OfficialModel>
+public class OfficialController : EventScopedControllerBase<OfficialModel>
 {
     public OfficialController(
         IFunctionLogger<OfficialController> logger,
         IMongoRepository<OfficialModel> officials,
-        ITelemetryService telemetry
+        ITelemetryService telemetry,
+        IEventAccess access
     )
-        : base(logger, officials, telemetry) { }
+        : base(logger, officials, telemetry, access) { }
 
     [HttpPost("officials")]
     public async Task<IActionResult> Create()
@@ -58,6 +61,7 @@ public class OfficialController : CrudControllerBase<OfficialModel>
     }
 
     [HttpGet("officials/{id:int}")]
+    [AllowAnonymous]
     public async Task<IActionResult> Read(int id)
     {
         var request = Request;
@@ -68,6 +72,7 @@ public class OfficialController : CrudControllerBase<OfficialModel>
     }
 
     [HttpGet("officials")]
+    [AllowAnonymous]
     public async Task<IActionResult> ReadMany()
     {
         var request = Request;

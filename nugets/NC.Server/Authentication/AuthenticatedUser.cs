@@ -23,6 +23,9 @@ public class AuthenticatedUser
     public string[] Roles { get; init; } = [];
 
     public bool HasPasskey { get; init; }
+
+    /// <summary>Whether a code proved the address. A row from before identity has an address that nobody proved.</summary>
+    public bool HasProvedEmail { get; init; }
 }
 
 /// <summary>
@@ -47,6 +50,7 @@ public sealed class AuthenticatedUser<TProfile> : AuthenticatedUser
             Surname = user.Surname,
             Roles = [.. user.Roles],
             HasPasskey = user.Passkeys is { Count: > 0 },
+            HasProvedEmail = user.IsProved,
             Profile = ProfileDocument.FromBson<TProfile>(user.Profile),
         };
     }

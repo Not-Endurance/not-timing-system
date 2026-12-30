@@ -51,11 +51,6 @@ internal sealed class FakeIdentityUsers : IIdentityUserRepository
         throw new NotSupportedException();
     }
 
-    public Task<List<IdentityUserDocument>> FindAll(CancellationToken cancellationToken)
-    {
-        return Task.FromResult(_stored.Values.Select(Copy).ToList());
-    }
-
     public Task UpdateProfile(
         int userId,
         string givenName,
@@ -79,7 +74,9 @@ internal sealed class FakeIdentityUsers : IIdentityUserRepository
         CancellationToken cancellationToken = default
     )
     {
-        return change(Copy(_stored[userId]));
+        return _stored.TryGetValue(userId, out var user)
+            ? change(Copy(user))
+            : Task.FromResult(IdentityResult.Failed(new IdentityError { Code = "UserNotFound" }));
     }
 
     public Task<IdentityResult> UpdateAsync(IdentityUserDocument user, CancellationToken cancellationToken)

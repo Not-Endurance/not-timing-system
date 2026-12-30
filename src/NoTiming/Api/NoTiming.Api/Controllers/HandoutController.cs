@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NC.Storage.Mongo;
+using NoTiming.Api.Application.Features.Access;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
@@ -8,14 +9,15 @@ using NoTiming.Application.Contracts.Core.Models;
 
 namespace NoTiming.Api.Controllers;
 
-public class HandoutController : CrudControllerBase<HandoutModel>
+public class HandoutController : EventScopedControllerBase<HandoutModel>
 {
     public HandoutController(
         IFunctionLogger<HandoutController> logger,
         IMongoRepository<HandoutModel> handouts,
-        ITelemetryService telemetry
+        ITelemetryService telemetry,
+        IEventAccess access
     )
-        : base(logger, handouts, telemetry) { }
+        : base(logger, handouts, telemetry, access) { }
 
     [HttpPost("handouts")]
     public async Task<IActionResult> Create()

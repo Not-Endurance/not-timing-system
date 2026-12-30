@@ -594,9 +594,6 @@
   <data name="Null_or_malformed_string" xml:space="preserve">
     <value>{0} value is missing or malformed. Please enter a correct value and try again</value>
   </data>
-  <data name="Main_menu_string" xml:space="preserve">
-    <value>Main Menu</value>
-  </data>
   <data name="Fast_string" xml:space="preserve">
     <value>Fast</value>
   </data>
@@ -1259,5 +1256,65 @@
   </data>
   <data name="Confirmation_code_string" xml:space="preserve">
     <value>Confirmation code</value>
+  </data>
+  <data name="User_roles_string" xml:space="preserve">
+    <value>User roles</value>
+  </data>
+  <data name="Admin_string" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="Admins_string" xml:space="preserve">
+    <value>Admins</value>
+  </data>
+  <data name="Owner_string" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="Owners_string" xml:space="preserve">
+    <value>Owners</value>
+  </data>
+  <data name="Manager_string" xml:space="preserve">
+    <value>Manager</value>
+  </data>
+  <data name="Managers_string" xml:space="preserve">
+    <value>Managers</value>
+  </data>
+  <data name="No_role_string" xml:space="preserve">
+    <value>No role</value>
+  </data>
+  <data name="Remove_role_string" xml:space="preserve">
+    <value>Remove role</value>
+  </data>
+  <data name="Change_role_of_0_string" xml:space="preserve">
+    <value>Change the role of {0}</value>
+  </data>
+  <data name="Search_by_email_string" xml:space="preserve">
+    <value>Search by email</value>
+  </data>
+  <data name="Nobody_found_string" xml:space="preserve">
+    <value>Nobody found. People appear here once they have registered.</value>
+  </data>
+  <data name="First_0_matches_string" xml:space="preserve">
+    <value>Showing the first {0} matches. Type more of the email to narrow them down.</value>
+  </data>
+  <data name="Nobody_has_this_role_string" xml:space="preserve">
+    <value>Nobody has this role.</value>
+  </data>
+  <data name="User_roles_no_access_string" xml:space="preserve">
+    <value>You do not have access to this page.</value>
+  </data>
+  <data name="Give_role_0_to_1_string" xml:space="preserve">
+    <value>Give the role {0} to {1}?</value>
+  </data>
+  <data name="Remove_role_0_from_1_string" xml:space="preserve">
+    <value>Remove the role {0} from {1}?</value>
+  </data>
+  <data name="Role_changed_string" xml:space="preserve">
+    <value>Role changed</value>
+  </data>
+  <data name="Role_not_changed_string" xml:space="preserve">
+    <value>The role was not changed, because access has changed since the page loaded. The lists are now up to date.</value>
+  </data>
+  <data name="Account_string" xml:space="preserve">
+    <value>Account</value>
   </data>
 </root>

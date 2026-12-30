@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NC.Application.CRUD.Ports;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
+using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Setup;
 using NoTiming.Application.Contracts.Setup.Models;
 
@@ -24,6 +26,7 @@ public class HorseController : ApiControllerBase
     }
 
     [HttpPost("horses")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Insert()
     {
         var request = Request;
@@ -37,6 +40,7 @@ public class HorseController : ApiControllerBase
     }
 
     [HttpPatch("horses")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Update()
     {
         var request = Request;
@@ -50,6 +54,7 @@ public class HorseController : ApiControllerBase
     }
 
     [HttpDelete("horses/{id:int}/safe")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> SafeDelete(int id)
     {
         var request = Request;
@@ -68,6 +73,7 @@ public class HorseController : ApiControllerBase
     }
 
     [HttpDelete("horses/{id:int}")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> Delete(int id)
     {
         var request = Request;
@@ -86,6 +92,7 @@ public class HorseController : ApiControllerBase
     }
 
     [HttpDelete("horses")]
+    [Authorize(Policy = AccessPolicies.MANAGER)]
     public async Task<IActionResult> DeleteMany()
     {
         var request = Request;

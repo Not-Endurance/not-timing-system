@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NC.Serialization.JSON;
 using NC.Server.RealtimeChange;
 using NoTiming.Application.Contracts;
+using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Application.Contracts.Shared;
 using NoTiming.EventBus.Features.Judge;
@@ -37,7 +38,8 @@ public static class NoTimingEventBusServices
     {
         endpoints
             .MapRealtimeHub<JudgeRpcHub>(ApplicationConstants.EventBusHub(ApplicationConstants.JUDGE_HUB))
-            .RequireCors(corsPolicyName);
+            .RequireCors(corsPolicyName)
+            .RequireAuthorization(AccessPolicies.OPERATE_EVENT);
         endpoints
             .MapRealtimeHub<WitnessRpcHub>(ApplicationConstants.EventBusHub(ApplicationConstants.WITNESS_HUB))
             .RequireCors(corsPolicyName);

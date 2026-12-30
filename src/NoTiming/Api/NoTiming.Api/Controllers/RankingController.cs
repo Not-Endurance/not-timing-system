@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NC.Storage.Mongo;
+using NoTiming.Api.Application.Features.Access;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
@@ -8,14 +10,15 @@ using NoTiming.Application.Contracts.Core.Models;
 
 namespace NoTiming.Api.Controllers;
 
-public class RankingController : CrudControllerBase<RankingModel>
+public class RankingController : EventScopedControllerBase<RankingModel>
 {
     public RankingController(
         IFunctionLogger<RankingController> logger,
         IMongoRepository<RankingModel> rankings,
-        ITelemetryService telemetry
+        ITelemetryService telemetry,
+        IEventAccess access
     )
-        : base(logger, rankings, telemetry) { }
+        : base(logger, rankings, telemetry, access) { }
 
     [HttpPost("rankings")]
     public async Task<IActionResult> Create()
@@ -58,6 +61,7 @@ public class RankingController : CrudControllerBase<RankingModel>
     }
 
     [HttpGet("rankings/{id:int}")]
+    [AllowAnonymous]
     public async Task<IActionResult> Read(int id)
     {
         var request = Request;
@@ -68,6 +72,7 @@ public class RankingController : CrudControllerBase<RankingModel>
     }
 
     [HttpGet("rankings")]
+    [AllowAnonymous]
     public async Task<IActionResult> ReadMany()
     {
         var request = Request;

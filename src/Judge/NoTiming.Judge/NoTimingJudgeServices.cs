@@ -1,6 +1,7 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using NC.Blazor.Client;
 using NC.Krud.ServiceRegistration;
 using NoTiming.Application;
 using NoTiming.Domain.Setup.Aggregates;
@@ -30,6 +31,6 @@ public static class NoTimingJudgeServices
             .RegisterAggregate<Horse>()
             .RegisterAggregate<Club>();
 
-        return services.AddNoTiming(configuration);
+        return services.AddNoTiming(configuration).NClientSideBlazor(configuration);
     }
 }

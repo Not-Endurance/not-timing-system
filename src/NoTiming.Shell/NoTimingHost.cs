@@ -5,6 +5,7 @@ using NC.Localization;
 using NC.Server.Authentication;
 using NC.Server.Authentication.Interface;
 using NC.Startup;
+using NoTiming.Api;
 using NoTiming.Application.Contracts;
 using NoTiming.Application.Contracts.Account;
 using NoTiming.ConnectionDiagnostics;
@@ -114,7 +115,7 @@ public static class NoTimingHost
         );
         app.MapNoTimingEventBus(NoTimingServices.CORS_POLICY_NAME);
         app.MapNoTimingAuthentication<NoTimingProfile>();
-        app.MapControllers();
+        app.MapNoTimingApi();
 
         LocalizationHelper.Configure(app.Services.GetRequiredService<IStringLocalizer>());
 

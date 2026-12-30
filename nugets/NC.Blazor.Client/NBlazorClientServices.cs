@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NC.Application.Configurations;
 using NC.Application.Print;
-using NC.Blazor.Client.Authentication;
+using NC.Blazor.Client.Authentication.Interface;
 using NC.Blazor.Client.Browser;
 using NC.Files.Abstractions;
 using NC.Print;
