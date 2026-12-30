@@ -16,6 +16,10 @@
     <ProjectReference Include="..\NoTiming\EventBus\NoTiming.EventBus\NoTiming.EventBus.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="NoTiming.Tests" />
+  </ItemGroup>
+
   <!--
     Local Debug runs: publish the Ui to obj/ui/wwwroot. It is deliberately not copied into this
     project's wwwroot, because static web asset discovery then fails on duplicate Razor library assets.

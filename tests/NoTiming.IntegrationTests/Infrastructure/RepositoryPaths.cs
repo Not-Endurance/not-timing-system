@@ -11,12 +11,14 @@ internal sealed class RepositoryPaths
     {
         Root = root;
         NoTimingProject = Path.Combine(root, "src", "NoTiming.Shell", "NoTiming.Shell.csproj");
+        UiWebRoot = Path.Combine(root, "src", "NoTiming", "Ui", "NoTiming.Ui", "wwwroot");
         DotnetHome = Path.Combine(root, ".tmp", "integration-dotnet-home");
         NuGetPackages = Path.Combine(root, ".tmp", "integration-nuget-packages");
     }
 
     public string Root { get; }
     public string NoTimingProject { get; }
+    public string UiWebRoot { get; }
     public string DotnetHome { get; }
     public string NuGetPackages { get; }
 

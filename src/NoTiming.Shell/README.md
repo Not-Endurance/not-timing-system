@@ -8,34 +8,17 @@ NoTiming hosts three things on one port:
 
 ## Run locally
 
-Visual Studio, Rider, or `dotnet run` can start these launch profiles from `Properties/launchSettings.json`:
+To start the Shell and Judge together, see [Debug](../../README.md#debug) in the repository README.
 
-| Profile       | Port  | Mongo connection string comes from             |
-| ------------- | ----- | ---------------------------------------------- |
-| `Development` | 11337 | environment variable (`mongodb://localhost:27017/nts`) |
-| `Staging`     | 11338 | user secrets (`nts-warp-staging`)              |
-| `Production`  | 11339 | user secrets (`nts-warp-production`)           |
+To start only the Shell, run the `Development` launch profile from Visual Studio, or run `dotnet run` in this directory. It needs Docker Desktop to be running. The profile:
 
-Start Mongo for `Development` from the repository root:
+- listens on port 11337
+- starts the `mongodb` service of `docker/compose.yaml` when nothing answers on `localhost:27017` (`START_LOCAL_MONGO`)
+- serves the Ui from a Debug build copy
+- opens `http://app.localhost:11337/ui/` in Visual Studio; `dotnet run` opens no browser
 
-```bash
-docker compose -f docker/compose.yaml up mongodb
-```
+Use the `app.localhost` address. Sign-in accepts requests only from `Authentication:AppOrigin`, so in Development a page opened on `localhost:11337` redirects there. Sign-in codes are printed to the Shell's console.
 
-`Development` also serves the Ui from a Debug build copy, and opens it in your browser once NoTiming is listening.
+## Connection string
 
-## Connection string secrets
-
-The `Staging` and `Production` profiles read `MONGO_CONNECTION_STRING` from user secrets. Each environment has its own secret id, `nts-warp-` followed by the lowercased environment name:
-
-```bash
-dotnet user-secrets set --id nts-warp-staging MONGO_CONNECTION_STRING "<staging connection string>"
-dotnet user-secrets set --id nts-warp-production MONGO_CONNECTION_STRING "<production connection string>"
-
-dotnet user-secrets list --id nts-warp-staging
-dotnet user-secrets remove MONGO_CONNECTION_STRING --id nts-warp-staging
-```
-
-The commands work from any directory. The secrets are stored per machine, in `%APPDATA%\Microsoft\UserSecrets\<id>\secrets.json` on Windows and `~/.microsoft/usersecrets/<id>/secrets.json` elsewhere. Do not commit connection strings to the repository.
-
-The profiles set `IS_LOCALHOST=true`, which loads these secrets. Deployed services don't set it, so they never read secrets from a developer's machine. If the secret is missing, NoTiming exits at startup with `MongoDB connection string is missing`.
+`Development` reads `MONGO_CONNECTION_STRING` from its launch profile. `IS_LOCALHOST=true` also loads the `nts-warp-development` user secrets, which take precedence. Deployed services don't set it, so they never read secrets from a developer's machine. If the connection string is missing, NoTiming exits at startup with `MongoDB connection string is missing`.

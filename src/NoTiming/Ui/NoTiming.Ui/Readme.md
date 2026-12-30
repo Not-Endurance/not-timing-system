@@ -11,14 +11,15 @@ Environment configuration files are loaded from:
 - `wwwroot/appsettings.Staging.json`
 - `wwwroot/appsettings.Production.json`
 
-Localhost-only overrides are loaded when running from localhost:
+Settings for the standalone dev server are loaded when the Ui is served from the root of localhost:
+- `localhostsettings.Development.json`
 - `localhostsettings.Staging.json`
 - `localhostsettings.Production.json`
 
-The `Development`, `Staging`, and `Production` launch profiles pass `?environment=...` so localhost can choose
-the target environment file while still running from `localhost`. If no environment is supplied, the client uses
-Blazor's configured application environment. Deployed builds are served by NoTiming, which sends the
-`Blazor-Environment` header from its own `ASPNETCORE_ENVIRONMENT`.
+They point at a NoTiming instance, because the dev server hosts no API. The `Development`, `Staging`, and `Production`
+launch profiles pass `?environment=...` to choose between them.
 
-Deployed builds do not set `RpcSettings.Host` or `NHttpSettings.Url`. They call the origin the UI is served from, which is
-the NoTiming instance. `localhostsettings.*.json` and `appsettings.Development.json` point at a NoTiming instance for localhost runs.
+When NoTiming serves the Ui, it writes its `ASPNETCORE_ENVIRONMENT` into `index.html` as a `client-environment` meta tag,
+and the page starts Blazor in that environment. A published client ignores the `Blazor-Environment` response header since
+.NET 10. The Ui then calls the origin it is served from, on localhost too, so the `appsettings.*.json` files do not set
+`RpcSettings.Host` or `NHttpSettings.Url`.

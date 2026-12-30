@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.StaticFiles;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
-using Microsoft.Extensions.Logging;
 
 namespace NC.Server.UiClient;
 
@@ -15,8 +13,7 @@ internal static class UiClientHosting
     {
         var prefix = UiPath.Normalize(settings.PathPrefix);
         var files = settings.FileProvider ?? app.Environment.WebRootFileProvider;
-        var headers = settings.ResponseHeaders.ToArray();
-        var index = new IndexPage(files, prefix);
+        var index = new IndexPage(files, prefix, settings.ClientEnvironment, settings.Origin);
 
         app.Use(
             async (context, next) =>
@@ -32,11 +29,6 @@ internal static class UiClientHosting
                 {
                     await next();
                     return;
-                }
-
-                foreach (var header in headers)
-                {
-                    context.Response.Headers[header.Key] = header.Value;
                 }
 
                 if (remaining.Value == "/index.html")
@@ -63,12 +55,6 @@ internal static class UiClientHosting
             }
         );
         app.MapFallback(prefix + "/{*path}", context => index.WriteAsync(context));
-
-        if (settings.OpenInBrowser)
-        {
-            var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("NC.Server.UiClient");
-            app.Lifetime.ApplicationStarted.Register(() => BrowserLauncher.Open(app, logger, prefix + "/"));
-        }
     }
 
     static async Task<bool> TryServePrecompressedAsync(HttpContext context, IFileProvider files, PathString remaining)
@@ -117,21 +103,31 @@ internal static class UiClientHosting
         return HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
     }
 
-    // The client's index.html with its base element pointed at the prefix. Read once, on first use.
+    // The client's index.html with its base element pointed at the prefix and its environment named. Read once, on first use.
     sealed class IndexPage
     {
         readonly IFileProvider _files;
         readonly string _prefix;
+        readonly string? _environment;
+        readonly string? _origin;
         string? _html;
 
-        public IndexPage(IFileProvider files, string prefix)
+        public IndexPage(IFileProvider files, string prefix, string? environment, string? origin)
         {
             _files = files;
             _prefix = prefix;
+            _environment = environment;
+            _origin = origin;
         }
 
         public async Task WriteAsync(HttpContext context)
         {
+            if (IsReadRequest(context) && LocalOrigin.RedirectFor(context.Request, _origin) is { } address)
+            {
+                context.Response.Redirect(address);
+                return;
+            }
+
             var html = IsReadRequest(context) ? await LoadAsync() : null;
             if (html is null)
             {
@@ -157,7 +153,8 @@ internal static class UiClientHosting
             }
 
             using var reader = new StreamReader(file.CreateReadStream());
-            _html = BaseHref.Rewrite(await reader.ReadToEndAsync(), _prefix);
+            var html = BaseHref.Rewrite(await reader.ReadToEndAsync(), _prefix);
+            _html = ClientEnvironmentMeta.Insert(html, _environment);
             return _html;
         }
     }

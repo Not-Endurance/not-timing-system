@@ -15,12 +15,18 @@ Dotnet 8 or later
 MAUI Blazor hybrid apps use MS's WebView2 in order to run natively. This might not be necessary, I don't  recall if VS installer handles it or you need to download manually. If you see a popup regarding WebView follow the instructions or download manually [here](https://developer.microsoft.com/en-us/microsoft-edge/webview2/?form=MA13LH). You may need ro reboot after installation.
 
 ## Debug
-1. Start the NoTiming API:
-   ```
-   // Execute in project root
-   docker compose -f docker/compose.yaml up -d
-   ```
-3. Startup `NoTiming.Judge.MAUI`
+The `Shell and Judge` launch profile starts both apps with one click in Visual Studio 17.11 or later.
+
+Set it up once:
+1. Enable **Multi-Project Launch Profiles** in **Tools > Options > Preview Features**.
+2. Open `src/not-timing-system.sln` and choose **Shell and Judge** in the startup dropdown.
+
+Then, with Docker Desktop running, press Start. The Shell starts MongoDB if it isn't running, and the browser opens `http://app.localhost:11337/ui/`. Judge waits on its splash screen until the Shell answers.
+
+Don't start the whole `docker/compose.yaml` first. Its `notiming` service uses the Shell's port, 11337. To start only MongoDB:
+```
+docker compose -f docker/compose.yaml up -d mongodb
+```
 
 ### Publish and run release build
 1. Using a shell-based terminal (git bash for example) scope to [Judge MAUI directory](https://github.com/Not-Endurance/not-timing-system/tree/develop/src-v2/Judge/NoTiming.Judge.MAUI) and run `./publish-windows.sh` - this will run `dotnet publish` and open the bin directory when complete.
