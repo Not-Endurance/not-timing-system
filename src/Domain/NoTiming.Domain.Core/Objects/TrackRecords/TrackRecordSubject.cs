@@ -98,7 +98,13 @@ public sealed record TrackRecordSubject
         var (athlete, horse) = (participation.Combination.Athlete, participation.Combination.Horse);
         return kind switch
         {
-            TrackRecordKind.Athlete => Create(athlete.Id, athlete.Name, athlete.NameEnglish, athlete.FeiId, athlete.Country),
+            TrackRecordKind.Athlete => Create(
+                athlete.Id,
+                athlete.Name,
+                athlete.NameEnglish,
+                athlete.FeiId,
+                athlete.Country
+            ),
             TrackRecordKind.Horse => Create(horse.Id, horse.Name, horse.NameEnglish, horse.FeiId, null),
             _ => throw GuardHelper.Exception($"Unknown track record kind '{kind}'"),
         };

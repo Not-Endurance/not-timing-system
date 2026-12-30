@@ -43,7 +43,9 @@ public sealed class TrackRecordTests : IClassFixture<NoTimingIntegrationFixture>
         using var api = new NoTimingApiDriver(_fixture);
         await CreateEvent(api, PAST_EVENT, RIDE, DateTimeOffset.UtcNow.AddDays(-30), isOver: true);
         await CreateEvent(api, RUNNING_EVENT, RIDE + 1, DateTimeOffset.UtcNow, isOver: false);
-        var cookie = await _fixture.SignInAsync(new IntegrationUser("track-record@example.test", "track-record", "Member"));
+        var cookie = await _fixture.SignInAsync(
+            new IntegrationUser("track-record@example.test", "track-record", "Member")
+        );
 
         var athletes = await Read<TrackRecordSubjectModel[]>("api/track-records/athlete", cookie);
         var athlete = await Read<TrackRecordModel>($"api/track-records/athlete/{ATHLETE}", cookie);
@@ -65,7 +67,9 @@ public sealed class TrackRecordTests : IClassFixture<NoTimingIntegrationFixture>
     [Fact]
     public async Task Read_WhenKindIsUnknown_ShouldBeBadRequest()
     {
-        var cookie = await _fixture.SignInAsync(new IntegrationUser("track-record-kind@example.test", "track-record-kind", "Member"));
+        var cookie = await _fixture.SignInAsync(
+            new IntegrationUser("track-record-kind@example.test", "track-record-kind", "Member")
+        );
 
         using var response = await Get("api/track-records/club", cookie);
 

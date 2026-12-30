@@ -26,8 +26,7 @@ public class NavMenuBehind : NStatefulComponent
     [CascadingParameter(Name = "CloseResponsiveDrawer")]
     Func<Task>? CloseResponsiveDrawer { get; set; }
 
-    protected bool ShowSnapshots =>
-        HasActiveEvent && UiAccessPolicy.CanViewSnapshots(AccessState.AccessLevel);
+    protected bool ShowSnapshots => HasActiveEvent && UiAccessPolicy.CanViewSnapshots(AccessState.AccessLevel);
     protected bool ShowUserRoles =>
         UserRoleHierarchy.Below(UserRoleHierarchy.HighestOf(ProfileContext.User?.Roles ?? [])).Count > 0;
     protected bool ShowStaff => ShowSnapshots || ShowUserRoles;

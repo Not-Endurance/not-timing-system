@@ -31,7 +31,13 @@ public class TrackRecordContentBehind : NComponent
     protected bool IsEveryRideOpen => Record != null && _openRides.Count == Record.Entries.Count;
     protected decimal PrintFontScale { get; set; } = DEFAULT_PRINT_SCALE;
     protected IReadOnlyList<NPrintPanelAction> PrintActions =>
-        [NPrintPanelAction.PrintPdf(NC.Localization.NStrings.Print_string, CreatePrintRequest, Icons.Material.Outlined.Print)];
+        [
+            NPrintPanelAction.PrintPdf(
+                NC.Localization.NStrings.Print_string,
+                CreatePrintRequest,
+                Icons.Material.Outlined.Print
+            ),
+        ];
 
     protected override async Task OnInitializedAsync()
     {
