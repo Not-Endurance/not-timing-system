@@ -5,9 +5,9 @@ using NC.Blazor.Helpers;
 using NC.Print;
 using NoTiming.Application.Contracts.Pdf;
 using NoTiming.Application.Contracts.Socket;
+using NoTiming.Blazor.Components.Print;
 using NoTiming.Domain.Core.Objects.Documents;
 using NoTiming.Judge.Blazor.Features.Core.Rankings.Protocols;
-using NoTiming.Judge.Blazor.Features.Print;
 
 namespace NoTiming.Judge.Blazor.Features.Core.Handouts;
 

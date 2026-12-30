@@ -7,11 +7,11 @@ using NC.Blazor.Helpers;
 using NC.Print;
 using NoTiming.Application.Contracts.Pdf;
 using NoTiming.Application.Contracts.Socket;
+using NoTiming.Blazor.Components.Print;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Objects.Documents;
 using NoTiming.Judge.Blazor.Features.Core.Rankings.CustomRanking;
 using NoTiming.Judge.Blazor.Features.Core.Rankings.Protocols;
-using NoTiming.Judge.Blazor.Features.Print;
 using NoTiming.Judge.Blazor.Layout.Drawer.Deactivate;
 using static NoTiming.Judge.Blazor.JudgeRoutes;
 

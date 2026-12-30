@@ -1,0 +1,56 @@
+@using NC.Blazor.Components.Input
+@using NC.Blazor.Components.Print
+@using NoTiming.Blazor.Components.TrackRecords
+@using NoTiming.Domain.Core.Objects.TrackRecords
+
+@attribute [Route(TRACK_RECORD_PAGE)]
+@attribute [Authorize]
+@inherits TrackRecordContentBehind
+
+<NContent Title="@Track_record_string">
+    <Main>
+        <MudStack Spacing="4">
+            <MudToggleGroup T="TrackRecordKind"
+                            Value="@Kind"
+                            ValueChanged="SelectKind"
+                            SelectionMode="SelectionMode.SingleSelection"
+                            Color="Color.Primary"
+                            Delimiters="true">
+                <MudToggleItem Value="TrackRecordKind.Athlete" Text="@Athlete_string" />
+                <MudToggleItem Value="TrackRecordKind.Horse" Text="@Horse_string" />
+            </MudToggleGroup>
+
+            <NAutocomplete @key="Kind"
+                           T="TrackRecordSubject"
+                           Value="@Subject"
+                           ValueChanged="SelectSubject"
+                           SearchSafe="SearchSafe"
+                           Label="@Search_by_name_or_FEI_ID_string"
+                           Clearable>
+                <ItemTemplate Context="subject">
+                    <MudText>@subject</MudText>
+                    <MudText Typo="Typo.caption">
+                        @string.Join(", ", new[] { subject?.FeiId, subject?.Country?.ToString() }.Where(x => !string.IsNullOrWhiteSpace(x)))
+                    </MudText>
+                </ItemTemplate>
+            </NAutocomplete>
+
+            @if (IsLoading)
+            {
+                <NSkeleton Lines="6" />
+            }
+            else if (Record != null)
+            {
+                <NSwitch Value="@IsEveryRideOpen"
+                         ValueChanged="ToggleEveryRide"
+                         Label="@Show_phase_details_string" />
+
+                <TrackRecordComponent Record="Record" OpenRides="OpenRides" OnToggleSafe="ToggleRideSafe" />
+            }
+        </MudStack>
+    </Main>
+
+    <Rightbar>
+        <NPrintPanel @bind-Scale="PrintFontScale" Actions="@PrintActions" Disabled="@(Record == null)" />
+    </Rightbar>
+</NContent>

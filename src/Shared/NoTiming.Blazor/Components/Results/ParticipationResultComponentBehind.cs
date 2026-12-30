@@ -8,8 +8,6 @@ public class ParticipationResultComponentBehind : NComponent
 {
     protected bool HasRank => Entry.Rank != null;
     protected bool ShowTotals => Entry.Rank != null;
-    protected override bool ObserveBreakpointChanges => true;
-    protected bool UseInlineLayout => !IsMdAndDown;
 
     [Parameter, EditorRequired]
     public ParticipationResult Entry { get; set; } = default!;

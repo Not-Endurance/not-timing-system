@@ -5,15 +5,17 @@ using NC.Print;
 using NoTiming.Application.Contracts;
 using NoTiming.Application.Contracts.Pdf;
 using NoTiming.Blazor.Components.Results;
+using NoTiming.Blazor.Components.TrackRecords;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Objects.Documents;
+using NoTiming.Domain.Core.Objects.TrackRecords;
 
-namespace NoTiming.Judge.Blazor.Features.Print;
+namespace NoTiming.Blazor.Components.Print;
 
 public sealed class NoTimingPrintRequestFactory : INoTimingPrintRequestFactory, ITransient
 {
     const string HANDOUT_PAGE_MARGIN = "6mm 6mm 10mm 6mm";
-    const string RANKLIST_PAGE_MARGIN = "10mm 10mm 12mm 10mm";
+    const string LIST_PAGE_MARGIN = "10mm 10mm 12mm 10mm";
 
     readonly INHtmlComponentRenderer _renderer;
 
@@ -58,7 +60,25 @@ public sealed class NoTimingPrintRequestFactory : INoTimingPrintRequestFactory, 
     )
     {
         var html = await RenderResult(document, leftLogo, rightLogo);
-        return CreateRanklistRequest(fileName, html, context);
+        return CreateListRequest(Ranklist_string, fileName, html, context, LogoConstants.NoTiming);
+    }
+
+    public async Task<NPrintDocumentRequest> CreateTrackRecord(
+        TrackRecord record,
+        IReadOnlySet<int> openRides,
+        NPrintPanelContext context,
+        string fileName,
+        string backdropImage
+    )
+    {
+        var html = await _renderer.Render<TrackRecordComponent>(
+            new Dictionary<string, object?>
+            {
+                [nameof(TrackRecordComponent.Record)] = record,
+                [nameof(TrackRecordComponent.OpenRides)] = openRides,
+            }
+        );
+        return CreateListRequest(Track_record_string, fileName, html, context, backdropImage);
     }
 
     async Task<string> RenderResult(ResultsDocument document, string? leftLogo, string? rightLogo)
@@ -89,21 +109,27 @@ public sealed class NoTimingPrintRequestFactory : INoTimingPrintRequestFactory, 
         return html.ToString();
     }
 
-    static NPrintDocumentRequest CreateRanklistRequest(string fileName, string html, NPrintPanelContext context)
+    static NPrintDocumentRequest CreateListRequest(
+        string title,
+        string fileName,
+        string html,
+        NPrintPanelContext context,
+        string backdropImage
+    )
     {
         return new NPrintDocumentRequest
         {
-            Title = Ranklist_string,
+            Title = title,
             FileName = EnsureExtension(fileName, ".pdf"),
             Html = html,
             FooterText = GeneratedByText,
-            BackdropImage = LogoConstants.NoTiming,
+            BackdropImage = backdropImage,
             Page = new NPrintPageOptions
             {
                 PaperFormat = NPrintPaperFormat.A4,
                 Orientation = NPrintOrientation.Portrait,
                 Scale = context.Scale,
-                Margin = RANKLIST_PAGE_MARGIN,
+                Margin = LIST_PAGE_MARGIN,
             },
         };
     }
@@ -128,5 +154,15 @@ public interface INoTimingPrintRequestFactory
         string fileName,
         string? leftLogo,
         string? rightLogo
+    );
+
+    /// <param name="openRides">The ids of the participations printed with their phases.</param>
+    /// <param name="backdropImage">The path of the logo behind the page, in the app that prints.</param>
+    Task<NPrintDocumentRequest> CreateTrackRecord(
+        TrackRecord record,
+        IReadOnlySet<int> openRides,
+        NPrintPanelContext context,
+        string fileName,
+        string backdropImage
     );
 }
