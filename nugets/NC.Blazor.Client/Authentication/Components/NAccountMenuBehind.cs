@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using NC.Blazor.Client.Authentication.Interface;
 using NC.Blazor.Components.Abstractions;
 using static NC.Localization.NStrings;
@@ -18,10 +19,19 @@ public class NAccountMenuBehind : NComponent
     [Inject]
     AuthenticationStateProvider Authentication { get; set; } = default!;
 
+    [Inject]
+    IServiceProvider Services { get; set; } = default!;
+
     protected bool IsLoaded { get; private set; }
 
-    /// <summary>When the server can't be asked who is signed in, the menu stays, so the person can still sign out.</summary>
-    protected bool IsSignedIn => _user == null || _user.Identity?.IsAuthenticated == true;
+    /// <summary>
+    /// When the server can't be asked who is signed in, a session the app itself keeps is the answer, so the person can still
+    /// sign out.
+    /// </summary>
+    protected bool IsSignedIn =>
+        _user == null
+            ? Services.GetService<IStoredSession>()?.IsSignedIn == true
+            : _user.Identity?.IsAuthenticated == true;
 
     protected string Label =>
         FirstNonEmpty(Name, _user?.FindFirst(ClaimTypes.GivenName)?.Value, _user?.Identity?.Name) ?? Account_string;

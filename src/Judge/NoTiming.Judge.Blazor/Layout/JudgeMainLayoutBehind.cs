@@ -13,6 +13,8 @@ namespace NoTiming.Judge.Blazor.Layout;
 /// </summary>
 public class JudgeMainLayoutBehind : LayoutComponentBase, IDisposable
 {
+    bool _isDisposed;
+
     [Inject]
     NEnvironment Environment { get; set; } = default!;
 
@@ -48,12 +50,18 @@ public class JudgeMainLayoutBehind : LayoutComponentBase, IDisposable
     protected override async Task OnInitializedAsync()
     {
         await Session.Restore();
+        if (_isDisposed)
+        {
+            return;
+        }
+
         Session.Changed += HandleSessionChanged;
         IsRestored = true;
     }
 
     public void Dispose()
     {
+        _isDisposed = true;
         Session.Changed -= HandleSessionChanged;
         GC.SuppressFinalize(this);
     }
