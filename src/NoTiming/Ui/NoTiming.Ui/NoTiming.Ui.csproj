@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="localhostsettings.Development.json" />
     <EmbeddedResource Include="localhostsettings.Staging.json" />
     <EmbeddedResource Include="localhostsettings.Production.json" />
   </ItemGroup>

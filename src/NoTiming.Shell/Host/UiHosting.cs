@@ -1,4 +1,6 @@
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
+using NC.Server.Authentication.Settings;
 using NC.Server.UiClient;
 using NoTiming.Application.Contracts;
 
@@ -16,17 +18,19 @@ internal static class UiHosting
         {
             settings.FileProvider = localUi;
             settings.PathPrefix = ApplicationConstants.UI;
-            settings.ResponseHeaders["Blazor-Environment"] = app.Environment.EnvironmentName;
-            settings.OpenInBrowser = ResolveOpenInBrowser();
+            settings.ClientEnvironment = app.Environment.EnvironmentName;
+            settings.Origin = ResolveLocalOrigin(app);
         });
 
         return app;
     }
 
-    // Set to true by the local launch profiles. Unset elsewhere, so tests and deployed hosts never open a browser.
-    static bool ResolveOpenInBrowser()
+    // Development only: sign-in accepts requests from AppOrigin alone, so a page opened on localhost moves there.
+    static string? ResolveLocalOrigin(WebApplication app)
     {
-        return bool.TryParse(Environment.GetEnvironmentVariable("OPEN_BROWSER"), out var open) && open;
+        return app.Environment.IsDevelopment()
+            ? app.Services.GetRequiredService<IOptions<AuthenticationSettings>>().Value.AppOrigin
+            : null;
     }
 
     // Development only: WITNESS_UI_PATH serves a locally published UI instead of this project's wwwroot.

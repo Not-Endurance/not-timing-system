@@ -28,3 +28,5 @@ jobs:
           dotnet test tests/NoTiming.Domain.Core.Tests/NoTiming.Domain.Core.Tests.csproj --configuration ${{ env.CONFIGURATION }} -v:m
           dotnet test tests/NoTiming.Domain.Setup.Tests/NoTiming.Domain.Setup.Tests.csproj --configuration ${{ env.CONFIGURATION }} -v:m
           dotnet test tests/NoTiming.Tests/NoTiming.Tests.csproj --configuration ${{ env.CONFIGURATION }} -v:m
+          dotnet test tests/NoTiming.Judge.Tests/NoTiming.Judge.Tests.csproj --configuration ${{ env.CONFIGURATION }} -v:m
+          dotnet test tests/NoTiming.Ui.Application.Tests/NoTiming.Ui.Application.Tests.csproj --configuration ${{ env.CONFIGURATION }} -v:m

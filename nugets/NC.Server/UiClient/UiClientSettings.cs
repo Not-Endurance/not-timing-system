@@ -11,9 +11,11 @@ public class UiClientSettings
     // redirects there. Required.
     public string PathPrefix { get; set; } = string.Empty;
 
-    // Headers added to every response for the client.
-    public Dictionary<string, string> ResponseHeaders { get; set; } = new();
+    // The environment the client runs in, for example "Development". Written into index.html as a client-environment meta
+    // tag, because a published WebAssembly client can't read it from a response header. Null writes no tag.
+    public string? ClientEnvironment { get; set; }
 
-    // Open the client in the default browser once the server is listening, at the address it is bound to. Off by default.
-    public bool OpenInBrowser { get; set; }
+    // The local origin the client is used from, for example "http://app.localhost:11337". A page opened on another
+    // loopback host is redirected there; pages opened from other machines are not. Null redirects nothing.
+    public string? Origin { get; set; }
 }

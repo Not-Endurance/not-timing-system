@@ -32,7 +32,9 @@
     <script>
         const queryEnvironment = new URLSearchParams(window.location.search).get("environment");
         const supportedEnvironments = ["Development", "Staging", "Production"];
-        const environment = supportedEnvironments.includes(queryEnvironment) ? queryEnvironment : null;
+        // The Shell names its environment in this tag. The standalone dev server has no tag and uses the query.
+        const hostEnvironment = document.querySelector('meta[name="client-environment"]')?.content;
+        const environment = supportedEnvironments.includes(queryEnvironment) ? queryEnvironment : hostEnvironment;
         Blazor.start(environment ? { environment: environment } : {});
     </script>
 </body>
