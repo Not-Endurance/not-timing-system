@@ -1,0 +1,85 @@
+@using NoTiming.Blazor.Components.Results
+
+@inherits TrackRecordComponentBehind
+
+<div class="print-document track-record">
+    <section class="results-print-section">
+        <MudStack AlignItems="AlignItems.Center" Spacing="0" Class="mb-3">
+            <NHeadline2 Content="@Record.Subject.GetDisplayName()" />
+            <MudText Typo="Typo.subtitle2">@SubjectDetails</MudText>
+        </MudStack>
+
+        @foreach (var entry in Record.Entries)
+        {
+            var participation = entry.Participation;
+            var combination = participation.Combination;
+            var englishNames = participation.Competition.EnglishNames;
+            var isOpen = OpenRides.Contains(participation.Id);
+
+            <div @key="participation.Id" class="print-avoid-break">
+                <ParticipationRowComponent Participation="participation" ShowTable="isOpen">
+                    <Header>
+                        @if (IsInteractive)
+                        {
+                            <button type="button"
+                                    class="track-record-ride mud-typography mud-typography-button results-row-identity-item"
+                                    title="@Click_for_details_string"
+                                    aria-expanded="@(isOpen ? "true" : "false")"
+                                    @onclick="() => OnToggleSafe.InvokeAsync(participation.Id)">
+                                @FormatRide(entry)
+                            </button>
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.button" Class="results-row-identity-item">@FormatRide(entry)</MudText>
+                        }
+
+                        @if (entry.Placings.Count > 0)
+                        {
+                            <MudText Typo="Typo.button" Class="results-row-identity-item">
+                                @Rank_string: @FormatPlacings(entry)
+                            </MudText>
+                        }
+
+                        <MudText Typo="Typo.button" Class="results-row-identity-item">
+                            @combination.Athlete.GetDisplayName(englishNames)
+                        </MudText>
+
+                        <MudText Typo="Typo.button" Class="results-row-identity-item">
+                            @combination.Horse.GetDisplayName(englishNames)
+                        </MudText>
+
+                        <MudText Typo="Typo.button" Class="results-row-identity-item">
+                            @combination.Distance @km_string
+                        </MudText>
+                    </Header>
+                </ParticipationRowComponent>
+            </div>
+        }
+    </section>
+</div>
+
+<style>
+    /* Every part of the row matters here, so it takes another line instead of being cut. */
+    .track-record .results-row-identity {
+        flex-wrap: wrap;
+        row-gap: 0;
+    }
+
+    .track-record .results-row-identity-item {
+        white-space: normal;
+        text-align: start;
+    }
+
+    .track-record-ride {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--mud-palette-primary);
+        cursor: pointer;
+    }
+
+    .participation-table .mud-button-label {
+        font-weight: normal !important;
+    }
+</style>

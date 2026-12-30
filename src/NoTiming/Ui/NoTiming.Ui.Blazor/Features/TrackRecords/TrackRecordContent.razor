@@ -1,0 +1,72 @@
+@using NC.Blazor.Components.Input
+@using NC.Blazor.Components.Print
+@using NoTiming.Blazor.Components.TrackRecords
+@using NoTiming.Domain.Core.Objects.TrackRecords
+
+@attribute [Route(TRACK_RECORD_PAGE)]
+@attribute [Authorize]
+@inherits TrackRecordContentBehind
+
+<NContent Title="@Track_record_string"
+          Class="track-record-page"
+          IsEmpty="@IsEmpty"
+          EmptyMessage="@Select_athlete_or_horse_string">
+    <Main>
+        @if (IsLoading)
+        {
+            <NSkeleton Lines="6" />
+        }
+        else if (Record != null)
+        {
+            <TrackRecordComponent Record="Record" OpenRides="OpenRides" OnToggleSafe="ToggleRideSafe" />
+        }
+    </Main>
+
+    <Rightbar>
+        <MudStack Spacing="4">
+            <MudToggleGroup T="TrackRecordKind"
+                            Value="@Kind"
+                            ValueChanged="SelectKindSafe"
+                            SelectionMode="SelectionMode.SingleSelection"
+                            Color="Color.Primary"
+                            Delimiters="true">
+                <MudToggleItem Value="TrackRecordKind.Athlete" Text="@Athlete_string" />
+                <MudToggleItem Value="TrackRecordKind.Horse" Text="@Horse_string" />
+            </MudToggleGroup>
+
+            <NAutocomplete @key="Kind"
+                           T="TrackRecordSubject"
+                           Value="@Subject"
+                           ValueChanged="SelectSubjectSafe"
+                           SearchSafe="SearchSafe"
+                           Label="@Search_by_name_or_FEI_ID_string"
+                           MaxItems="100"
+                           Clearable>
+                <ItemTemplate Context="subject">
+                    <MudText>@subject</MudText>
+                    <MudText Typo="Typo.caption">
+                        @string.Join(", ", new[] { subject?.FeiId, subject?.Country?.ToString() }.Where(x => !string.IsNullOrWhiteSpace(x)))
+                    </MudText>
+                </ItemTemplate>
+            </NAutocomplete>
+
+            @if (Record != null)
+            {
+                <NSwitch Value="@IsEveryRideOpen"
+                         ValueChanged="ToggleEveryRideSafe"
+                         Label="@Show_phase_details_string" />
+            }
+
+            <NPrintPanel @bind-Scale="PrintFontScale" Actions="@PrintActions" Disabled="@(Record == null)" />
+        </MudStack>
+    </Rightbar>
+</NContent>
+
+<style>
+    /* On a phone the sidebar comes after the content, but here it must be used first. */
+    @@media (max-width: 959.98px) {
+        .track-record-page > .n-content-rightbar {
+            order: -1;
+        }
+    }
+</style>

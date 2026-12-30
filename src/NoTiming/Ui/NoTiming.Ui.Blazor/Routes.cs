@@ -11,6 +11,7 @@ public static class Routes
     public const string PROFILE_PAGE = "profile";
     public const string USER_ROLES_PAGE = "user-roles";
     public const string REGISTER_PAGE = "register";
+    public const string TRACK_RECORD_PAGE = "track-record";
     public const string PAST_EVENTS_PAGE = "past-events";
     public const string PAST_EVENT_DETAILS_PAGE = "past-events/{eventId:int}";
 }

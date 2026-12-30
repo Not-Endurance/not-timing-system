@@ -371,6 +371,14 @@ namespace NoTiming.Shared.Localization
         public static string Remove_role_0_from_1_string => LocalizeString(nameof(Remove_role_0_from_1_string));
         public static string Role_changed_string => LocalizeString(nameof(Role_changed_string));
         public static string Role_not_changed_string => LocalizeString(nameof(Role_not_changed_string));
+        public static string Track_record_string => LocalizeString(nameof(Track_record_string));
+        public static string Guest_string => LocalizeString(nameof(Guest_string));
+        public static string Member_string => LocalizeString(nameof(Member_string));
+        public static string Staff_string => LocalizeString(nameof(Staff_string));
+        public static string Show_phase_details_string => LocalizeString(nameof(Show_phase_details_string));
+        public static string Click_for_details_string => LocalizeString(nameof(Click_for_details_string));
+        public static string Select_athlete_or_horse_string => LocalizeString(nameof(Select_athlete_or_horse_string));
+        public static string Search_by_name_or_FEI_ID_string => LocalizeString(nameof(Search_by_name_or_FEI_ID_string));
     }
 }
 #pragma warning restore NA0004

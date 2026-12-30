@@ -28,6 +28,11 @@ Deployable hosts and the capabilities they are built from.
 - **Event operator** - a user linked as an operator of an event. Operates that event, from its setup to its results, and no other.
 - **Staff** - a manager or higher, or an operator of any event. Reads the user directory, and which user an athlete is linked to. Any signed-in user reads the registries and every event setup, without the linked users.
 
+## Track record
+- **Track record** - every ride of one athlete or horse in past events, computed from the rankings. Any signed-in user reads it.
+- **Track record subject** - the athlete or horse a track record is about. It is told apart by its id, or by its name when an old event stored the id as 0.
+- **Ride** - one participation in a track record, with its place in every ranking it counts in.
+
 ## Persistence
 - **Repository** - a class that reads and writes one collection. Services depend on its interface, so the store behind it can change with minimal change to them. Named `*Repository`, not `*Store`.
 - **Document** - the shape of a row as stored in MongoDB. It carries no database attributes; how it is stored is set by a class map in `Stores/MongoDB/Mapping`.

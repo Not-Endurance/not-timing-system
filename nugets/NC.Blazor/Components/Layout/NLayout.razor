@@ -24,7 +24,8 @@
 
         <MudMainContent>
             <CascadingValue Value="@Theme.ThemeProvider">
-                <MudContainer MaxWidth="MaxWidth.Large" Class="py-4">
+                @* MudBlazor has no width between 1280 and 1920 pixels. This one fits a phase table beside a sidebar. *@
+                <MudContainer MaxWidth="MaxWidth.False" Class="py-4" Style="max-width:1400px">
                     <div class="n-route-focus-target" tabindex="-1">
                         @Content
                     </div>

@@ -9,6 +9,7 @@ using NoTiming.Api.Application.Features.Access;
 using NoTiming.Api.Application.Features.ManageUserRoles;
 using NoTiming.Api.Application.Features.Participations;
 using NoTiming.Api.Application.Features.Snapshots;
+using NoTiming.Api.Application.Features.TrackRecords;
 using NoTiming.Api.Application.Features.Ui.Authorization;
 using NoTiming.Api.Application.Mongo.Mapping;
 using NoTiming.Api.Application.Mongo.Repositories;
@@ -30,6 +31,7 @@ public static class NoTimingApiApplicationServices
         services.AddSingleton<EventWriteLocks>();
         services.AddScoped<ParticipationApiService>();
         services.AddScoped<SnapshotApiService>();
+        services.AddScoped<TrackRecordService>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<NoTiming.Api.Application.Event.EventFinalizationJob>();
 

@@ -1,0 +1,82 @@
+@using NoTiming.Blazor.Components.ParticipationTable
+
+@inherits ParticipationRowComponentBehind
+
+<MudStack Justify="Justify.FlexStart"
+          AlignItems="AlignItems.Center"
+          Class="mt-1 printable"
+          Spacing="0"
+          Style="width:100%;text-align:center">
+
+    <MudStack Row
+              Justify="Justify.FlexStart"
+              AlignItems="AlignItems.End"
+              Spacing="4"
+              Class="results-row-header">
+
+        <MudStack Row
+                  Justify="Justify.FlexStart"
+                  AlignItems="AlignItems.End"
+                  Spacing="4"
+                  Class="results-row-identity">
+            @Header
+        </MudStack>
+
+        @if (UseInlineLayout)
+        {
+            <ParticipationSummaryComponent Participation="Participation" ShowTotals="ShowTotals" />
+        }
+    </MudStack>
+
+    <MudDivider Class="mt-1" />
+
+    @if (ShowTable || !UseInlineLayout)
+    {
+        <MudStack Row Justify="Justify.FlexStart" AlignItems="AlignItems.Center" Class="results-row-body">
+            @if (ShowTable)
+            {
+                <ParticipationTable Phases="Participation.Phases"
+                                    Restrictions="Participation.Combination.Restrictions"
+                                    Number="Participation.Combination.Number" />
+            }
+
+            @if (!UseInlineLayout)
+            {
+                <ParticipationSummaryComponent Participation="Participation" ShowTotals="ShowTotals" />
+            }
+        </MudStack>
+    }
+</MudStack>
+
+<style>
+    .results-row-header {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .results-row-identity {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .results-row-rank {
+        flex: 0 0 50px;
+        min-width: 50px;
+    }
+
+    .results-row-identity-item {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* On a screen that is too narrow for the table, the table scrolls instead of leaving the page. */
+    @@media screen {
+        .results-row-body {
+            max-width: 100%;
+            overflow-x: auto;
+        }
+    }
+</style>

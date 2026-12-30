@@ -1317,4 +1317,28 @@
   <data name="Account_string" xml:space="preserve">
     <value>Account</value>
   </data>
+  <data name="Track_record_string" xml:space="preserve">
+    <value>Track Record</value>
+  </data>
+  <data name="Guest_string" xml:space="preserve">
+    <value>Guest</value>
+  </data>
+  <data name="Member_string" xml:space="preserve">
+    <value>Member</value>
+  </data>
+  <data name="Staff_string" xml:space="preserve">
+    <value>Staff</value>
+  </data>
+  <data name="Show_phase_details_string" xml:space="preserve">
+    <value>Show phase details</value>
+  </data>
+  <data name="Click_for_details_string" xml:space="preserve">
+    <value>Click for details</value>
+  </data>
+  <data name="Select_athlete_or_horse_string" xml:space="preserve">
+    <value>Select an athlete or a horse</value>
+  </data>
+  <data name="Search_by_name_or_FEI_ID_string" xml:space="preserve">
+    <value>Search by name or FEI ID</value>
+  </data>
 </root>

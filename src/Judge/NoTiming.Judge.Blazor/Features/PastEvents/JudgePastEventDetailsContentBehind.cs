@@ -7,10 +7,10 @@ using NC.Print;
 using NoTiming.Application.Contracts.PastEvents;
 using NoTiming.Application.Contracts.Pdf;
 using NoTiming.Blazor.Components.PastEvents;
+using NoTiming.Blazor.Components.Print;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Objects.Documents;
 using NoTiming.Judge.Blazor.Features.Core.Rankings.Protocols;
-using NoTiming.Judge.Blazor.Features.Print;
 
 namespace NoTiming.Judge.Blazor.Features.PastEvents;
 

@@ -4,9 +4,45 @@
 
 <MudNavMenu>
 
-    @if (HasActiveEvent)
+    <MudNavGroup Title="@Guest_string" Expanded="true">
+        <MudNavLink OnClick="OpenSelectEventDialog">@Select_event_string</MudNavLink>
+
+        @if (HasActiveEvent)
+        {
+            <MudNavGroup Title="@ActiveEventTitle" Expanded="true">
+                <NNavLink Endpoint="@STARTLIST_PAGE">
+                    <strong>@Startlist_string</strong>
+                </NNavLink>
+
+                <NNavLink Endpoint="@ARRIVELIST_PAGE">
+                    <strong>@Arrivelist_string</strong>
+                </NNavLink>
+
+                <NNavLink Endpoint="@PRESENTLIST_PAGE">
+                    <strong>@Presentlist_string</strong>
+                </NNavLink>
+
+                <NNavLink Endpoint="@PERFORMANCE_PAGE">
+                    <strong>@Performance_string</strong>
+                </NNavLink>
+            </MudNavGroup>
+        }
+
+        <NNavLink Endpoint="@PAST_EVENTS_PAGE">
+            <strong>@Past_events_string</strong>
+        </NNavLink>
+    </MudNavGroup>
+
+    @* Shown to everyone, so a visitor learns what an account gives. The pages lead a visitor to sign-in. *@
+    <MudNavGroup Title="@Member_string" Expanded="true">
+        <NNavLink Endpoint="@TRACK_RECORD_PAGE">
+            <strong>@Track_record_string</strong>
+        </NNavLink>
+    </MudNavGroup>
+
+    @if (ShowStaff)
     {
-        <MudNavGroup Title="@ActiveEventTitle" Expanded="true">
+        <MudNavGroup Title="@Staff_string" Expanded="true">
             @if (ShowSnapshots)
             {
                 <NNavLink Endpoint="@SNAPSHOT_PAGE">
@@ -14,38 +50,13 @@
                 </NNavLink>
             }
 
-            <NNavLink Endpoint="@STARTLIST_PAGE">
-                <strong>@Startlist_string</strong>
-            </NNavLink>
-
-            <NNavLink Endpoint="@ARRIVELIST_PAGE">
-                <strong>@Arrivelist_string</strong>
-            </NNavLink>
-
-            <NNavLink Endpoint="@PRESENTLIST_PAGE">
-                <strong>@Presentlist_string</strong>
-            </NNavLink>
-
-            <NNavLink Endpoint="@PERFORMANCE_PAGE">
-                <strong>@Performance_string</strong>
-            </NNavLink>
+            @if (ShowUserRoles)
+            {
+                <NNavLink Endpoint="@USER_ROLES_PAGE">
+                    <strong>@User_roles_string</strong>
+                </NNavLink>
+            }
         </MudNavGroup>
     }
 
-    <MudNavLink OnClick="OpenSelectEventDialog">@Select_event_string</MudNavLink>
-
-    <MudNavGroup Title="@History_string" Expanded="true">
-        <NNavLink Endpoint="@PAST_EVENTS_PAGE">
-            <strong>@Past_events_string</strong>
-        </NNavLink>
-    </MudNavGroup>
-
-    @if (ShowUserRoles)
-    {
-        <NNavLink Endpoint="@USER_ROLES_PAGE">
-            <strong>@User_roles_string</strong>
-        </NNavLink>
-    }
-
 </MudNavMenu>
- 

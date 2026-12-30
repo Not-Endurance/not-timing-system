@@ -28,6 +28,11 @@ public static class PdfFileNameHelper
         return $"{SanitizeName(name, $"ranklist-{rankingId}")}.pdf";
     }
 
+    public static string TrackRecordPdf(string name)
+    {
+        return $"{SanitizeName(name, "track-record")}.pdf";
+    }
+
     public static IReadOnlyList<(PdfNamedResult Result, string EntryName)> ResultPdfEntries(
         IEnumerable<PdfNamedResult> results
     )

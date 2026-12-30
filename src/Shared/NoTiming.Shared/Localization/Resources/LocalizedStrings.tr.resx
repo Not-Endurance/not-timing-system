@@ -1114,4 +1114,28 @@
   <data name="Account_string" xml:space="preserve">
     <value>Hesap</value>
   </data>
+  <data name="Track_record_string" xml:space="preserve">
+    <value>Yarışma geçmişi</value>
+  </data>
+  <data name="Guest_string" xml:space="preserve">
+    <value>Misafir</value>
+  </data>
+  <data name="Member_string" xml:space="preserve">
+    <value>Üye</value>
+  </data>
+  <data name="Staff_string" xml:space="preserve">
+    <value>Görevli</value>
+  </data>
+  <data name="Show_phase_details_string" xml:space="preserve">
+    <value>Etap ayrıntılarını göster</value>
+  </data>
+  <data name="Click_for_details_string" xml:space="preserve">
+    <value>Ayrıntılar için tıklayın</value>
+  </data>
+  <data name="Select_athlete_or_horse_string" xml:space="preserve">
+    <value>Bir sporcu veya at seçin</value>
+  </data>
+  <data name="Search_by_name_or_FEI_ID_string" xml:space="preserve">
+    <value>Ada veya FEI ID'ye göre ara</value>
+  </data>
 </root>
