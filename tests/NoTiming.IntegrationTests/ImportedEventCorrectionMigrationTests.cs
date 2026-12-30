@@ -94,11 +94,17 @@ public sealed class ImportedEventCorrectionMigrationTests : IAsyncLifetime
     [Fact]
     public async Task Up_WhenImportLostValues_ShouldRestoreCategoryDistanceClubAndRole()
     {
-        await SeedParticipation(1, VAKAREL_2024, 19, VAKAREL_START.AddHours(1), x =>
-        {
-            x["Category"] = "0";
-            x["Combination"]["Distance"] = "400";
-        });
+        await SeedParticipation(
+            1,
+            VAKAREL_2024,
+            19,
+            VAKAREL_START.AddHours(1),
+            x =>
+            {
+                x["Category"] = "0";
+                x["Combination"]["Distance"] = "400";
+            }
+        );
         await SeedRanking(11, VAKAREL_2024, "Senior", (1, 1));
         await SeedRanking(12, VAKAREL_2024, "JuniorOrYoungAdult", (1, 1));
         await SeedOfficial(1850457636, VAKAREL_2024, "VeterinaryCommissionMember");
@@ -120,11 +126,17 @@ public sealed class ImportedEventCorrectionMigrationTests : IAsyncLifetime
     {
         // The published result has 9:07:06 local time, and the import has 9:07:12.
         var start = new DateTime(2022, 6, 25, 3, 30, 0, DateTimeKind.Utc);
-        await SeedThreePhases(6, SHUMEN_CEI_2022, 6, start.AddHours(1), x =>
-        {
-            Arrive(x, 0, June2022(25, 7, 3, 8), June2022(25, 7, 7, 12));
-            x["Phases"][1]["StartTime"] = June2022(25, 7, 47, 12);
-        });
+        await SeedThreePhases(
+            6,
+            SHUMEN_CEI_2022,
+            6,
+            start.AddHours(1),
+            x =>
+            {
+                Arrive(x, 0, June2022(25, 7, 3, 8), June2022(25, 7, 7, 12));
+                x["Phases"][1]["StartTime"] = June2022(25, 7, 47, 12);
+            }
+        );
 
         await Migrate();
 
@@ -333,11 +345,17 @@ public sealed class ImportedEventCorrectionMigrationTests : IAsyncLifetime
             .Distinct();
         foreach (var id in participationIds)
         {
-            await SeedParticipation(id, 1970, 1, VAKAREL_START, x =>
-            {
-                x["Combination"]["Athlete"]["Name"] = $"Rider {id}";
-                change?.Invoke(x);
-            });
+            await SeedParticipation(
+                id,
+                1970,
+                1,
+                VAKAREL_START,
+                x =>
+                {
+                    x["Combination"]["Athlete"]["Name"] = $"Rider {id}";
+                    change?.Invoke(x);
+                }
+            );
         }
         var officialIds = restored
             .RootElement.GetProperty("officials")
@@ -369,28 +387,38 @@ public sealed class ImportedEventCorrectionMigrationTests : IAsyncLifetime
             id,
             startTime: start == null ? null : new DateTimeOffset(start.Value)
         );
-        return SeedParticipation(id, participation, x =>
-        {
-            x["Phases"][0]["Rest"] = 40;
-            if (start == null)
+        return SeedParticipation(
+            id,
+            participation,
+            x =>
             {
-                x["Phases"][0]["StartTime"] = BsonNull.Value;
+                x["Phases"][0]["Rest"] = 40;
+                if (start == null)
+                {
+                    x["Phases"][0]["StartTime"] = BsonNull.Value;
+                }
+                change?.Invoke(x);
             }
-            change?.Invoke(x);
-        });
+        );
     }
 
     Task SeedThreePhases(int id, int eventId, int number, DateTime start, Action<BsonDocument>? change = null)
     {
-        return SeedTwoPhases(id, eventId, number, start, x =>
-        {
-            var last = x["Phases"][1].DeepClone().AsBsonDocument;
-            last["_id"] = last["_id"].AsInt32 + 1;
-            x["Phases"].AsBsonArray.Add(last);
-            x["Phases"][1]["Rest"] = 40;
-            x["Phases"][1]["IsFinal"] = false;
-            change?.Invoke(x);
-        });
+        return SeedTwoPhases(
+            id,
+            eventId,
+            number,
+            start,
+            x =>
+            {
+                var last = x["Phases"][1].DeepClone().AsBsonDocument;
+                last["_id"] = last["_id"].AsInt32 + 1;
+                x["Phases"].AsBsonArray.Add(last);
+                x["Phases"][1]["Rest"] = 40;
+                x["Phases"][1]["IsFinal"] = false;
+                change?.Invoke(x);
+            }
+        );
     }
 
     Task SeedParticipation(int id, Participation participation, Action<BsonDocument>? change)
