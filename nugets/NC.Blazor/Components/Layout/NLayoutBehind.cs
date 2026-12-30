@@ -36,8 +36,9 @@ public class NLayoutBehind : LayoutComponentBase, IDisposable
     [Parameter]
     public RenderFragment? Drawer { get; set; }
 
+    /// <summary>Whether the startup services wait for a later render of the layout.</summary>
     [Parameter]
-    public string? MenuTitle { get; set; }
+    public bool IsStartupHeld { get; set; }
 
     protected override void OnInitialized()
     {
@@ -48,7 +49,7 @@ public class NLayoutBehind : LayoutComponentBase, IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || _hasStarted)
+        if (IsStartupHeld || _hasStarted)
         {
             return;
         }

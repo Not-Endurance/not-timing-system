@@ -36,6 +36,9 @@ public class NAccountMenuBehind : NComponent
     protected string Label =>
         FirstNonEmpty(Name, _user?.FindFirst(ClaimTypes.GivenName)?.Value, _user?.Identity?.Name) ?? Account_string;
 
+    /// <summary>The page the sign-in button opens, unless the app handles the button itself.</summary>
+    protected string? SignInPage => OnSignIn.HasDelegate ? null : AuthenticationContents.AUTHENTICATION;
+
     /// <summary>The name to show. Without it, the menu shows the name the session has.</summary>
     [Parameter]
     public string? Name { get; set; }
@@ -47,6 +50,10 @@ public class NAccountMenuBehind : NComponent
     /// <summary>Whether the app can use passkeys. If it can, the menu links to them.</summary>
     [Parameter]
     public bool IsPasskeySupported { get; set; }
+
+    /// <summary>Called when a visitor presses the sign-in button. Without it, the button opens the sign-in page.</summary>
+    [Parameter]
+    public EventCallback OnSignIn { get; set; }
 
     /// <summary>Called once the person is signed out.</summary>
     [Parameter]
@@ -64,6 +71,18 @@ public class NAccountMenuBehind : NComponent
         }
 
         IsLoaded = true;
+    }
+
+    protected async Task SignInSafe()
+    {
+        try
+        {
+            await OnSignIn.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Handle(ex);
+        }
     }
 
     protected async Task SignOutSafe()

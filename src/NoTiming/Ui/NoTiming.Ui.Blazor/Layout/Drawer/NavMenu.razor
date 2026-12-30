@@ -1,21 +1,8 @@
-@using NC.Blazor.Client.Authentication.Components
 @using NC.Blazor.Components.Layout
 
 @inherits NavMenuBehind
 
 <MudNavMenu>
-
-    <MudDrawerHeader>
-        <NAccountMenu Name="@WelcomeName" IsPasskeySupported OnSignedOut="OpenHome">
-            <Items>
-                <NNavLink Endpoint="@PROFILE_PAGE" MenuItem="true">
-                    <MudText Typo="Typo.body2" Color="Color.Primary">@Profile_page_string</MudText>
-                </NNavLink>
-            </Items>
-        </NAccountMenu>
-    </MudDrawerHeader>
-    
-    <MudDivider Class="my-2" />
 
     @if (HasActiveEvent)
     {

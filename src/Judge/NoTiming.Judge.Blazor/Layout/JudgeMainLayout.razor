@@ -2,35 +2,19 @@
 @using NoTiming.Application.Contracts
 @using NoTiming.Judge.Blazor.Layout.Drawer
 @using NC.Blazor.Client.Authentication.Components
-@using NC.Blazor.Components.Layout
 
 @inherits JudgeMainLayoutBehind
 
-@if (IsSignedIn)
-{
-    <NLayout Watermark="@LayoutWatermark" MenuTitle="@Main_menu_string">
+<NAccountLayout Watermark="@LayoutWatermark" IsSignInRequired OnSessionChanged="ReloadSafe">
 
-        <Drawer>
-            <JudgeNavMenu />
+    <Drawer>
+        <JudgeNavMenu />
 
-            <EventMenu />
-        </Drawer>
+        <EventMenu />
+    </Drawer>
 
-        <Content>
-            @Body
-        </Content>
+    <Content>
+        @Body
+    </Content>
 
-    </NLayout>
-}
-else if (IsRestored)
-{
-    <NTheme />
-
-    <MudContainer MaxWidth="MaxWidth.ExtraSmall" Class="py-16">
-        <MudText Typo="Typo.subtitle1" Class="mb-6">@LayoutWatermark</MudText>
-        <MudText Typo="Typo.h5" Class="mb-4">@Sign_in_string</MudText>
-        <NSignIn />
-    </MudContainer>
-
-    <NNotifier />
-}
+</NAccountLayout>

@@ -1,0 +1,45 @@
+@using MudBlazor
+@using NC.Blazor.Components.Layout
+
+@inherits NAccountLayoutBehind
+
+@if (IsReady)
+{
+    <NLayout Watermark="@Watermark" IsStartupHeld="@IsAppHeld">
+
+        <Drawer>
+            @* One block, because the side panel stretches a divider that is its direct child. *@
+            <div>
+                <MudDrawerHeader>
+                    <NAccountMenu Name="@AccountName"
+                                  Items="@AccountItems"
+                                  IsPasskeySupported="@IsPasskeySupported"
+                                  OnSignIn="SignInRequested"
+                                  OnSignedOut="HandleSignedOut" />
+                </MudDrawerHeader>
+
+                <MudDivider Class="my-2" />
+            </div>
+
+            @if (!IsAppHeld)
+            {
+                @Drawer
+            }
+        </Drawer>
+
+        <Content>
+            @if (IsAppHeld)
+            {
+                <MudContainer MaxWidth="MaxWidth.ExtraSmall">
+                    <MudText Typo="Typo.h5" Class="mb-4">@Sign_in_string</MudText>
+                    <NSignIn @key="SignInAttempt" IsPasskeySupported="@IsPasskeySupported" />
+                </MudContainer>
+            }
+            else
+            {
+                @Content
+            }
+        </Content>
+
+    </NLayout>
+}
