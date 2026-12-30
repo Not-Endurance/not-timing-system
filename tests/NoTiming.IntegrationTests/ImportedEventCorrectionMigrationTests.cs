@@ -13,7 +13,7 @@ using Testcontainers.MongoDb;
 
 namespace NoTiming.IntegrationTests;
 
-/// <summary>Runs the migration, as CD does, on past events that were imported with mistakes, and on one that was lost.</summary>
+/// <summary>Runs the migration, as CD does, on events that were imported with mistakes, and on one that was lost.</summary>
 public sealed class ImportedEventCorrectionMigrationTests : IAsyncLifetime
 {
     const string MIGRATION = "20261230120000-correct-imported-events.js";
@@ -122,16 +122,16 @@ public sealed class ImportedEventCorrectionMigrationTests : IAsyncLifetime
         var start = new DateTime(2022, 6, 25, 3, 30, 0, DateTimeKind.Utc);
         await SeedThreePhases(6, SHUMEN_CEI_2022, 6, start.AddHours(1), x =>
         {
-            Arrive(x, 0, Utc(25, 7, 3, 8), Utc(25, 7, 7, 12));
-            x["Phases"][1]["StartTime"] = Utc(25, 7, 47, 12);
+            Arrive(x, 0, June2022(25, 7, 3, 8), June2022(25, 7, 7, 12));
+            x["Phases"][1]["StartTime"] = June2022(25, 7, 47, 12);
         });
 
         await Migrate();
 
         var phases = (await ReadParticipation(6)).MapToEntity().Phases;
-        Assert.Equal(Utc(25, 6, 7, 6), phases[0].PresentTime!.ToDateTimeOffset().UtcDateTime);
-        Assert.Equal(Utc(25, 6, 47, 6), phases[1].StartTime!.ToDateTimeOffset().UtcDateTime);
-        Assert.Equal(Utc(25, 6, 47, 6), phases[0].GetOutTime()!.ToDateTimeOffset().UtcDateTime);
+        Assert.Equal(June2022(25, 6, 7, 6), phases[0].PresentTime!.ToDateTimeOffset().UtcDateTime);
+        Assert.Equal(June2022(25, 6, 47, 6), phases[1].StartTime!.ToDateTimeOffset().UtcDateTime);
+        Assert.Equal(June2022(25, 6, 47, 6), phases[0].GetOutTime()!.ToDateTimeOffset().UtcDateTime);
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public sealed class ImportedEventCorrectionMigrationTests : IAsyncLifetime
 
         var finished = (await ReadParticipation(69)).MapToEntity();
         Assert.True(finished.IsComplete());
-        Assert.Equal(Utc(26, 9, 6, 25), finished.Phases[1].ArriveTime!.ToDateTimeOffset().UtcDateTime);
+        Assert.Equal(June2022(26, 9, 6, 25), finished.Phases[1].ArriveTime!.ToDateTimeOffset().UtcDateTime);
         AssertFailedToQualify((await ReadParticipation(26)).MapToEntity(), FailToQualifyCode.GA);
         Assert.Equal([(26, 4), (69, 1)], await ReadPlaces(2140632000));
     }
@@ -153,7 +153,7 @@ public sealed class ImportedEventCorrectionMigrationTests : IAsyncLifetime
     [Fact]
     public async Task Up_WhenEliminationsDiffer_ShouldTakeThePublishedCode()
     {
-        await SeedThreePhases(1, SHUMEN_CEI_2022, 22, Utc(25, 4, 30, 0));
+        await SeedThreePhases(1, SHUMEN_CEI_2022, 22, June2022(25, 4, 30, 0));
         await SeedParticipation(2, 1471158099, 80, new DateTime(2023, 5, 13, 5, 30, 0, DateTimeKind.Utc));
 
         await Migrate();
@@ -501,7 +501,7 @@ public sealed class ImportedEventCorrectionMigrationTests : IAsyncLifetime
         Assert.Equal([code], Assert.IsType<FailedToQualify>(participation.Eliminated).FtqCodes);
     }
 
-    static DateTime Utc(int day, int hour, int minute, int second)
+    static DateTime June2022(int day, int hour, int minute, int second)
     {
         return new DateTime(2022, 6, day, hour, minute, second, DateTimeKind.Utc);
     }

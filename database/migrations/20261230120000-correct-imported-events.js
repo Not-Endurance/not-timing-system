@@ -11,12 +11,12 @@
 // - Asenovgrad 2025 is no longer in the database. data/asenovgrad-2025.json holds it as it was exported in April 2026. Names
 //   are read from other documents that have them, because this repository is public.
 //
-// Events, participations, rankings and officials are found by id and start number. An event that isn't in the database is
-// skipped, so a new database is not affected. Every value is set rather than calculated from the wrong one, or is checked
+// The category and distance rules apply to every participation. Everything else is found by event id and start number, and an
+// event that isn't in the database is skipped, so a new database is not affected. Every value is set rather than calculated from the wrong one, or is checked
 // first, so an interrupted run can be repeated.
 //
-// It stops before it writes anything if an event is live, or if a participation doesn't start at either the wrong or the
-// right time. Set MIGRATION_DRY_RUN=1 to count the changes without writing anything.
+// It stops before it writes anything if an event is live, if a participation doesn't start at either the wrong or the right
+// time, or if a club or some of the documents that the restored event takes names from are missing. Set MIGRATION_DRY_RUN=1 to count the changes without writing anything.
 
 const restored = require("../data/asenovgrad-2025.json");
 
@@ -622,7 +622,7 @@ async function planRestore(db, participations, readClub) {
     if (copy._id !== 0) {
       return { ...copy, ...own };
     }
-    identified.push({ field, name: copy.Name, id: _id });
+    identified.push({ field, source: id, name: copy.Name, id: _id });
     return { ...copy, ...own, _id };
   };
   return {
@@ -646,13 +646,12 @@ async function planRestore(db, participations, readClub) {
 }
 
 async function restore(db, { event, identified, participations, rankings, officials }) {
-  for (const { field, name, id } of identified) {
-    await db
-      .collection(PARTICIPATIONS)
-      .updateMany(
-        { [`Combination.${field}._id`]: 0, [`Combination.${field}.Name`]: name },
-        { $set: { [`Combination.${field}._id`]: id } }
-      );
+  for (const { field, source, name, id } of identified) {
+    const set = { $set: { [`Combination.${field}._id`]: id } };
+    const copies = { _id: { $ne: source }, [`Combination.${field}._id`]: 0, [`Combination.${field}.Name`]: name };
+    await db.collection(PARTICIPATIONS).updateMany(copies, set);
+    // The document the name was read from is updated last. While its id is 0, a repeated run finds the other copies again.
+    await db.collection(PARTICIPATIONS).updateOne({ _id: source }, set);
   }
   // The event is written last, so an interrupted run restores it again.
   for (const [collection, documents] of [
@@ -675,6 +674,7 @@ module.exports = {
     const rankings = await db.collection(RANKINGS).find({}).toArray();
     const officials = await db.collection(OFFICIALS).find({}).toArray();
     const readClub = clubReader(await db.collection("clubs").find({}).toArray());
+    // The placings don't matter here, so no start numbers are given.
     const readCategory = categoryReader(rankings.map((ranking) => corrected(ranking, (x) => correctRanking(x, new Map()))));
     const numbers = new Map(participations.map(({ _id, Combination }) => [_id, Combination.Number]));
 
@@ -691,7 +691,11 @@ module.exports = {
     for (const [collection, changes] of updates) {
       console.log(`${DRY_RUN ? "Dry run, nothing written. " : ""}${collection}: ${changes.length} corrected`);
     }
-    console.log(missing ? `event ${missing.event._id}: restored` : "no event to restore");
+    console.log(
+      missing
+        ? `event ${missing.event._id} is missing and is restored, ${missing.identified.length} names without an id get one`
+        : "no event to restore"
+    );
     if (DRY_RUN) {
       // Failing on purpose keeps migrate-mongo from recording the migration as applied.
       throw new Error("Dry run finished and wrote nothing. Run again without MIGRATION_DRY_RUN to apply it.");

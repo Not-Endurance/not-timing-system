@@ -75,8 +75,9 @@ Don't point local runs at production unless you mean to change production.
 
 It restores Asenovgrad 2025, which was lost, from `data/asenovgrad-2025.json`. This repository is public, so that file refers to other documents for people's names instead of repeating them. One rider is in no other event, so that name is in the file.
 
-- Events that aren't in the database are skipped.
-- It stops without writing anything if an event is live, if a participation starts at an unexpected time, or if a club or a document that the restored event refers to is missing.
+- Events that aren't in the database are skipped. The lost event is only restored where other documents have its names.
+- Older copies of the restored riders that have the id 0 get the rider's id.
+- It stops without writing anything if an event is live, if a participation starts at an unexpected time, or if a club or some of the documents that the restored event refers to are missing.
 - Running it again changes nothing.
 
 It can't be reversed. Take a backup and dry run it first. The dry run counts the changes:
