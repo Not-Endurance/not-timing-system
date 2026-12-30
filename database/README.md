@@ -68,3 +68,19 @@ npm run migrate:up --prefix database
 ```
 
 Don't point local runs at production unless you mean to change production.
+
+## The imported events correction
+
+`20261230120000-correct-imported-events.js` corrects past events that were imported from the desktop app's files. Every time in 14 events was an hour late, and categories, distances, clubs and the roles of officials were wrong or missing in several. It also takes the eliminations, placings and times that the national federation published where they differ.
+
+It restores Asenovgrad 2025, which was lost, from `data/asenovgrad-2025.json`. This repository is public, so that file refers to other documents for people's names instead of repeating them. One rider is in no other event, so that name is in the file.
+
+- Events that aren't in the database are skipped.
+- It stops without writing anything if an event is live, if a participation starts at an unexpected time, or if a club or a document that the restored event refers to is missing.
+- Running it again changes nothing.
+
+It can't be reversed. Take a backup and dry run it first. The dry run counts the changes:
+
+```bash
+MIGRATION_DRY_RUN=1 npm run migrate:up --prefix database
+```
