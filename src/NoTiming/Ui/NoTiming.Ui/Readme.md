@@ -17,7 +17,8 @@ Settings for the standalone dev server are loaded when the Ui is served from the
 - `localhostsettings.Production.json`
 
 They point at a NoTiming instance, because the dev server hosts no API. The `Development`, `Staging`, and `Production`
-launch profiles pass `?environment=...` to choose between them.
+launch profiles pass `?environment=...` to choose between them. Signing in needs the Ui that NoTiming serves, because
+NoTiming accepts sign-in requests only from its own origin.
 
 When NoTiming serves the Ui, it writes its `ASPNETCORE_ENVIRONMENT` into `index.html` as a `client-environment` meta tag,
 and the page starts Blazor in that environment. A published client ignores the `Blazor-Environment` response header since

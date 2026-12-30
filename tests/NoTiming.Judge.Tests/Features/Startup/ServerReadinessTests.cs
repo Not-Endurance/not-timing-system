@@ -5,15 +5,15 @@ namespace NoTiming.Judge.Tests.Features.Startup;
 
 public sealed class ServerReadinessTests
 {
-    static readonly TimeSpan Long = TimeSpan.FromSeconds(30);
-    static readonly TimeSpan Short = TimeSpan.FromMilliseconds(50);
+    static readonly TimeSpan LONG = TimeSpan.FromSeconds(30);
+    static readonly TimeSpan SHORT = TimeSpan.FromMilliseconds(50);
 
     [Fact]
     public async Task WaitUntilReady_WhenServerAnswers_ShouldReturnTrue()
     {
         var server = new FakeServer(() => new HttpResponseMessage(HttpStatusCode.OK));
 
-        var ready = await Readiness(server).WaitUntilReady("http://localhost:11337", Long);
+        var ready = await Readiness(server).WaitUntilReady("http://localhost:11337", LONG);
 
         Assert.True(ready);
         Assert.Equal("http://localhost:11337/healthz", server.LastAddress);
@@ -28,7 +28,7 @@ public sealed class ServerReadinessTests
             () => new HttpResponseMessage(HttpStatusCode.OK)
         );
 
-        var ready = await Readiness(server).WaitUntilReady("http://localhost:11337", Long);
+        var ready = await Readiness(server).WaitUntilReady("http://localhost:11337", LONG);
 
         Assert.True(ready);
         Assert.Equal(3, server.Requests);
@@ -39,7 +39,7 @@ public sealed class ServerReadinessTests
     {
         var server = new FakeServer(() => throw new HttpRequestException("Connection refused"));
 
-        var ready = await Readiness(server).WaitUntilReady("http://localhost:11337", Short);
+        var ready = await Readiness(server).WaitUntilReady("http://localhost:11337", SHORT);
 
         Assert.False(ready);
     }

@@ -5,9 +5,9 @@ namespace NoTiming.Judge.MAUI;
 
 public partial class SplashPage : ContentPage
 {
-    static readonly TimeSpan MinimumDisplay = TimeSpan.FromSeconds(2);
-    static readonly TimeSpan ServerTimeout = TimeSpan.FromSeconds(60);
-    static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(500);
+    static readonly TimeSpan MINIMUM_DISPLAY = TimeSpan.FromSeconds(2);
+    static readonly TimeSpan SERVER_TIMEOUT = TimeSpan.FromSeconds(60);
+    static readonly TimeSpan RETRY_DELAY = TimeSpan.FromMilliseconds(500);
 
     readonly string? _awaitedServer;
 
@@ -21,7 +21,7 @@ public partial class SplashPage : ContentPage
 
     async void SplashPage_Loaded(object? sender, EventArgs e)
     {
-        await Task.WhenAll(Task.Delay(MinimumDisplay), WaitForServer());
+        await Task.WhenAll(Task.Delay(MINIMUM_DISPLAY), WaitForServer());
         Microsoft.Maui.Controls.Application.Current!.MainPage = new MainPage();
     }
 
@@ -34,7 +34,7 @@ public partial class SplashPage : ContentPage
         }
 
         using var http = new HttpClient();
-        await new ServerReadiness(http, RetryDelay).WaitUntilReady(_awaitedServer, ServerTimeout);
+        await new ServerReadiness(http, RETRY_DELAY).WaitUntilReady(_awaitedServer, SERVER_TIMEOUT);
     }
 }
 #pragma warning restore CA1416 // Validate platform compatibility

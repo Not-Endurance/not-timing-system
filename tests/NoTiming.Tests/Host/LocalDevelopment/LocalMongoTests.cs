@@ -32,6 +32,17 @@ public sealed class LocalMongoTests
     }
 
     [Fact]
+    public async Task EnsureRunning_WhenMongoIsOnAnotherMachine_ShouldNotStartAContainer()
+    {
+        var starts = 0;
+        var mongo = new LocalMongo("mongodb://mongo.example.test/nts", () => Started(ref starts));
+
+        await mongo.EnsureRunning();
+
+        Assert.Equal(0, starts);
+    }
+
+    [Fact]
     public async Task EnsureRunning_WhenTheContainerDoesNotStart_ShouldSayToStartDocker()
     {
         var mongo = new LocalMongo(ClosedPortConnectionString(), () => Task.FromResult(false));

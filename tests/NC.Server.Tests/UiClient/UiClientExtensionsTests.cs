@@ -8,7 +8,7 @@ using Microsoft.Extensions.Primitives;
 using NC.Server.UiClient;
 using Xunit;
 
-namespace NC.Tests.UiClient;
+namespace NC.Server.Tests.UiClient;
 
 public sealed class UiClientExtensionsTests
 {
@@ -156,10 +156,10 @@ public sealed class UiClientExtensionsTests
 
     sealed class IndexFile : IFileInfo
     {
-        static readonly byte[] Html = Encoding.UTF8.GetBytes("<html><head><base href=\"/\" /></head></html>");
+        static readonly byte[] HTML = Encoding.UTF8.GetBytes("<html><head><base href=\"/\" /></head></html>");
 
         public bool Exists => true;
-        public long Length => Html.Length;
+        public long Length => HTML.Length;
         public string? PhysicalPath => null;
         public string Name => "index.html";
         public DateTimeOffset LastModified => DateTimeOffset.UnixEpoch;
@@ -167,7 +167,7 @@ public sealed class UiClientExtensionsTests
 
         public Stream CreateReadStream()
         {
-            return new MemoryStream(Html);
+            return new MemoryStream(HTML);
         }
     }
 }
