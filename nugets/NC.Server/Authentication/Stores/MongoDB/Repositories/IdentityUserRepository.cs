@@ -465,7 +465,6 @@ internal sealed class IdentityUserRepository
             .ToListAsync(cancellationToken);
     }
 
-    /// <summary>Every user row, for the app's user directory.</summary>
     public async Task<IReadOnlyList<AuthenticatedUser<TProfile>>> ReadMany<TProfile>(
         CancellationToken cancellationToken = default
     )

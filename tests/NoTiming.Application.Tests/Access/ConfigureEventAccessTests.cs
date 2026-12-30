@@ -11,15 +11,21 @@ public sealed class ConfigureEventAccessTests
     const int OPERATOR_ID = 7;
 
     [Theory]
-    [InlineData(OPERATOR_ID, null, true)]
-    [InlineData(8, null, false)]
-    [InlineData(8, "Official", false)]
-    [InlineData(8, "Manager", true)]
-    [InlineData(8, "Owner", true)]
-    [InlineData(8, "Admin", true)]
-    public void CanOperate_WhenListedOrAtLeastManager_ShouldBeTrue(int userId, string? role, bool expected)
+    [InlineData(OPERATOR_ID, null)]
+    [InlineData(8, "Manager")]
+    [InlineData(8, "Owner")]
+    [InlineData(8, "Admin")]
+    public void CanOperate_WhenListedOrAtLeastManager_ShouldBeTrue(int userId, string? role)
     {
-        Assert.Equal(expected, ConfigureEventAccess.CanOperate(User(userId, role), Setup()));
+        Assert.True(ConfigureEventAccess.CanOperate(User(userId, role), Setup()));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Official")]
+    public void CanOperate_WhenNeitherListedNorManager_ShouldBeFalse(string? role)
+    {
+        Assert.False(ConfigureEventAccess.CanOperate(User(8, role), Setup()));
     }
 
     [Fact]

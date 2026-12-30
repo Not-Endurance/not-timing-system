@@ -44,7 +44,7 @@ public sealed class NoTimingIntegrationFixture : IAsyncLifetime
         return _sessions.GetOrAdd(user.Email, _ => SignInCoreAsync(user));
     }
 
-    /// <summary>The session cookie of a manager, who may set up and run every event. A scenario's own setup is done as this person.</summary>
+    /// <summary>The session cookie of a manager, who may set up and operate every event. A scenario's own setup is done as this person.</summary>
     internal async Task<string> SignInManagerAsync()
     {
         await _managerSeed.Value;

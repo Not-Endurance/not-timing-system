@@ -9,7 +9,7 @@ public sealed class UserRoleHierarchyTests
     [InlineData(new[] { "Official", "Manager" }, "Manager")]
     [InlineData(new[] { "Official", "admin" }, null)]
     [InlineData(new string[0], null)]
-    public void HighestOf_WhenRolesAreMixed_ShouldReturnTheHighestAccessRole(string[] roles, string? expected)
+    public void HighestOf_WhenRolesAreMixed_ShouldReturnTheHighestUserRole(string[] roles, string? expected)
     {
         Assert.Equal(expected, UserRoleHierarchy.HighestOf(roles));
     }
@@ -48,13 +48,13 @@ public sealed class UserRoleHierarchyTests
     }
 
     [Fact]
-    public void Replace_WhenRoleIsGiven_ShouldKeepOtherValuesAndOneAccessRole()
+    public void Replace_WhenRoleIsGiven_ShouldKeepOtherValuesAndOneUserRole()
     {
         Assert.Equal(["Official", "Owner"], UserRoleHierarchy.Replace(["Manager", "Official"], UserRoles.OWNER));
     }
 
     [Fact]
-    public void Replace_WhenRoleIsNull_ShouldRemoveEveryAccessRole()
+    public void Replace_WhenRoleIsNull_ShouldRemoveEveryUserRole()
     {
         Assert.Equal(["Official"], UserRoleHierarchy.Replace(["Manager", "Official", "Owner"], null));
     }

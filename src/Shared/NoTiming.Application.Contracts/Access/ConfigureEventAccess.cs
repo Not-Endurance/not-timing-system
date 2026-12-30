@@ -5,7 +5,7 @@ namespace NoTiming.Application.Contracts.Access;
 
 /// <summary>
 /// Whether a page offers a person the actions on an event setup: starting, editing and resetting. It only decides what to
-/// show. The server checks every request with <see cref="AccessPolicies.OPERATE_EVENT"/>.
+/// show. The server decides for itself on every request.
 /// </summary>
 public static class ConfigureEventAccess
 {

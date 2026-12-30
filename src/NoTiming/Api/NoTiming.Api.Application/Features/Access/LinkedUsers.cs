@@ -18,17 +18,10 @@ public static class LinkedUsers
     {
         // An operator is nothing but a linked user, so without the user there is no operator to show.
         configureEvent.Operators = [];
-        configureEvent.Officials =
-        [
-            .. (configureEvent.Officials ?? []).Select(x => new OfficialModel
-            {
-                DomainVersion = x.DomainVersion,
-                Id = x.Id,
-                Name = x.Name,
-                NameEnglish = x.NameEnglish,
-                Role = x.Role,
-            }),
-        ];
+        foreach (var official in configureEvent.Officials ?? [])
+        {
+            official.User = null;
+        }
 
         var participants = (configureEvent.Competitions ?? [])
             .SelectMany(x => x.Participations ?? [])

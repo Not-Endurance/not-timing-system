@@ -163,6 +163,14 @@ public sealed class ApiAccessTests : IClassFixture<NoTimingIntegrationFixture>
                 Horse = new HorseModel { Id = 21065, Name = "Horse" },
             },
         ];
+        other.Competitions =
+        [
+            new()
+            {
+                Id = 21066,
+                Participations = [new() { Id = 21067, Combination = other.Combinations[0] }],
+            },
+        ];
         Assert.Equal(HttpStatusCode.OK, await Send("POST", "api/configure-event", manager, other));
 
         var visible = await Read<ConfigureEventModel[]>("api/configure-event", cookie);

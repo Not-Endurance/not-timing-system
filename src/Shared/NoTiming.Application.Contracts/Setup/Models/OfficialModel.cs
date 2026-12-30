@@ -26,7 +26,7 @@ public class OfficialModel
     public string Name { get; init; } = default!;
     public string? NameEnglish { get; init; }
     public OfficialRole Role { get; init; } = default!;
-    public UserModel? User { get; init; }
+    public UserModel? User { get; set; }
 
     public Official MapToEntity()
     {
