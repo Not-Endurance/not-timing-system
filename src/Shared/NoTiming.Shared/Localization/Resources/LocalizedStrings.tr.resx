@@ -1132,6 +1132,9 @@
   <data name="Click_for_details_string" xml:space="preserve">
     <value>Ayrıntılar için tıklayın</value>
   </data>
+  <data name="Select_athlete_or_horse_string" xml:space="preserve">
+    <value>Bir sporcu veya at seçin</value>
+  </data>
   <data name="Search_by_name_or_FEI_ID_string" xml:space="preserve">
     <value>Ada veya FEI ID'ye göre ara</value>
   </data>

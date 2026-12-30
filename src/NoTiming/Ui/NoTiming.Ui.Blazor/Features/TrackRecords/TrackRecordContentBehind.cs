@@ -24,6 +24,7 @@ public class TrackRecordContentBehind : NComponent
     INoTimingPrintRequestFactory PrintRequests { get; set; } = default!;
 
     protected bool IsLoading { get; private set; } = true;
+    protected bool IsEmpty => !IsLoading && Record == null;
     protected TrackRecordKind Kind { get; private set; } = TrackRecordKind.Athlete;
     protected TrackRecordSubject? Subject { get; private set; }
     protected TrackRecord? Record { get; private set; }

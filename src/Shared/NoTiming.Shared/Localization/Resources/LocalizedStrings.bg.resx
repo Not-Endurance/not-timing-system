@@ -1335,6 +1335,9 @@
   <data name="Click_for_details_string" xml:space="preserve">
     <value>Натиснете за детайли</value>
   </data>
+  <data name="Select_athlete_or_horse_string" xml:space="preserve">
+    <value>Изберете състезател или кон</value>
+  </data>
   <data name="Search_by_name_or_FEI_ID_string" xml:space="preserve">
     <value>Търсене по име или FEI ID</value>
   </data>

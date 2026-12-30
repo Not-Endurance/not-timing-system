@@ -32,7 +32,7 @@
 
     @if (ShowTable || !UseInlineLayout)
     {
-        <MudStack Row Justify="Justify.FlexStart" AlignItems="AlignItems.Center">
+        <MudStack Row Justify="Justify.FlexStart" AlignItems="AlignItems.Center" Class="results-row-body">
             @if (ShowTable)
             {
                 <ParticipationTable Phases="Participation.Phases"
@@ -70,5 +70,13 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    /* On a screen that is too narrow for the table, the table scrolls instead of leaving the page. */
+    @@media screen {
+        .results-row-body {
+            max-width: 100%;
+            overflow-x: auto;
+        }
     }
 </style>

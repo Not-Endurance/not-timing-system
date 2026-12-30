@@ -7,8 +7,22 @@
 @attribute [Authorize]
 @inherits TrackRecordContentBehind
 
-<NContent Title="@Track_record_string">
+<NContent Title="@Track_record_string"
+          Class="track-record-page"
+          IsEmpty="@IsEmpty"
+          EmptyMessage="@Select_athlete_or_horse_string">
     <Main>
+        @if (IsLoading)
+        {
+            <NSkeleton Lines="6" />
+        }
+        else if (Record != null)
+        {
+            <TrackRecordComponent Record="Record" OpenRides="OpenRides" OnToggleSafe="ToggleRideSafe" />
+        }
+    </Main>
+
+    <Rightbar>
         <MudStack Spacing="4">
             <MudToggleGroup T="TrackRecordKind"
                             Value="@Kind"
@@ -36,22 +50,23 @@
                 </ItemTemplate>
             </NAutocomplete>
 
-            @if (IsLoading)
-            {
-                <NSkeleton Lines="6" />
-            }
-            else if (Record != null)
+            @if (Record != null)
             {
                 <NSwitch Value="@IsEveryRideOpen"
                          ValueChanged="ToggleEveryRideSafe"
                          Label="@Show_phase_details_string" />
-
-                <TrackRecordComponent Record="Record" OpenRides="OpenRides" OnToggleSafe="ToggleRideSafe" />
             }
-        </MudStack>
-    </Main>
 
-    <Rightbar>
-        <NPrintPanel @bind-Scale="PrintFontScale" Actions="@PrintActions" Disabled="@(Record == null)" />
+            <NPrintPanel @bind-Scale="PrintFontScale" Actions="@PrintActions" Disabled="@(Record == null)" />
+        </MudStack>
     </Rightbar>
 </NContent>
+
+<style>
+    /* On a phone the sidebar comes after the content, but here it must be used first. */
+    @@media (max-width: 959.98px) {
+        .track-record-page > .n-content-rightbar {
+            order: -1;
+        }
+    }
+</style>

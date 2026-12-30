@@ -377,6 +377,7 @@ namespace NoTiming.Shared.Localization
         public static string Staff_string => LocalizeString(nameof(Staff_string));
         public static string Show_phase_details_string => LocalizeString(nameof(Show_phase_details_string));
         public static string Click_for_details_string => LocalizeString(nameof(Click_for_details_string));
+        public static string Select_athlete_or_horse_string => LocalizeString(nameof(Select_athlete_or_horse_string));
         public static string Search_by_name_or_FEI_ID_string => LocalizeString(nameof(Search_by_name_or_FEI_ID_string));
     }
 }

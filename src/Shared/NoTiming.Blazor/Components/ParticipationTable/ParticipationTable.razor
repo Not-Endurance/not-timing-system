@@ -90,6 +90,14 @@
         display: block;
     }
 
+    /* Beside a sidebar the table fits a laptop screen only with less space between the columns. */
+    @@media screen and (min-width: 960px) and (max-width: 1599.98px) {
+        .participation-table-root .participation-table table th,
+        .participation-table-root .participation-table table td {
+            padding-inline: 5px !important;
+        }
+    }
+
     @@media print {
         .participation-table-root .participation-table table th,
         .participation-table-root .participation-table table td {
