@@ -3,6 +3,8 @@ using System.Text;
 using NC.Serialization.JSON;
 using NC.Structures;
 using NoTiming.Application.Contracts.Setup.Models;
+using NoTiming.Application.Contracts.Shared.Models;
+using NoTiming.Domain.Enums;
 using NoTiming.IntegrationTests.Authentication.Harness;
 using NoTiming.IntegrationTests.Drivers;
 using NoTiming.IntegrationTests.Infrastructure;
@@ -13,6 +15,7 @@ namespace NoTiming.IntegrationTests;
 /// <summary>Who may read and write what: visitors, signed-in users, an event's operators and managers.</summary>
 public sealed class ApiAccessTests : IClassFixture<NoTimingIntegrationFixture>
 {
+    const string LINKED_EMAIL = "linked@example.test";
     static readonly DateTimeOffset START = DateTimeOffset.UtcNow.Date.AddHours(8);
 
     readonly NoTimingIntegrationFixture _fixture;
@@ -63,7 +66,6 @@ public sealed class ApiAccessTests : IClassFixture<NoTimingIntegrationFixture>
         var (cookie, _) = await SignIn("bystander");
 
         Assert.Equal(HttpStatusCode.Forbidden, await Send("GET", "api/users", cookie));
-        Assert.Equal(HttpStatusCode.Forbidden, await Send("GET", "api/athletes", cookie));
         Assert.Equal(HttpStatusCode.Forbidden, await Send("POST", "api/clubs", cookie, new ClubModel()));
         Assert.Equal(HttpStatusCode.Forbidden, await Send("POST", "api/configure-event", cookie, new { }));
         Assert.Equal(HttpStatusCode.Forbidden, await Send("POST", "api/event/1/start", cookie));
@@ -123,7 +125,7 @@ public sealed class ApiAccessTests : IClassFixture<NoTimingIntegrationFixture>
     }
 
     [Fact]
-    public async Task ConfigureEvents_WhenOperatorIsListedInOne_ShouldReturnAndUpdateOnlyThatOne()
+    public async Task ConfigureEvents_WhenOperatorIsListedInOne_ShouldReadAllAndUpdateOnlyThatOne()
     {
         const int ownSetup = 2105;
         const int otherSetup = 2106;
@@ -139,15 +141,78 @@ public sealed class ApiAccessTests : IClassFixture<NoTimingIntegrationFixture>
             },
         ];
         Assert.Equal(HttpStatusCode.OK, await Send("POST", "api/configure-event", manager, own));
-        Assert.Equal(HttpStatusCode.OK, await Send("POST", "api/configure-event", manager, Setup(otherSetup)));
+        var other = Setup(otherSetup);
+        other.Operators = [new() { Id = 21061, User = LinkedUser() }];
+        other.Officials =
+        [
+            new()
+            {
+                Id = 21062,
+                Name = "Olga",
+                Role = OfficialRole.Steward,
+                User = LinkedUser(),
+            },
+        ];
+        other.Combinations =
+        [
+            new()
+            {
+                Id = 21063,
+                Number = 1,
+                Athlete = Athlete(21064),
+                Horse = new HorseModel { Id = 21065, Name = "Horse" },
+            },
+        ];
+        Assert.Equal(HttpStatusCode.OK, await Send("POST", "api/configure-event", manager, other));
 
         var visible = await Read<ConfigureEventModel[]>("api/configure-event", cookie);
+        var single = await Read<ConfigureEventModel>($"api/configure-event/{otherSetup}", cookie);
 
-        Assert.Equal(ownSetup, Assert.Single(visible).Id);
-        Assert.Equal(HttpStatusCode.Forbidden, await Send("GET", $"api/configure-event/{otherSetup}", cookie));
+        Assert.Equal(userId, Assert.Single(visible.Single(x => x.Id == ownSetup).Operators).User.Id);
+        foreach (var limited in new[] { visible.Single(x => x.Id == otherSetup), single })
+        {
+            Assert.Equal("Olga", Assert.Single(limited.Officials).Name);
+            Assert.Equal("Rider 21064", Assert.Single(limited.Combinations).Athlete.Name);
+            Assert.DoesNotContain(LINKED_EMAIL, limited.ToJson());
+        }
+
+        Assert.Contains(LINKED_EMAIL, (await Read<ConfigureEventModel>($"api/configure-event/{otherSetup}", manager)).ToJson());
         Assert.Equal(HttpStatusCode.OK, await Send("PATCH", "api/configure-event", cookie, own));
         Assert.Equal(HttpStatusCode.Forbidden, await Send("PATCH", "api/configure-event", cookie, Setup(otherSetup)));
         Assert.Equal(HttpStatusCode.Forbidden, await Send("DELETE", $"api/configure-event/{ownSetup}", cookie));
+    }
+
+    [Fact]
+    public async Task Athletes_WhenUserIsNotStaff_ShouldLeaveOutTheLinkedUser()
+    {
+        const int id = 21081;
+        var manager = await _fixture.SignInManagerAsync();
+        var (cookie, _) = await SignIn("reader");
+        Assert.Equal(HttpStatusCode.OK, await Send("POST", "api/athletes", manager, Athlete(id)));
+
+        var listed = (await Read<AthleteModel[]>("api/athletes", cookie)).Single(x => x.Id == id);
+        var named = await Read<AthleteModel[]>($"api/athletes?$filter=Name eq 'Rider {id}'", cookie);
+
+        Assert.Equal($"Rider {id}", listed.Name);
+        Assert.Null(listed.User);
+        Assert.Null((await Read<AthleteModel>($"api/athletes/{id}", cookie)).User);
+        Assert.Null(Assert.Single(named).User);
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            await Send("GET", $"api/athletes?$filter=User/Email eq '{LINKED_EMAIL}'", cookie)
+        );
+        Assert.Equal(LINKED_EMAIL, (await Read<AthleteModel>($"api/athletes/{id}", manager)).User!.Email);
+    }
+
+    [Theory]
+    [InlineData("api/horses")]
+    [InlineData("api/clubs")]
+    [InlineData("api/handouts")]
+    public async Task Read_WhenSignedInWithoutARole_ShouldSucceed(string route)
+    {
+        var (cookie, _) = await SignIn("registries");
+
+        Assert.Equal(HttpStatusCode.OK, await Send("GET", route, cookie));
     }
 
     [Fact]
@@ -173,6 +238,27 @@ public sealed class ApiAccessTests : IClassFixture<NoTimingIntegrationFixture>
     static CoreOfficialModel Official(int eventId)
     {
         return CoreOfficialModel.MapFrom(IntegrationPayloadFactory.Official(eventId, userId: null));
+    }
+
+    static UserModel LinkedUser()
+    {
+        return new UserModel { Id = 21099, Email = LINKED_EMAIL };
+    }
+
+    static AthleteModel Athlete(int id)
+    {
+        return new AthleteModel
+        {
+            Id = id,
+            Name = $"Rider {id}",
+            Country = new CountryModel
+            {
+                Id = 1,
+                Name = "Bulgaria",
+                IsoCode = "BG",
+            },
+            User = LinkedUser(),
+        };
     }
 
     static ConfigureEventModel Setup(int id)

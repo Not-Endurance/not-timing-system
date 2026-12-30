@@ -65,7 +65,6 @@ public class ClubController : CrudControllerBase<ClubModel>
     }
 
     [HttpGet("clubs/{id:int}")]
-    [Authorize(Policy = AccessPolicies.STAFF)]
     public async Task<IActionResult> GetOne(int id)
     {
         var request = Request;
@@ -76,7 +75,6 @@ public class ClubController : CrudControllerBase<ClubModel>
     }
 
     [HttpGet("clubs")]
-    [Authorize(Policy = AccessPolicies.STAFF)]
     public async Task<IActionResult> List()
     {
         var request = Request;

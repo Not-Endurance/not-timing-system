@@ -17,24 +17,24 @@ public static class NoTimingApiServices
         services.AddSingleton<ITelemetryService, TelemetryService>();
         services.AddControllers(options => options.Filters.Add<ApiExceptionFilter>());
         services.AddScoped<IAuthorizationHandler, StaffHandler>();
-        services.AddScoped<IAuthorizationHandler, RunEventHandler>();
+        services.AddScoped<IAuthorizationHandler, OperateEventHandler>();
         services.AddAuthorization(options =>
         {
             options.AddPolicy(
-                AccessPolicies.MANAGE_ROLES,
-                policy => policy.RequireAuthenticatedUser().RequireRole(RoleHierarchy.AtLeast(AccessRoles.OWNER))
+                AccessPolicies.MANAGE_USER_ROLES,
+                policy => policy.RequireAuthenticatedUser().RequireRole(UserRoleHierarchy.AtLeast(UserRoles.OWNER))
             );
             options.AddPolicy(
                 AccessPolicies.MANAGER,
-                policy => policy.RequireAuthenticatedUser().RequireRole(RoleHierarchy.AtLeast(AccessRoles.MANAGER))
+                policy => policy.RequireAuthenticatedUser().RequireRole(UserRoleHierarchy.AtLeast(UserRoles.MANAGER))
             );
             options.AddPolicy(
                 AccessPolicies.STAFF,
                 policy => policy.RequireAuthenticatedUser().AddRequirements(new StaffRequirement())
             );
             options.AddPolicy(
-                AccessPolicies.RUN_EVENT,
-                policy => policy.RequireAuthenticatedUser().AddRequirements(new RunEventRequirement())
+                AccessPolicies.OPERATE_EVENT,
+                policy => policy.RequireAuthenticatedUser().AddRequirements(new OperateEventRequirement())
             );
         });
 

@@ -103,6 +103,17 @@ internal sealed class MongoAccess
         return _database.GetCollection<BsonDocument>("users").InsertOneAsync(document);
     }
 
+    /// <summary>Stores a profile as given, whatever its shape, on an existing row.</summary>
+    public Task SetProfileAsync(int userId, BsonValue profile)
+    {
+        return _database
+            .GetCollection<BsonDocument>("users")
+            .UpdateOneAsync(
+                Builders<BsonDocument>.Filter.Eq("_id", userId),
+                Builders<BsonDocument>.Update.Set("profile", profile)
+            );
+    }
+
     public async Task<bool> UserExistsAsync(string email)
     {
         var count = await _database

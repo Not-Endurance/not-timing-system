@@ -21,12 +21,12 @@ Deployable hosts and the capabilities they are built from.
 - **Outbox** - the non-production email provider. It stores each message in a collection, so a test can read the code.
 
 ## Access
-- **Access role** - a role on the user row that gives access: Admin, Owner or Manager, highest first. A higher role may do everything a lower one may. A person gives and takes away only the roles below their own, on the roles page, so nobody changes their own role.
+- **User role** - a role on the user row that gives access: Admin, Owner or Manager, highest first. A higher role may do everything a lower one may. A person gives and takes away only the roles below their own, on the user roles page, so nobody changes their own role.
 - **Admin** - a user with the `Admin` role. Makes people owners and managers. The role is set only in the database, never through the app.
 - **Owner** - a user with the `Owner` role. Makes people managers.
-- **Manager** - a user with the `Manager` role. Creates and deletes events, edits the shared registries (athletes, horses, clubs, countries, settings), and runs every event.
-- **Event operator** - a user linked as an operator of an event. Runs that event, from its setup to its results, and no other.
-- **Staff** - a manager or higher, or an operator of any event. Reads the registries and the user directory.
+- **Manager** - a user with the `Manager` role. Creates and deletes events, edits the shared registries (athletes, horses, clubs, countries, settings), and operates every event.
+- **Event operator** - a user linked as an operator of an event. Operates that event, from its setup to its results, and no other.
+- **Staff** - a manager or higher, or an operator of any event. Reads the user directory, and which user an athlete is linked to. Any signed-in user reads the registries and every event setup, without the linked users.
 
 ## Persistence
 - **Repository** - a class that reads and writes one collection. Services depend on its interface, so the store behind it can change with minimal change to them. Named `*Repository`, not `*Store`.

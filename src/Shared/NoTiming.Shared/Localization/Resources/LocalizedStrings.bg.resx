@@ -1260,8 +1260,8 @@
   <data name="Confirmation_code_string" xml:space="preserve">
     <value>Код за потвърждение</value>
   </data>
-  <data name="Roles_string" xml:space="preserve">
-    <value>Роли</value>
+  <data name="User_roles_string" xml:space="preserve">
+    <value>Потребителски роли</value>
   </data>
   <data name="Admin_string" xml:space="preserve">
     <value>Администратор</value>
@@ -1302,7 +1302,7 @@
   <data name="Nobody_has_this_role_string" xml:space="preserve">
     <value>Никой няма тази роля.</value>
   </data>
-  <data name="Roles_no_access_string" xml:space="preserve">
+  <data name="User_roles_no_access_string" xml:space="preserve">
     <value>Нямате достъп до тази страница.</value>
   </data>
   <data name="Give_role_0_to_1_string" xml:space="preserve">

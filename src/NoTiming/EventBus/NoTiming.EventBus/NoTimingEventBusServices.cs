@@ -39,7 +39,7 @@ public static class NoTimingEventBusServices
         endpoints
             .MapRealtimeHub<JudgeRpcHub>(ApplicationConstants.EventBusHub(ApplicationConstants.JUDGE_HUB))
             .RequireCors(corsPolicyName)
-            .RequireAuthorization(AccessPolicies.RUN_EVENT);
+            .RequireAuthorization(AccessPolicies.OPERATE_EVENT);
         endpoints
             .MapRealtimeHub<WitnessRpcHub>(ApplicationConstants.EventBusHub(ApplicationConstants.WITNESS_HUB))
             .RequireCors(corsPolicyName);

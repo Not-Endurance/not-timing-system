@@ -17,11 +17,11 @@ namespace NoTiming.Api.Controllers;
 [Authorize(Policy = AccessPolicies.STAFF)]
 public class UserController : ApiControllerBase
 {
-    readonly IUserDirectory<NoTimingProfile> _users;
+    readonly IUserRepository _users;
 
     public UserController(
         IFunctionLogger<UserController> logger,
-        IUserDirectory<NoTimingProfile> users,
+        IUserRepository users,
         ITelemetryService telemetry
     )
         : base(logger, telemetry)
@@ -37,7 +37,7 @@ public class UserController : ApiControllerBase
         TagRequest(request);
         LogInformation(request, nameof(ReadMany));
 
-        var users = await _users.ReadAll(HttpContext.RequestAborted);
+        var users = await _users.ReadMany<NoTimingProfile>(HttpContext.RequestAborted);
         return Ok(users.Select(UserModels.From).ToArray());
     }
 }

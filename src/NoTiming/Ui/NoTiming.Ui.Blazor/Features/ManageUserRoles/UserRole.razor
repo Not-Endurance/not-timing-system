@@ -1,4 +1,4 @@
-@inherits PersonRoleBehind
+@inherits UserRoleBehind
 
 <MudPaper Class="pa-3" Outlined Elevation="0">
     <MudStack Row Spacing="2" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
@@ -12,7 +12,7 @@
 
         @if (CanChange)
         {
-            <MudMenu Label="@RoleLabels.Of(Person.Role)"
+            <MudMenu Label="@UserRoleLabels.Of(Person.Role)"
                      AriaLabel="@string.Format(Change_role_of_0_string, Person.Email)"
                      Color="Color.Primary"
                      Variant="Variant.Outlined"
@@ -23,7 +23,7 @@
                      TransformOrigin="Origin.TopRight">
                 @foreach (var role in Choices)
                 {
-                    <MudMenuItem OnClick="() => OnAssign.InvokeAsync(role)">@RoleLabels.Of(role)</MudMenuItem>
+                    <MudMenuItem OnClick="() => OnAssign.InvokeAsync(role)">@UserRoleLabels.Of(role)</MudMenuItem>
                 }
                 @if (Person.Role != null)
                 {
@@ -35,7 +35,7 @@
         }
         else
         {
-            <MudText Typo="Typo.body2" Style="flex-shrink:0;">@RoleLabels.Of(Person.Role)</MudText>
+            <MudText Typo="Typo.body2" Style="flex-shrink:0;">@UserRoleLabels.Of(Person.Role)</MudText>
         }
     </MudStack>
 </MudPaper>

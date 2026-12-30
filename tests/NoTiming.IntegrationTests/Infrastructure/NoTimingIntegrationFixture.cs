@@ -22,7 +22,7 @@ public sealed class NoTimingIntegrationFixture : IAsyncLifetime
                     AccountTestData.NewId(),
                     Manager.Email,
                     proved: false,
-                    [AccessRoles.MANAGER]
+                    [UserRoles.MANAGER]
                 )
         );
     }

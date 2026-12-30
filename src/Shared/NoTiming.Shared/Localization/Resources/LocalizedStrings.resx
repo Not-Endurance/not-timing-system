@@ -1260,8 +1260,8 @@
   <data name="Confirmation_code_string" xml:space="preserve">
     <value>Confirmation code</value>
   </data>
-  <data name="Roles_string" xml:space="preserve">
-    <value>Roles</value>
+  <data name="User_roles_string" xml:space="preserve">
+    <value>User roles</value>
   </data>
   <data name="Admin_string" xml:space="preserve">
     <value>Admin</value>
@@ -1302,7 +1302,7 @@
   <data name="Nobody_has_this_role_string" xml:space="preserve">
     <value>Nobody has this role.</value>
   </data>
-  <data name="Roles_no_access_string" xml:space="preserve">
+  <data name="User_roles_no_access_string" xml:space="preserve">
     <value>You do not have access to this page.</value>
   </data>
   <data name="Give_role_0_to_1_string" xml:space="preserve">

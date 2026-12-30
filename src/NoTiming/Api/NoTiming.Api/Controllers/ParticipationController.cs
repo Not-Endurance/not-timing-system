@@ -97,7 +97,7 @@ public class ParticipationController : EventScopedControllerBase<ParticipationMo
     }
 
     [HttpPost("participations/{eventId:int}/phase")]
-    [Authorize(Policy = AccessPolicies.RUN_EVENT)]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> UpdatePhase(int eventId)
     {
         var request = Request;
@@ -109,7 +109,7 @@ public class ParticipationController : EventScopedControllerBase<ParticipationMo
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/representation")]
-    [Authorize(Policy = AccessPolicies.RUN_EVENT)]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> SetRepresentation(int eventId, int participationId)
     {
         var request = Request;
@@ -121,7 +121,7 @@ public class ParticipationController : EventScopedControllerBase<ParticipationMo
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/inspection")]
-    [Authorize(Policy = AccessPolicies.RUN_EVENT)]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> SetInspection(int eventId, int participationId)
     {
         var request = Request;
@@ -133,7 +133,7 @@ public class ParticipationController : EventScopedControllerBase<ParticipationMo
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/withdraw")]
-    [Authorize(Policy = AccessPolicies.RUN_EVENT)]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> Withdraw(int eventId, int participationId)
     {
         var request = Request;
@@ -144,7 +144,7 @@ public class ParticipationController : EventScopedControllerBase<ParticipationMo
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/retire")]
-    [Authorize(Policy = AccessPolicies.RUN_EVENT)]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> Retire(int eventId, int participationId)
     {
         var request = Request;
@@ -155,7 +155,7 @@ public class ParticipationController : EventScopedControllerBase<ParticipationMo
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/finish-not-ranked")]
-    [Authorize(Policy = AccessPolicies.RUN_EVENT)]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> FinishNotRanked(int eventId, int participationId)
     {
         var request = Request;
@@ -167,7 +167,7 @@ public class ParticipationController : EventScopedControllerBase<ParticipationMo
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/disqualify")]
-    [Authorize(Policy = AccessPolicies.RUN_EVENT)]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> Disqualify(int eventId, int participationId)
     {
         var request = Request;
@@ -179,7 +179,7 @@ public class ParticipationController : EventScopedControllerBase<ParticipationMo
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/fail-to-qualify")]
-    [Authorize(Policy = AccessPolicies.RUN_EVENT)]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> FailToQualify(int eventId, int participationId)
     {
         var request = Request;
@@ -191,7 +191,7 @@ public class ParticipationController : EventScopedControllerBase<ParticipationMo
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/restore")]
-    [Authorize(Policy = AccessPolicies.RUN_EVENT)]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> RestoreQualification(int eventId, int participationId)
     {
         var request = Request;

@@ -1,15 +1,15 @@
 @using NC.Blazor.Components.Input
 @using NoTiming.Application.Contracts.Access
 
-@attribute [Route(ROLES_PAGE)]
+@attribute [Route(USER_ROLES_PAGE)]
 @attribute [Authorize]
-@inherits RolesContentBehind
+@inherits UserRolesContentBehind
 
-<NContent Title="@Roles_string" IsLoading="@IsLoading" Class="not-mid-width">
+<NContent Title="@User_roles_string" IsLoading="@IsLoading" Class="not-mid-width">
     <Main>
         @if (!CanManage)
         {
-            <MudText>@Roles_no_access_string</MudText>
+            <MudText>@User_roles_no_access_string</MudText>
         }
         else
         {
@@ -35,26 +35,26 @@
 
                     @foreach (var person in Found ?? [])
                     {
-                        <PersonRole @key="person.Id" Person="@person" OwnRole="@OwnRole" OnAssign="role => AssignSafe(person, role)" />
+                        <UserRole @key="person.Id" Person="@person" OwnRole="@OwnRole" OnAssign="role => AssignSafe(person, role)" />
                     }
 
-                    @if (Found?.Count == RoleConstants.SEARCH_LIMIT)
+                    @if (Found?.Count == UserRoleConstants.SEARCH_LIMIT)
                     {
-                        <MudText Typo="Typo.body2">@string.Format(First_0_matches_string, RoleConstants.SEARCH_LIMIT)</MudText>
+                        <MudText Typo="Typo.body2">@string.Format(First_0_matches_string, UserRoleConstants.SEARCH_LIMIT)</MudText>
                     }
                 </MudStack>
 
-                @foreach (var role in RoleHierarchy.Roles)
+                @foreach (var role in UserRoleHierarchy.Roles)
                 {
                     <MudStack Spacing="2">
-                        <MudText Typo="Typo.h6">@RoleLabels.PluralOf(role)</MudText>
+                        <MudText Typo="Typo.h6">@UserRoleLabels.PluralOf(role)</MudText>
                         @if (Holders.All(x => x.Role != role))
                         {
                             <MudText Typo="Typo.body2">@Nobody_has_this_role_string</MudText>
                         }
                         @foreach (var person in Holders.Where(x => x.Role == role))
                         {
-                            <PersonRole @key="person.Id" Person="@person" OwnRole="@OwnRole" OnAssign="next => AssignSafe(person, next)" />
+                            <UserRole @key="person.Id" Person="@person" OwnRole="@OwnRole" OnAssign="next => AssignSafe(person, next)" />
                         }
                     </MudStack>
                 }

@@ -1,6 +1,6 @@
 namespace NC.Server.Authentication;
 
-public enum RoleChangeOutcome
+public enum UserRoleChangeOutcome
 {
     Changed,
     Refused,

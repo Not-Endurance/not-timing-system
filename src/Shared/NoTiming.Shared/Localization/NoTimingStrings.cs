@@ -353,7 +353,7 @@ namespace NoTiming.Shared.Localization
             LocalizeString(nameof(Configure_events_cannot_be_deleted_string));
         public static string Is_on_time_for_Presentation_Inspection_string =>
             LocalizeString(nameof(Is_on_time_for_Presentation_Inspection_string));
-        public static string Roles_string => LocalizeString(nameof(Roles_string));
+        public static string User_roles_string => LocalizeString(nameof(User_roles_string));
         public static string Admin_string => LocalizeString(nameof(Admin_string));
         public static string Admins_string => LocalizeString(nameof(Admins_string));
         public static string Owner_string => LocalizeString(nameof(Owner_string));
@@ -367,7 +367,7 @@ namespace NoTiming.Shared.Localization
         public static string Nobody_found_string => LocalizeString(nameof(Nobody_found_string));
         public static string First_0_matches_string => LocalizeString(nameof(First_0_matches_string));
         public static string Nobody_has_this_role_string => LocalizeString(nameof(Nobody_has_this_role_string));
-        public static string Roles_no_access_string => LocalizeString(nameof(Roles_no_access_string));
+        public static string User_roles_no_access_string => LocalizeString(nameof(User_roles_no_access_string));
         public static string Give_role_0_to_1_string => LocalizeString(nameof(Give_role_0_to_1_string));
         public static string Remove_role_0_from_1_string => LocalizeString(nameof(Remove_role_0_from_1_string));
         public static string Role_changed_string => LocalizeString(nameof(Role_changed_string));

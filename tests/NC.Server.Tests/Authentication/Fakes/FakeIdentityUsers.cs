@@ -51,11 +51,6 @@ internal sealed class FakeIdentityUsers : IIdentityUserRepository
         throw new NotSupportedException();
     }
 
-    public Task<List<IdentityUserDocument>> FindAll(CancellationToken cancellationToken)
-    {
-        return Task.FromResult(_stored.Values.Select(Copy).ToList());
-    }
-
     public Task UpdateProfile(
         int userId,
         string givenName,
@@ -92,21 +87,6 @@ internal sealed class FakeIdentityUsers : IIdentityUserRepository
         }
 
         _stored[user.Id] = Copy(user);
-        return Task.FromResult(IdentityResult.Success);
-    }
-
-    public Task<IdentityResult> UpdateRoles(
-        IdentityUserDocument user,
-        string[] roles,
-        CancellationToken cancellationToken
-    )
-    {
-        if (FailUpdates)
-        {
-            return Task.FromResult(IdentityResult.Failed());
-        }
-
-        _stored[user.Id].Roles = roles;
         return Task.FromResult(IdentityResult.Success);
     }
 

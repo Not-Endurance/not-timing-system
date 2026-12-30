@@ -11,8 +11,6 @@ internal interface IIdentityUserRepository
 {
     Task<IdentityUserDocument?> FindByUserId(int userId, CancellationToken cancellationToken = default);
 
-    Task<List<IdentityUserDocument>> FindAll(CancellationToken cancellationToken);
-
     Task<List<IdentityUserDocument>> FindAllByEmail(string normalizedEmail, CancellationToken cancellationToken);
 
     Task<IdentityUserDocument> CreateProvedUser(
@@ -40,9 +38,6 @@ internal interface IIdentityUserRepository
     );
 
     Task<IdentityResult> UpdateAsync(IdentityUserDocument user, CancellationToken cancellationToken);
-
-    /// <summary>Replaces the user's roles. It fails when another request changed the user since it was read.</summary>
-    Task<IdentityResult> UpdateRoles(IdentityUserDocument user, string[] roles, CancellationToken cancellationToken);
 
     Task AddOrUpdatePasskeyAsync(
         IdentityUserDocument user,

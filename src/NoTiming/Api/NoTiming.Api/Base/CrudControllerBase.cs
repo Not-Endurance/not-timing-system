@@ -31,6 +31,15 @@ public abstract class CrudControllerBase<T> : ApiControllerBase
         return Task.FromResult(true);
     }
 
+    /// <summary>
+    /// What the caller may read of the items. It runs after the request's filter, which can only name fields of the item
+    /// itself, never of an item nested in it.
+    /// </summary>
+    protected virtual Task<IEnumerable<T>> LimitToCaller(IEnumerable<T> items)
+    {
+        return Task.FromResult(items);
+    }
+
     protected async Task<IActionResult> CreateCore(HttpRequest request)
     {
         var payload = await ReadBody<T>(request);
@@ -45,14 +54,15 @@ public abstract class CrudControllerBase<T> : ApiControllerBase
 
     protected async Task<IActionResult> ReadCore(int id)
     {
-        return Ok(await _repository.Read(id));
+        var item = await _repository.Read(id);
+        return Ok(item == null ? null : (await LimitToCaller([item])).Single());
     }
 
     protected async Task<IActionResult> ReadManyCore(HttpRequest request)
     {
         if (!request.QueryString.HasValue)
         {
-            return Ok(await _repository.ReadMany() ?? []);
+            return Ok(await LimitToCaller(await _repository.ReadMany() ?? []));
         }
 
         if (!TryCreateOptions(request, out var options, out var badRequest))
@@ -60,7 +70,7 @@ public abstract class CrudControllerBase<T> : ApiControllerBase
             return badRequest;
         }
 
-        return Ok(await _repository.ReadMany(options) ?? []);
+        return Ok(await LimitToCaller(await _repository.ReadMany(options) ?? []));
     }
 
     protected async Task<IActionResult> UpdateCore(HttpRequest request)

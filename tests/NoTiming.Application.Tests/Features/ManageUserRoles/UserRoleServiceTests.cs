@@ -2,13 +2,13 @@ using System.Security.Claims;
 using Microsoft.Extensions.Logging.Abstractions;
 using NC.Server.Authentication;
 using NC.Server.Authentication.Interface;
-using NoTiming.Api.Application.Features.Roles;
+using NoTiming.Api.Application.Features.ManageUserRoles;
 using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Account;
 
-namespace NoTiming.Application.Tests.Features.Roles;
+namespace NoTiming.Application.Tests.Features.ManageUserRoles;
 
-public sealed class RoleAssignmentServiceTests
+public sealed class UserRoleServiceTests
 {
     [Fact]
     public async Task ReadHolders_WhenPeopleHaveRoles_ShouldOrderByRoleThenAddress()
@@ -55,11 +55,11 @@ public sealed class RoleAssignmentServiceTests
     [Fact]
     public async Task Search_WhenManyMatch_ShouldStopAtTheLimit()
     {
-        var people = Enumerable.Range(1, RoleConstants.SEARCH_LIMIT + 5).Select(x => Person(x, $"p{x}@example.test"));
+        var people = Enumerable.Range(1, UserRoleConstants.SEARCH_LIMIT + 5).Select(x => Person(x, $"p{x}@example.test"));
 
         var found = await Service([.. people]).Search("example");
 
-        Assert.Equal(RoleConstants.SEARCH_LIMIT, found.Length);
+        Assert.Equal(UserRoleConstants.SEARCH_LIMIT, found.Length);
     }
 
     [Theory]
@@ -74,7 +74,7 @@ public sealed class RoleAssignmentServiceTests
 
         var outcome = await Service(users).Assign(Actor(own), 1, next);
 
-        Assert.Equal(RoleChangeOutcome.Changed, outcome);
+        Assert.Equal(UserRoleChangeOutcome.Changed, outcome);
         Assert.Equal(Roles(next), users.RolesOf(1));
     }
 
@@ -93,7 +93,7 @@ public sealed class RoleAssignmentServiceTests
 
         var outcome = await Service(users).Assign(Actor(own), 1, next);
 
-        Assert.Equal(RoleChangeOutcome.Refused, outcome);
+        Assert.Equal(UserRoleChangeOutcome.Refused, outcome);
         Assert.Equal(Roles(current), users.RolesOf(1));
     }
 
@@ -125,17 +125,17 @@ public sealed class RoleAssignmentServiceTests
         };
     }
 
-    static RoleAssignmentService Service(params AuthenticatedUser<NoTimingProfile>[] people)
+    static UserRoleService Service(params AuthenticatedUser<NoTimingProfile>[] people)
     {
         return Service(new FakeUsers(people));
     }
 
-    static RoleAssignmentService Service(FakeUsers users)
+    static UserRoleService Service(FakeUsers users)
     {
-        return new RoleAssignmentService(users, users, NullLogger<RoleAssignmentService>.Instance);
+        return new UserRoleService(users, NullLogger<UserRoleService>.Instance);
     }
 
-    sealed class FakeUsers : IUserDirectory<NoTimingProfile>, IUserRoles
+    sealed class FakeUsers : IUserRepository
     {
         readonly AuthenticatedUser<NoTimingProfile>[] _people;
         readonly Dictionary<int, string[]> _roles;
@@ -151,12 +151,13 @@ public sealed class RoleAssignmentServiceTests
             return _roles[id];
         }
 
-        public Task<IReadOnlyList<AuthenticatedUser<NoTimingProfile>>> ReadAll(CancellationToken cancellationToken)
+        public Task<IReadOnlyList<AuthenticatedUser<TProfile>>> ReadMany<TProfile>(CancellationToken cancellationToken)
+            where TProfile : class, new()
         {
-            return Task.FromResult<IReadOnlyList<AuthenticatedUser<NoTimingProfile>>>(_people);
+            return Task.FromResult((IReadOnlyList<AuthenticatedUser<TProfile>>)(object)_people);
         }
 
-        public Task<RoleChangeOutcome> Change(
+        public Task<UserRoleChangeOutcome> ChangeRoles(
             int userId,
             Func<IReadOnlyCollection<string>, string[]?> change,
             CancellationToken cancellationToken
@@ -164,11 +165,11 @@ public sealed class RoleAssignmentServiceTests
         {
             if (change(_roles[userId]) is not { } roles)
             {
-                return Task.FromResult(RoleChangeOutcome.Refused);
+                return Task.FromResult(UserRoleChangeOutcome.Refused);
             }
 
             _roles[userId] = roles;
-            return Task.FromResult(RoleChangeOutcome.Changed);
+            return Task.FromResult(UserRoleChangeOutcome.Changed);
         }
     }
 }

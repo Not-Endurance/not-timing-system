@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NC.Storage.Mongo;
+using NoTiming.Api.Application.Features.Access;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
@@ -13,12 +14,24 @@ namespace NoTiming.Api.Controllers;
 
 public class AthleteController : CrudControllerBase<AthleteModel>
 {
+    readonly IEventAccess _access;
+
     public AthleteController(
         IFunctionLogger<AthleteController> logger,
         IMongoRepository<AthleteModel> athletes,
-        ITelemetryService telemetry
+        ITelemetryService telemetry,
+        IEventAccess access
     )
-        : base(logger, athletes, telemetry) { }
+        : base(logger, athletes, telemetry)
+    {
+        _access = access;
+    }
+
+    /// <summary>Any signed-in user reads the athletes. Only staff also read the user that an athlete is linked to.</summary>
+    protected override async Task<IEnumerable<AthleteModel>> LimitToCaller(IEnumerable<AthleteModel> items)
+    {
+        return await _access.IsStaff(User) ? items : items.Select(LinkedUsers.LeaveOut);
+    }
 
     [HttpPost("athletes")]
     [Authorize(Policy = AccessPolicies.MANAGER)]
@@ -65,7 +78,6 @@ public class AthleteController : CrudControllerBase<AthleteModel>
     }
 
     [HttpGet("athletes/{id:int}")]
-    [Authorize(Policy = AccessPolicies.STAFF)]
     public async Task<IActionResult> Read(int id)
     {
         var request = Request;
@@ -76,7 +88,6 @@ public class AthleteController : CrudControllerBase<AthleteModel>
     }
 
     [HttpGet("athletes")]
-    [Authorize(Policy = AccessPolicies.STAFF)]
     public async Task<IActionResult> ReadMany()
     {
         var request = Request;

@@ -9,7 +9,7 @@ using NoTiming.Domain.Core.Aggregates;
 namespace NoTiming.Api.Base;
 
 /// <summary>
-/// Items that belong to an event. Only someone who may run the event writes them. The repositories match an item by both its
+/// Items that belong to an event. Only someone who may operate the event writes them. The repositories match an item by both its
 /// id and its event, so checking the event that the item names is enough: an item of another event is not found.
 /// </summary>
 public abstract class EventScopedControllerBase<T> : CrudControllerBase<T>
@@ -32,7 +32,7 @@ public abstract class EventScopedControllerBase<T> : CrudControllerBase<T>
     {
         foreach (var eventId in items.Select(x => x.EventId).Distinct())
         {
-            if (!await _access.CanRun(User, eventId))
+            if (!await _access.CanOperate(User, eventId))
             {
                 return false;
             }

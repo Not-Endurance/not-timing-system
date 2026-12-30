@@ -30,8 +30,8 @@ public class NavMenuBehind : NStatefulComponent
     Func<Task>? CloseResponsiveDrawer { get; set; }
 
     protected bool ShowSnapshots => UiAccessPolicy.CanViewSnapshots(AccessState.AccessLevel);
-    protected bool ShowRoles =>
-        RoleHierarchy.Below(RoleHierarchy.HighestOf(ProfileContext.User?.Roles ?? [])).Count > 0;
+    protected bool ShowUserRoles =>
+        UserRoleHierarchy.Below(UserRoleHierarchy.HighestOf(ProfileContext.User?.Roles ?? [])).Count > 0;
     protected bool HasActiveEvent => SocketService.IsConnected && SocketService.Event != null;
     protected string ActiveEventTitle => SocketService.Event?.Name ?? Event_string;
     protected string WelcomeName => ProfileContext.WelcomeName;

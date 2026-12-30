@@ -46,7 +46,7 @@ public class ConfigureEventController : ApiControllerBase
         return Ok();
     }
 
-    /// <summary>The setups the caller may run. A signed-in user who runs none gets an empty list.</summary>
+    /// <summary>Every setup, for any signed-in user. The linked users are only in the setups that the caller may operate.</summary>
     [HttpGet("configure-event")]
     public async Task<IActionResult> List()
     {
@@ -55,28 +55,25 @@ public class ConfigureEventController : ApiControllerBase
         TagRequest(request);
         LogInformation(request, nameof(List));
 
-        var runnable = new List<ConfigureEventModel>();
+        var visible = new List<ConfigureEventModel>();
         foreach (var configureEvent in await _configureEvents.ReadMany() ?? [])
         {
-            if (await _access.CanRun(User, configureEvent.Id))
-            {
-                runnable.Add(configureEvent);
-            }
+            visible.Add(await LimitToCaller(configureEvent));
         }
 
-        return Ok(runnable);
+        return Ok(visible);
     }
 
-    [HttpGet("configure-event/{eventId:int}")]
-    [Authorize(Policy = AccessPolicies.RUN_EVENT)]
-    public async Task<IActionResult> QueryById(int eventId)
+    [HttpGet("configure-event/{id:int}")]
+    public async Task<IActionResult> QueryById(int id)
     {
         var request = Request;
         using var activity = StartFunctionActivity(nameof(QueryById));
         TagRequest(request);
         LogInformation(request, nameof(QueryById));
 
-        return Ok(await _configureEvents.Read(eventId));
+        var configureEvent = await _configureEvents.Read(id);
+        return Ok(configureEvent == null ? null : await LimitToCaller(configureEvent));
     }
 
     [HttpPatch("configure-event")]
@@ -88,7 +85,7 @@ public class ConfigureEventController : ApiControllerBase
         LogInformation(request, nameof(Update));
 
         var document = await ReadBody<ConfigureEventModel>(request);
-        if (!await _access.CanRun(User, document.Id))
+        if (!await _access.CanOperate(User, document.Id))
         {
             return Forbidden();
         }
@@ -131,5 +128,10 @@ public class ConfigureEventController : ApiControllerBase
         await _mutationGuard.EnsureCanMutate(configureEvents.Select(x => x.Id));
         await _configureEvents.DeleteMany(configureEvents);
         return Ok();
+    }
+
+    async Task<ConfigureEventModel> LimitToCaller(ConfigureEventModel configureEvent)
+    {
+        return await _access.CanOperate(User, configureEvent.Id) ? configureEvent : LinkedUsers.LeaveOut(configureEvent);
     }
 }

@@ -5,33 +5,27 @@ using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Access.Models;
 using NoTiming.Application.Contracts.Account;
 
-namespace NoTiming.Api.Application.Features.Roles;
+namespace NoTiming.Api.Application.Features.ManageUserRoles;
 
-/// <summary>Reads who holds which access role, and changes it by the rule in <see cref="RoleHierarchy"/>.</summary>
-public sealed class RoleAssignmentService
+/// <summary>Reads who holds which user role, and changes it by the rule in <see cref="UserRoleHierarchy"/>.</summary>
+public sealed class UserRoleService
 {
-    readonly IUserDirectory<NoTimingProfile> _users;
-    readonly IUserRoles _roles;
-    readonly ILogger<RoleAssignmentService> _logger;
+    readonly IUserRepository _users;
+    readonly ILogger<UserRoleService> _logger;
 
-    public RoleAssignmentService(
-        IUserDirectory<NoTimingProfile> users,
-        IUserRoles roles,
-        ILogger<RoleAssignmentService> logger
-    )
+    public UserRoleService(IUserRepository users, ILogger<UserRoleService> logger)
     {
         _users = users;
-        _roles = roles;
         _logger = logger;
     }
 
-    /// <summary>Everyone with an access role, highest role first and then by address.</summary>
-    public async Task<PersonRoleModel[]> ReadHolders(CancellationToken cancellationToken = default)
+    /// <summary>Everyone with a user role, highest role first and then by address.</summary>
+    public async Task<UserRoleModel[]> ReadHolders(CancellationToken cancellationToken = default)
     {
-        var people = (await _users.ReadAll(cancellationToken)).Select(ToModel).ToArray();
+        var people = (await _users.ReadMany<NoTimingProfile>(cancellationToken)).Select(ToModel).ToArray();
         return
         [
-            .. RoleHierarchy.Roles.SelectMany(role =>
+            .. UserRoleHierarchy.Roles.SelectMany(role =>
                 people.Where(x => x.Role == role).OrderBy(x => x.Email, StringComparer.OrdinalIgnoreCase)
             ),
         ];
@@ -41,7 +35,7 @@ public sealed class RoleAssignmentService
     /// The first people whose address contains the term. Rows from before identity can repeat an address. Once one row
     /// has proved it, only that row can sign in, so the others are left out.
     /// </summary>
-    public async Task<PersonRoleModel[]> Search(string? email, CancellationToken cancellationToken = default)
+    public async Task<UserRoleModel[]> Search(string? email, CancellationToken cancellationToken = default)
     {
         var term = email?.Trim();
         if (string.IsNullOrEmpty(term))
@@ -49,7 +43,7 @@ public sealed class RoleAssignmentService
             return [];
         }
 
-        var users = await _users.ReadAll(cancellationToken);
+        var users = await _users.ReadMany<NoTimingProfile>(cancellationToken);
         return
         [
             .. users
@@ -57,7 +51,7 @@ public sealed class RoleAssignmentService
                 .GroupBy(x => x.Email!, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
                 .SelectMany(x => x.Any(y => y.HasProvedEmail) ? x.Where(y => y.HasProvedEmail) : x)
-                .Take(RoleConstants.SEARCH_LIMIT)
+                .Take(UserRoleConstants.SEARCH_LIMIT)
                 .Select(ToModel),
         ];
     }
@@ -66,24 +60,24 @@ public sealed class RoleAssignmentService
     /// Gives the person the role, or takes theirs away when it is null. Refused unless both the role and the person's
     /// current role are below the highest role of <paramref name="actor"/>.
     /// </summary>
-    public async Task<RoleChangeOutcome> Assign(
+    public async Task<UserRoleChangeOutcome> Assign(
         ClaimsPrincipal actor,
         int userId,
         string? role,
         CancellationToken cancellationToken = default
     )
     {
-        var own = RoleHierarchy.HighestOf(actor.FindAll(ClaimTypes.Role).Select(x => x.Value));
-        if (role is not null && !RoleHierarchy.Below(own).Contains(role))
+        var own = UserRoleHierarchy.HighestOf(actor.FindAll(ClaimTypes.Role).Select(x => x.Value));
+        if (role is not null && !UserRoleHierarchy.Below(own).Contains(role))
         {
-            return RoleChangeOutcome.Refused;
+            return UserRoleChangeOutcome.Refused;
         }
 
-        var outcome = await _roles.Change(
+        var outcome = await _users.ChangeRoles(
             userId,
             roles =>
-                RoleHierarchy.CanChange(own, RoleHierarchy.HighestOf(roles))
-                    ? RoleHierarchy.Replace(roles, role)
+                UserRoleHierarchy.CanChange(own, UserRoleHierarchy.HighestOf(roles))
+                    ? UserRoleHierarchy.Replace(roles, role)
                     : null,
             cancellationToken
         );
@@ -98,14 +92,14 @@ public sealed class RoleAssignmentService
         return outcome;
     }
 
-    static PersonRoleModel ToModel(AuthenticatedUser<NoTimingProfile> user)
+    static UserRoleModel ToModel(AuthenticatedUser<NoTimingProfile> user)
     {
-        return new PersonRoleModel
+        return new UserRoleModel
         {
             Id = user.Id,
             Email = user.Email ?? string.Empty,
             Name = user.Name ?? user.DisplayName,
-            Role = RoleHierarchy.HighestOf(user.Roles),
+            Role = UserRoleHierarchy.HighestOf(user.Roles),
         };
     }
 }

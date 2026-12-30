@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NC.Storage.Mongo;
@@ -6,7 +5,6 @@ using NoTiming.Api.Application.Features.Access;
 using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
-using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Core.Models;
 
 namespace NoTiming.Api.Controllers;
@@ -62,7 +60,6 @@ public class HandoutController : EventScopedControllerBase<HandoutModel>
     }
 
     [HttpGet("handouts/{id:int}")]
-    [Authorize(Policy = AccessPolicies.STAFF)]
     public async Task<IActionResult> Read(int id)
     {
         var request = Request;
@@ -73,7 +70,6 @@ public class HandoutController : EventScopedControllerBase<HandoutModel>
     }
 
     [HttpGet("handouts")]
-    [Authorize(Policy = AccessPolicies.STAFF)]
     public async Task<IActionResult> ReadMany()
     {
         var request = Request;

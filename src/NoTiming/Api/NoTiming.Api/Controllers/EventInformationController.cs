@@ -114,7 +114,7 @@ public class EventInformationController : ApiControllerBase
     }
 
     [HttpDelete("event/{eventId:int}/reset")]
-    [Authorize(Policy = AccessPolicies.RUN_EVENT)]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> Reset(int eventId)
     {
         var request = Request;
@@ -127,7 +127,7 @@ public class EventInformationController : ApiControllerBase
     }
 
     [HttpPost("event/{eventId:int}/deactivate")]
-    [Authorize(Policy = AccessPolicies.RUN_EVENT)]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> Deactivate(int eventId)
     {
         var request = Request;
@@ -153,7 +153,7 @@ public class EventInformationController : ApiControllerBase
     }
 
     [HttpPost("event/{eventId:int}/start")]
-    [Authorize(Policy = AccessPolicies.RUN_EVENT)]
+    [Authorize(Policy = AccessPolicies.OPERATE_EVENT)]
     public async Task<IActionResult> Start(int eventId)
     {
         var request = Request;

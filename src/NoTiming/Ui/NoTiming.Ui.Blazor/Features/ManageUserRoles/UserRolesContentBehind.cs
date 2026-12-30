@@ -7,16 +7,16 @@ using NC.Notify;
 using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Access.Models;
 using NoTiming.Ui.Contracts.Features.Profile;
-using NoTiming.Ui.Contracts.Features.Roles;
+using NoTiming.Ui.Contracts.Features.ManageUserRoles;
 
-namespace NoTiming.Ui.Blazor.Features.Roles;
+namespace NoTiming.Ui.Blazor.Features.ManageUserRoles;
 
-public class RolesContentBehind : NComponent
+public class UserRolesContentBehind : NComponent
 {
     string? _searched;
 
     [Inject]
-    IUiRoleService RoleService { get; set; } = default!;
+    IUiUserRoleService UserRoleService { get; set; } = default!;
 
     [Inject]
     IUiProfileContext ProfileContext { get; set; } = default!;
@@ -29,16 +29,16 @@ public class RolesContentBehind : NComponent
 
     protected bool IsLoading { get; private set; } = true;
 
-    protected string? OwnRole => RoleHierarchy.HighestOf(ProfileContext.User?.Roles ?? []);
+    protected string? OwnRole => UserRoleHierarchy.HighestOf(ProfileContext.User?.Roles ?? []);
 
-    protected bool CanManage => RoleHierarchy.Below(OwnRole).Count > 0;
+    protected bool CanManage => UserRoleHierarchy.Below(OwnRole).Count > 0;
 
     protected string Term { get; set; } = string.Empty;
 
     /// <summary>The people the last search found. Null before the first search.</summary>
-    protected IReadOnlyList<PersonRoleModel>? Found { get; private set; }
+    protected IReadOnlyList<UserRoleModel>? Found { get; private set; }
 
-    protected IReadOnlyList<PersonRoleModel> Holders { get; private set; } = [];
+    protected IReadOnlyList<UserRoleModel> Holders { get; private set; } = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -47,7 +47,7 @@ public class RolesContentBehind : NComponent
             await ProfileContext.Load();
             if (CanManage)
             {
-                Holders = await RoleService.ReadHolders();
+                Holders = await UserRoleService.ReadHolders();
             }
         }
         catch (Exception ex)
@@ -70,7 +70,7 @@ public class RolesContentBehind : NComponent
 
         try
         {
-            Found = await RoleService.Search(term);
+            Found = await UserRoleService.Search(term);
             _searched = term;
         }
         catch (Exception ex)
@@ -79,7 +79,7 @@ public class RolesContentBehind : NComponent
         }
     }
 
-    protected async Task AssignSafe(PersonRoleModel person, string? role)
+    protected async Task AssignSafe(UserRoleModel person, string? role)
     {
         try
         {
@@ -90,7 +90,7 @@ public class RolesContentBehind : NComponent
 
             try
             {
-                await RoleService.Assign(person.Id, role);
+                await UserRoleService.Assign(person.Id, role);
                 Notifier.Success(Role_changed_string);
             }
             catch (RefusedException)
@@ -107,16 +107,16 @@ public class RolesContentBehind : NComponent
         }
     }
 
-    async Task<bool> Confirm(PersonRoleModel person, string? role)
+    async Task<bool> Confirm(UserRoleModel person, string? role)
     {
-        var title = role == null ? Remove_role_string : RoleLabels.Of(role);
+        var title = role == null ? Remove_role_string : UserRoleLabels.Of(role);
         var parameters = new DialogParameters<NConfirmationDialog>
         {
             {
                 x => x.Description,
                 role == null
-                    ? string.Format(Remove_role_0_from_1_string, RoleLabels.Of(person.Role), person.Email)
-                    : string.Format(Give_role_0_to_1_string, RoleLabels.Of(role), person.Email)
+                    ? string.Format(Remove_role_0_from_1_string, UserRoleLabels.Of(person.Role), person.Email)
+                    : string.Format(Give_role_0_to_1_string, UserRoleLabels.Of(role), person.Email)
             },
             { x => x.Danger, role == null },
         };
@@ -126,10 +126,10 @@ public class RolesContentBehind : NComponent
 
     async Task Refresh()
     {
-        Holders = await RoleService.ReadHolders();
+        Holders = await UserRoleService.ReadHolders();
         if (_searched != null)
         {
-            Found = await RoleService.Search(_searched);
+            Found = await UserRoleService.Search(_searched);
         }
     }
 }

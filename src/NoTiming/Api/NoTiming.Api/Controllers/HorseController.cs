@@ -106,7 +106,6 @@ public class HorseController : ApiControllerBase
     }
 
     [HttpGet("horses/{id:int}")]
-    [Authorize(Policy = AccessPolicies.STAFF)]
     public async Task<IActionResult> GetOne(int id)
     {
         var request = Request;
@@ -118,7 +117,6 @@ public class HorseController : ApiControllerBase
     }
 
     [HttpGet("horses")]
-    [Authorize(Policy = AccessPolicies.STAFF)]
     public async Task<IActionResult> List()
     {
         var request = Request;

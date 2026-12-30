@@ -2,7 +2,7 @@ using NoTiming.Application.Contracts.Access;
 
 namespace NoTiming.Application.Tests.Access;
 
-public sealed class RoleHierarchyTests
+public sealed class UserRoleHierarchyTests
 {
     [Theory]
     [InlineData(new[] { "Manager", "Admin" }, "Admin")]
@@ -11,7 +11,7 @@ public sealed class RoleHierarchyTests
     [InlineData(new string[0], null)]
     public void HighestOf_WhenRolesAreMixed_ShouldReturnTheHighestAccessRole(string[] roles, string? expected)
     {
-        Assert.Equal(expected, RoleHierarchy.HighestOf(roles));
+        Assert.Equal(expected, UserRoleHierarchy.HighestOf(roles));
     }
 
     [Theory]
@@ -20,7 +20,7 @@ public sealed class RoleHierarchyTests
     [InlineData("Manager", new[] { "Admin", "Owner", "Manager" })]
     public void AtLeast_WhenRoleIsGiven_ShouldReturnItAndEveryRoleAbove(string role, string[] expected)
     {
-        Assert.Equal(expected, RoleHierarchy.AtLeast(role));
+        Assert.Equal(expected, UserRoleHierarchy.AtLeast(role));
     }
 
     [Theory]
@@ -30,7 +30,7 @@ public sealed class RoleHierarchyTests
     [InlineData(null, new string[0])]
     public void Below_WhenRoleIsGiven_ShouldReturnOnlyLowerRoles(string? own, string[] expected)
     {
-        Assert.Equal(expected, RoleHierarchy.Below(own));
+        Assert.Equal(expected, UserRoleHierarchy.Below(own));
     }
 
     [Theory]
@@ -44,18 +44,18 @@ public sealed class RoleHierarchyTests
     [InlineData(null, null, false)]
     public void CanChange_WhenComparingRoles_ShouldAllowOnlyPeopleBelow(string? own, string? current, bool expected)
     {
-        Assert.Equal(expected, RoleHierarchy.CanChange(own, current));
+        Assert.Equal(expected, UserRoleHierarchy.CanChange(own, current));
     }
 
     [Fact]
     public void Replace_WhenRoleIsGiven_ShouldKeepOtherValuesAndOneAccessRole()
     {
-        Assert.Equal(["Official", "Owner"], RoleHierarchy.Replace(["Manager", "Official"], AccessRoles.OWNER));
+        Assert.Equal(["Official", "Owner"], UserRoleHierarchy.Replace(["Manager", "Official"], UserRoles.OWNER));
     }
 
     [Fact]
     public void Replace_WhenRoleIsNull_ShouldRemoveEveryAccessRole()
     {
-        Assert.Equal(["Official"], RoleHierarchy.Replace(["Manager", "Official", "Owner"], null));
+        Assert.Equal(["Official"], UserRoleHierarchy.Replace(["Manager", "Official", "Owner"], null));
     }
 }

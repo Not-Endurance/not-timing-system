@@ -1,7 +1,7 @@
 namespace NoTiming.Application.Contracts.Access.Models;
 
-/// <summary>A person on the roles page, with their highest access role. A null role means that they have none.</summary>
-public sealed class PersonRoleModel
+/// <summary>A person on the user roles page, with their highest user role. A null role means that they have none.</summary>
+public sealed class UserRoleModel
 {
     public int Id { get; set; }
 

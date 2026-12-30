@@ -1057,8 +1057,8 @@
   <data name="Remove_passkey_confirmation_string" xml:space="preserve">
     <value>Bu geçiş anahtarı kaldırılsın mı? Bu cihazda onunla giriş yapamayacaksınız.</value>
   </data>
-  <data name="Roles_string" xml:space="preserve">
-    <value>Roller</value>
+  <data name="User_roles_string" xml:space="preserve">
+    <value>Kullanıcı rolleri</value>
   </data>
   <data name="Admin_string" xml:space="preserve">
     <value>Yönetici</value>
@@ -1099,7 +1099,7 @@
   <data name="Nobody_has_this_role_string" xml:space="preserve">
     <value>Bu role sahip kimse yok.</value>
   </data>
-  <data name="Roles_no_access_string" xml:space="preserve">
+  <data name="User_roles_no_access_string" xml:space="preserve">
     <value>Bu sayfaya erişiminiz yok.</value>
   </data>
   <data name="Give_role_0_to_1_string" xml:space="preserve">

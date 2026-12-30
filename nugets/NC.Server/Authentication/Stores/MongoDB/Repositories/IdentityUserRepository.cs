@@ -5,6 +5,7 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using NC.Random;
 using NC.Server.Authentication.Identity;
+using NC.Server.Authentication.Interface;
 using NC.Server.Authentication.Passkeys;
 using NC.Server.Authentication.Settings;
 using NC.Storage.Mongo;
@@ -18,6 +19,7 @@ namespace NC.Server.Authentication.Stores.MongoDB.Repositories;
 /// </summary>
 internal sealed class IdentityUserRepository
     : IIdentityUserRepository,
+        IUserRepository,
         IUserStore<IdentityUserDocument>,
         IUserEmailStore<IdentityUserDocument>,
         IUserSecurityStampStore<IdentityUserDocument>,
@@ -464,9 +466,39 @@ internal sealed class IdentityUserRepository
     }
 
     /// <summary>Every user row, for the app's user directory.</summary>
-    public async Task<List<IdentityUserDocument>> FindAll(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<AuthenticatedUser<TProfile>>> ReadMany<TProfile>(
+        CancellationToken cancellationToken = default
+    )
+        where TProfile : class, new()
     {
-        return await _users.Find(_ => true).ToListAsync(cancellationToken);
+        var users = await _users.Find(_ => true).ToListAsync(cancellationToken);
+        return [.. users.Select(AuthenticatedUser<TProfile>.From)];
+    }
+
+    public async Task<UserRoleChangeOutcome> ChangeRoles(
+        int userId,
+        Func<IReadOnlyCollection<string>, string[]?> change,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var outcome = UserRoleChangeOutcome.UserNotFound;
+        await Change(
+            userId,
+            async user =>
+            {
+                if (change(user.Roles) is not { } roles)
+                {
+                    outcome = UserRoleChangeOutcome.Refused;
+                    return IdentityResult.Success;
+                }
+
+                var result = await UpdateRoles(user, roles, cancellationToken);
+                outcome = result.Succeeded ? UserRoleChangeOutcome.Changed : UserRoleChangeOutcome.Conflict;
+                return result;
+            },
+            cancellationToken
+        );
+        return outcome;
     }
 
     public Task<IdentityUserDocument?> FindByUserId(int userId, CancellationToken cancellationToken = default)
@@ -526,26 +558,6 @@ internal sealed class IdentityUserRepository
         return _users.UpdateOneAsync(x => x.Id == userId, update, cancellationToken: cancellationToken);
     }
 
-    public async Task<IdentityResult> UpdateRoles(
-        IdentityUserDocument user,
-        string[] roles,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await _users.UpdateOneAsync(
-            Builders<IdentityUserDocument>.Filter.And(
-                Builders<IdentityUserDocument>.Filter.Eq(x => x.Id, user.Id),
-                Builders<IdentityUserDocument>.Filter.Eq(x => x.ConcurrencyStamp, user.ConcurrencyStamp)
-            ),
-            Builders<IdentityUserDocument>.Update.Set(x => x.Roles, roles).Set(x => x.ConcurrencyStamp, NewStamp()),
-            cancellationToken: cancellationToken
-        );
-
-        return result.MatchedCount == 0
-            ? IdentityResult.Failed(_describer.ConcurrencyFailure())
-            : IdentityResult.Success;
-    }
-
     public void Dispose() { }
 
     static string BuildName(string givenName, string? middleName, string surname)
@@ -602,5 +614,25 @@ internal sealed class IdentityUserRepository
     static string NewStamp()
     {
         return Guid.NewGuid().ToString("N");
+    }
+
+    async Task<IdentityResult> UpdateRoles(
+        IdentityUserDocument user,
+        string[] roles,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await _users.UpdateOneAsync(
+            Builders<IdentityUserDocument>.Filter.And(
+                Builders<IdentityUserDocument>.Filter.Eq(x => x.Id, user.Id),
+                Builders<IdentityUserDocument>.Filter.Eq(x => x.ConcurrencyStamp, user.ConcurrencyStamp)
+            ),
+            Builders<IdentityUserDocument>.Update.Set(x => x.Roles, roles).Set(x => x.ConcurrencyStamp, NewStamp()),
+            cancellationToken: cancellationToken
+        );
+
+        return result.MatchedCount == 0
+            ? IdentityResult.Failed(_describer.ConcurrencyFailure())
+            : IdentityResult.Success;
     }
 }
