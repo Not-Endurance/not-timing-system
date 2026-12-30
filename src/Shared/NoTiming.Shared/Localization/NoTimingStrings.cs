@@ -403,9 +403,11 @@ namespace NoTiming.Shared.Localization
         public static string bpm_string => LocalizeString(nameof(bpm_string));
         public static string seconds_string => LocalizeString(nameof(seconds_string));
         public static string Requested_string => LocalizeString(nameof(Requested_string));
-        public static string Required_for_a_vet_gate_result_string => LocalizeString(nameof(Required_for_a_vet_gate_result_string));
+        public static string Required_for_a_vet_gate_result_string =>
+            LocalizeString(nameof(Required_for_a_vet_gate_result_string));
         public static string Must_be_between__and__string => LocalizeString(nameof(Must_be_between__and__string));
-        public static string Phase__is_not_in_this_participation_string => LocalizeString(nameof(Phase__is_not_in_this_participation_string));
+        public static string Phase__is_not_in_this_participation_string =>
+            LocalizeString(nameof(Phase__is_not_in_this_participation_string));
         public static string Pick_a_participation_string => LocalizeString(nameof(Pick_a_participation_string));
     }
 }

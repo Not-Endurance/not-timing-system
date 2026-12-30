@@ -134,10 +134,7 @@ public sealed class ParticipationTests
             CreatePhase(start, start.AddHours(1), start.AddHours(1).AddMinutes(10), id: 1)
         );
 
-        participation.RecordVetGate(
-            1,
-            new VetGateExam(heartRate: 70, result: VetGateResult.Fail, vetInitials: "AB")
-        );
+        participation.RecordVetGate(1, new VetGateExam(heartRate: 70, result: VetGateResult.Fail, vetInitials: "AB"));
 
         Assert.False(participation.IsEliminated());
         Assert.Empty(participation.DequeueDomainEvents());

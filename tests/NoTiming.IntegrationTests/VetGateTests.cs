@@ -217,9 +217,7 @@ public sealed class VetGateTests : IClassFixture<NoTimingIntegrationFixture>
 
     static async Task Record(UiDriver ui, VetGateExam exam)
     {
-        var participation = Assert.Single(
-            ui.GetRequiredService<ChangeListener<Participation>>().Cache
-        );
+        var participation = Assert.Single(ui.GetRequiredService<ChangeListener<Participation>>().Cache);
         var model = new VetGateFormModel(participation.Id, participation.Phases.First())
         {
             HeartRate = exam.HeartRate,

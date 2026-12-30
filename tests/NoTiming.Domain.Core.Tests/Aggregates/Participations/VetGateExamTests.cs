@@ -40,10 +40,7 @@ public sealed class VetGateExamTests
     [Fact]
     public void Constructor_WhenScoreIsNotOnTheCard_ShouldNameTheField()
     {
-        AssertRefused(
-            nameof(VetGateExam.GirthBackWithers),
-            () => new VetGateExam(girthBackWithers: VetGateScore.D)
-        );
+        AssertRefused(nameof(VetGateExam.GirthBackWithers), () => new VetGateExam(girthBackWithers: VetGateScore.D));
         AssertRefused(nameof(VetGateExam.MuscleTone), () => new VetGateExam(muscleTone: VetGateScore.D));
         AssertRefused(nameof(VetGateExam.Gait), () => new VetGateExam(gait: VetGateScore.D));
     }
