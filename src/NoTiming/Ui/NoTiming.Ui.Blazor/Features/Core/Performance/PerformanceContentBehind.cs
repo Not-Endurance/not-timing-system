@@ -1,4 +1,5 @@
 using NC.Blazor.Components.Abstractions;
+using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Domain.Core.Aggregates;
@@ -18,6 +19,10 @@ public class PerformanceContentBehind : NStatefulComponent
     [Inject]
     BlazorSocketService BlazorSocketService { get; set; } = default!;
 
+    [Inject]
+    IVetGateAccess VetGateAccess { get; set; } = default!;
+
+    protected bool CanRecordVetGate => VetGateAccess.CanRecordVetGate;
     protected IReadOnlyList<int> Recent => Context.RecentlyChanged;
 
     protected Participation? Selected
@@ -32,6 +37,7 @@ public class PerformanceContentBehind : NStatefulComponent
     {
         await Observe(Context);
         await Observe(PerformanceParticipations);
+        await Observe(VetGateAccess);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

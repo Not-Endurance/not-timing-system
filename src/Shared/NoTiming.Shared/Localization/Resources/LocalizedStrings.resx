@@ -1344,9 +1344,6 @@
   <data name="Vet_gate_page_string" xml:space="preserve">
     <value>VetGate</value>
   </data>
-  <data name="Vet_gate_string" xml:space="preserve">
-    <value>Vet gate</value>
-  </data>
   <data name="Record_vet_gate_string" xml:space="preserve">
     <value>Record vet gate</value>
   </data>
@@ -1357,7 +1354,7 @@
     <value>Heart rate</value>
   </data>
   <data name="Second_heart_rate_string" xml:space="preserve">
-    <value>Heart rate, second presentation</value>
+    <value>Second heart rate</value>
   </data>
   <data name="Heart_rate_after_trot_string" xml:space="preserve">
     <value>Heart rate after the trot</value>
@@ -1415,9 +1412,6 @@
   </data>
   <data name="Requested_string" xml:space="preserve">
     <value>Requested</value>
-  </data>
-  <data name="Compulsory_string" xml:space="preserve">
-    <value>Compulsory</value>
   </data>
   <data name="Required_for_a_vet_gate_result_string" xml:space="preserve">
     <value>Needed for a result</value>

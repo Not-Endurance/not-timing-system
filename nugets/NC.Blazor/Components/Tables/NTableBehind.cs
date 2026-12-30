@@ -42,6 +42,10 @@ public class NTableBehind : NComponentBase
     [Parameter]
     public Func<object, IEnumerable<string>> Transform { get; set; } = x => x.ToString()?.Split('|') ?? [];
 
+    /// <summary>Whether to show a value in the error color, by its item and its place in the row.</summary>
+    [Parameter]
+    public Func<object, int, bool>? IsValueHighlighted { get; set; }
+
     [Parameter]
     public RenderFragment<object>? TrailingCell { get; set; }
 
@@ -59,6 +63,11 @@ public class NTableBehind : NComponentBase
 
     [Parameter(CaptureUnmatchedValues = true)]
     public Dictionary<string, object>? UserAttributes { get; set; }
+
+    protected Color GetValueColor(object item, int index)
+    {
+        return IsValueHighlighted?.Invoke(item, index) == true ? Color.Error : Color.Inherit;
+    }
 
     int GetDataColumnCount()
     {

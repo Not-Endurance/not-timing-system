@@ -1141,9 +1141,6 @@
   <data name="Vet_gate_page_string" xml:space="preserve">
     <value>Veteriner Kapısı</value>
   </data>
-  <data name="Vet_gate_string" xml:space="preserve">
-    <value>Veteriner kapısı</value>
-  </data>
   <data name="Record_vet_gate_string" xml:space="preserve">
     <value>Veteriner kapısını kaydet</value>
   </data>
@@ -1154,7 +1151,7 @@
     <value>Kalp atışı</value>
   </data>
   <data name="Second_heart_rate_string" xml:space="preserve">
-    <value>İkinci sunumda kalp atışı</value>
+    <value>İkinci kalp atışı</value>
   </data>
   <data name="Heart_rate_after_trot_string" xml:space="preserve">
     <value>Tırıstan sonra kalp atışı</value>
@@ -1212,9 +1209,6 @@
   </data>
   <data name="Requested_string" xml:space="preserve">
     <value>İstendi</value>
-  </data>
-  <data name="Compulsory_string" xml:space="preserve">
-    <value>Zorunlu</value>
   </data>
   <data name="Required_for_a_vet_gate_result_string" xml:space="preserve">
     <value>Sonuç için gerekli</value>

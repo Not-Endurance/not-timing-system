@@ -1,0 +1,20 @@
+@typeparam T where T : struct
+@inherits VetGateChoiceBehind<T>
+
+<div class="@CombineClass("vet-gate-choice")" role="group" aria-label="@Label">
+    <MudText Typo="Typo.body2">@Label</MudText>
+
+    <div class="vet-gate-choice-options">
+        @foreach (var option in Options)
+        {
+            var isSelected = IsSelected(option);
+
+            <MudButton Variant="@(isSelected ? Variant.Filled : Variant.Outlined)"
+                       Color="@(isSelected ? GetColor(option) : Color.Default)"
+                       OnClick="() => Toggle(option)"
+                       aria-pressed="@(isSelected ? "true" : "false")">
+                @GetText(option)
+            </MudButton>
+        }
+    </div>
+</div>

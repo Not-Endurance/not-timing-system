@@ -380,7 +380,6 @@ namespace NoTiming.Shared.Localization
         public static string Select_athlete_or_horse_string => LocalizeString(nameof(Select_athlete_or_horse_string));
         public static string Search_by_name_or_FEI_ID_string => LocalizeString(nameof(Search_by_name_or_FEI_ID_string));
         public static string Vet_gate_page_string => LocalizeString(nameof(Vet_gate_page_string));
-        public static string Vet_gate_string => LocalizeString(nameof(Vet_gate_string));
         public static string Record_vet_gate_string => LocalizeString(nameof(Record_vet_gate_string));
         public static string Gate_string => LocalizeString(nameof(Gate_string));
         public static string Heart_rate_string => LocalizeString(nameof(Heart_rate_string));
@@ -404,7 +403,6 @@ namespace NoTiming.Shared.Localization
         public static string bpm_string => LocalizeString(nameof(bpm_string));
         public static string seconds_string => LocalizeString(nameof(seconds_string));
         public static string Requested_string => LocalizeString(nameof(Requested_string));
-        public static string Compulsory_string => LocalizeString(nameof(Compulsory_string));
         public static string Required_for_a_vet_gate_result_string => LocalizeString(nameof(Required_for_a_vet_gate_result_string));
         public static string Must_be_between__and__string => LocalizeString(nameof(Must_be_between__and__string));
         public static string Phase__is_not_in_this_participation_string => LocalizeString(nameof(Phase__is_not_in_this_participation_string));

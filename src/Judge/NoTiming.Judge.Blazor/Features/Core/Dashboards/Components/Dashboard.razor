@@ -29,8 +29,11 @@
         <ParticipationTable Phases="@Selected.Phases"
                             Number="@Selected.Combination.Number"
                         Restrictions="@Selected.Combination.Restrictions"
+                            ParticipationId="@Selected.Id"
                             Vertical
-                            Editable />
+                            Editable
+                            RenderVetData
+                            VetDataEditable="@CanRecordVetGate" />
     </MudItem>
 </NGrid>
 

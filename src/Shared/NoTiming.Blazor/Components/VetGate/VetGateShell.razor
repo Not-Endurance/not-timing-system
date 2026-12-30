@@ -1,0 +1,93 @@
+@using NC.Blazor.Components.Input
+@using NC.Krud.Blazor.Components
+@using NoTiming.Domain.Enums
+
+@inherits VetGateShellBehind
+
+<KrudForm Shell="this" AdditionalContent="AdditionalContent" DisableBack>
+    <FormFields>
+        <div class="vet-gate-form">
+            <div class="vet-gate-times">
+                @foreach (var time in Times)
+                {
+                    <div>
+                        <MudText Typo="Typo.caption">@time.Label</MudText>
+                        <MudText Typo="Typo.body1"><strong>@time.Value</strong></MudText>
+                    </div>
+                }
+            </div>
+
+            <div class="vet-gate-heart-rates">
+                <NNumberField T="int?" @bind-Value="Model.HeartRate" For="() => Model.HeartRate" Label="@Heart_rate_string" Adornment="Adornment.End" AdornmentText="@bpm_string" InputMode="InputMode.numeric" HideSpinButtons />
+
+                <NNumberField T="int?" @bind-Value="Model.SecondHeartRate" For="() => Model.SecondHeartRate" Label="@Second_heart_rate_string" Adornment="Adornment.End" AdornmentText="@bpm_string" InputMode="InputMode.numeric" HideSpinButtons />
+
+                <NNumberField T="int?" @bind-Value="Model.HeartRateAfterTrot" For="() => Model.HeartRateAfterTrot" Label="@Heart_rate_after_trot_string" Adornment="Adornment.End" AdornmentText="@bpm_string" InputMode="InputMode.numeric" HideSpinButtons />
+
+                <NNumberField T="int?" @bind-Value="Model.ReinspectionHeartRate" For="() => Model.ReinspectionHeartRate" Label="@Reinspection_heart_rate_string" Adornment="Adornment.End" AdornmentText="@bpm_string" InputMode="InputMode.numeric" HideSpinButtons />
+            </div>
+
+            <div class="vet-gate-scores">
+                <VetGateChoice T="VetGateScore" Label="@Mucous_membranes_string" Options="@ScoresToD" @bind-Value="Model.MucousMembranes" />
+
+                <VetGateChoice T="int" Label="@($"{Capillary_refill_string} ({seconds_string})")" Options="@Seconds" @bind-Value="Model.CapillaryRefill" />
+
+                <VetGateChoice T="int" Label="@($"{Skin_turgor_string} ({seconds_string})")" Options="@Seconds" @bind-Value="Model.SkinTurgor" />
+
+                <VetGateChoice T="VetGateScore" Label="@Gut_sounds_string" Options="@ScoresToD" @bind-Value="Model.GutSounds" />
+
+                <VetGateChoice T="VetGateScore" Label="@Girth_back_withers_string" Options="@ScoresToC" @bind-Value="Model.GirthBackWithers" />
+
+                <VetGateChoice T="VetGateScore" Label="@Muscle_tone_string" Options="@ScoresToC" @bind-Value="Model.MuscleTone" />
+
+                <VetGateChoice T="VetGateScore" Label="@Gait_string" Options="@ScoresToC" @bind-Value="Model.Gait" />
+            </div>
+
+            <MudTextField @bind-Value="Model.Remarks" For="() => Model.Remarks" Label="@Remarks_string" HelperText="@Remarks_hint_string" Lines="2" AutoGrow />
+
+            <div class="vet-gate-scores">
+                <VetGateChoice T="VetGateResult" Label="@Vet_gate_result_string" Options="@Results" @bind-Value="Model.Result" GetText="@VetGateTexts.Result" GetColor="@GetResultColor" />
+
+                <MudTextField @bind-Value="Model.VetInitials" For="() => Model.VetInitials" Label="@Vet_initials_string" />
+            </div>
+        </div>
+    </FormFields>
+
+    <FormButtons>
+        <NButtonPrimary Text="@Record_vet_gate_string" ButtonType="ButtonType.Submit" Class="mt-6" Style="width: 100%;" />
+    </FormButtons>
+</KrudForm>
+
+<style>
+    .vet-gate-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+
+    .vet-gate-times {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.5rem;
+    }
+
+    .vet-gate-heart-rates,
+    .vet-gate-scores {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+        gap: 1rem 1.5rem;
+    }
+
+    .vet-gate-choice-options {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 0.25rem;
+    }
+
+    .vet-gate-choice-options .mud-button-root {
+        flex: 1;
+        min-width: 0;
+        min-height: 2.75rem;
+        font-size: 1rem;
+    }
+</style>

@@ -80,10 +80,10 @@
                             </td>
                         }
                     }
-                    @foreach (var value in Transform(item))
+                    @foreach (var (index, value) in Transform(item).Index())
                     {
                         <td>
-                            <MudText Typo="@Typography">@value</MudText>
+                            <MudText Typo="@Typography" Color="@GetValueColor(item, index)">@value</MudText>
                         </td>
                     }
                     @if (HasTrailingCell)
