@@ -55,8 +55,7 @@ public static class NStrings
     public static string Sign_in_with_Microsoft_string => LocalizeString(nameof(Sign_in_with_Microsoft_string));
     public static string Register_string => LocalizeString(nameof(Register_string));
     public static string Confirm_action_string => LocalizeString(nameof(Confirm_action_string));
-    public static string Code_not_right_or_expired_string =>
-        LocalizeString(nameof(Code_not_right_or_expired_string));
+    public static string Code_not_right_or_expired_string => LocalizeString(nameof(Code_not_right_or_expired_string));
     public static string Too_many_codes_requested_string => LocalizeString(nameof(Too_many_codes_requested_string));
     public static string Request_could_not_be_checked_string =>
         LocalizeString(nameof(Request_could_not_be_checked_string));
@@ -79,8 +78,7 @@ public static class NStrings
     public static string Description_required_string => LocalizeString(nameof(Description_required_string));
     public static string Description_string => LocalizeString(nameof(Description_string));
     public static string First_name_string => LocalizeString(nameof(First_name_string));
-    public static string I_already_have_an_account_string =>
-        LocalizeString(nameof(I_already_have_an_account_string));
+    public static string I_already_have_an_account_string => LocalizeString(nameof(I_already_have_an_account_string));
     public static string I_understand_string => LocalizeString(nameof(I_understand_string));
     public static string Last_name_string => LocalizeString(nameof(Last_name_string));
     public static string Last_used_string => LocalizeString(nameof(Last_used_string));
@@ -103,8 +101,7 @@ public static class NStrings
     public static string Save_string => LocalizeString(nameof(Save_string));
     public static string Sign_Out_string => LocalizeString(nameof(Sign_Out_string));
     public static string Sign_in_faster_next_time_string => LocalizeString(nameof(Sign_in_faster_next_time_string));
-    public static string Sign_in_to_manage_passkeys_string =>
-        LocalizeString(nameof(Sign_in_to_manage_passkeys_string));
+    public static string Sign_in_to_manage_passkeys_string => LocalizeString(nameof(Sign_in_to_manage_passkeys_string));
     public static string Sign_in_with_code_string => LocalizeString(nameof(Sign_in_with_code_string));
     public static string Sign_in_with_passkey_string => LocalizeString(nameof(Sign_in_with_passkey_string));
     public static string Type_phrase_to_enable_string => LocalizeString(nameof(Type_phrase_to_enable_string));
