@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NC.Blazor;
-using NC.Blazor.Client;
 using NC.Startup;
 using NoTiming.Judge.Blazor.Features.Socket;
 
@@ -13,7 +12,6 @@ public static class JudgeBlazorServices
     {
         return services
             .AddNBlazor(configuration)
-            .NClientSideBlazor(configuration)
             .AddScoped<IStartupInitializerAsync, JudgeStartupEventInformationCoordinator>();
     }
 }

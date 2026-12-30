@@ -1,3 +1,4 @@
+using NC.Blazor.Client.Authentication.Interface;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NoTiming.Application.Contracts.Core.Models;
@@ -8,7 +9,6 @@ using NoTiming.IntegrationTests.Drivers;
 using NoTiming.IntegrationTests.EndToEndEventTests.Features;
 using NoTiming.IntegrationTests.EndToEndEventTests.Helpers;
 using NoTiming.IntegrationTests.Infrastructure;
-using NoTiming.Judge.Contracts.Features.Account;
 using NoTiming.Judge.Contracts.Features.Core;
 using NoTiming.Judge.Contracts.Features.Core.Rankings.FeiExport;
 using NoTiming.Ui.Contracts.Features.Access;
@@ -40,7 +40,7 @@ public sealed class CoreFeatureEndToEndTests
         // The judge and the Ui read this clock. It starts an hour before the first arrival and moves forward wave by wave.
         var clock = new ManualTimeProvider(snapshot.PhasesWithSnapshots.Min(x => x.ArriveTime!.Value).AddHours(-1));
         await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl, await _fixture.SignInManagerAsync(), clock);
-        await judge.GetRequiredService<IAccountService>().Restore();
+        await judge.GetRequiredService<IStoredSession>().Restore();
         using var noTimingApi = new NoTimingApiDriver(_fixture);
         var configureEvent = new ConfigureEventFeature(judge, noTimingApi);
         var startEvent = new StartCoreEventFeature(judge, noTimingApi);

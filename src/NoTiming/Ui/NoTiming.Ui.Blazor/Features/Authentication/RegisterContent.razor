@@ -1,7 +1,8 @@
-@using MudBlazor
-@using NC.Blazor.Components.Buttons
+@using NC.Blazor.Client.Authentication.Components
 @using NC.Blazor.Components.Input
 @using NC.Blazor.Components.Layout
+@using NoTiming.Application.Contracts.Account
+@using NoTiming.Domain.Aggregates
 
 @attribute [Route(Routes.REGISTER_PAGE)]
 @inherits RegisterContentBehind
@@ -9,43 +10,17 @@
 <div class="narrow-page">
     <NContent Title="@Create_an_account_string" IsLoading="@IsLoading">
         <Main>
-            <MudStack Spacing="3">
-                @if (!CodeSent)
-                {
-                    <NTextField @bind-Value="Email" For="() => Email" Label="@Email_string" Required />
-                    <NTextField @bind-Value="GivenName" For="() => GivenName" Label="@First_name_string" Required />
-                    <NTextField @bind-Value="Surname" For="() => Surname" Label="@Last_name_string" Required />
-
-                    <NAutocomplete @bind-Value="SelectedCountry"
+            <NRegister TProfile="NoTimingProfile" IsPasskeySupported OnRegistered="OpenHome">
+                <ProfileFields Context="profile">
+                    <NAutocomplete Value="SelectedCountry"
+                                   ValueChanged="@((Country? country) => SelectCountry(profile, country))"
                                    For="() => SelectedCountry"
                                    Label="@Country_string"
                                    SearchSafe="SearchCountriesSafe"
                                    ToStringFunc="@(country => country?.Name ?? string.Empty)"
                                    Required />
-
-                    @* A field no person fills in: a bot does, and gets the normal answer and nothing else. *@
-                    <input type="text" name="website" autocomplete="off" tabindex="-1" aria-hidden="true"
-                           style="position:absolute;left:-10000px;width:1px;height:1px;opacity:0" @bind="Website" />
-
-                    <MudText Typo="Typo.caption">
-                        @Privacy_email_use_string
-                    </MudText>
-
-                    <NButtonPrimary Text="@Send_me_a_code_string" Size="Size.Large" Style="width:100%" OnClick="RegisterSafe" />
-                    <NButtonCancel Text="@I_already_have_an_account_string" Size="Size.Large" Style="width:100%" OnClick="OpenLogin" />
-                }
-                else
-                {
-                    <MudText>@Enter_six_digit_code_string</MudText>
-                    <NTextField @bind-Value="Code" For="() => Code" Label="@Code_string" Required />
-                    <NButtonPrimary Text="@Create_account_string" Size="Size.Large" Style="width:100%" OnClick="VerifySafe" />
-                }
-
-                @if (Message != null)
-                {
-                    <MudText Color="Color.Error" role="alert">@Message</MudText>
-                }
-            </MudStack>
+                </ProfileFields>
+            </NRegister>
         </Main>
     </NContent>
 </div>

@@ -1,7 +1,14 @@
+@using NC.Blazor.Client.Authentication.Components
 @using NC.Blazor.Components.Layout
 @inherits JudgeNavMenuBehind
 
 <MudNavMenu>
+
+    <MudDrawerHeader>
+        <NAccountMenu />
+    </MudDrawerHeader>
+
+    <MudDivider Class="my-2" />
 
     <MudNavGroup Title="@Setup_string" Expanded>
         <NNavLink Endpoint="@HOME" Match="NavLinkMatch.All">@Configure_events_string</NNavLink>
@@ -24,7 +31,5 @@
     <MudNavGroup Title="@History_string" Expanded>
         <NNavLink Endpoint="@PAST_EVENTS_PAGE">@Past_events_string</NNavLink>
     </MudNavGroup>
-
-    <MudNavLink OnClick="SignOutSafe">@Sign_Out_string</MudNavLink>
 
 </MudNavMenu>

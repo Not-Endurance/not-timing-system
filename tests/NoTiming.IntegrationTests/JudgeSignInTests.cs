@@ -1,10 +1,9 @@
 using NC.Application.CRUD.Ports;
+using NC.Blazor.Client.Authentication.Interface;
 using NoTiming.Domain.Setup.Aggregates;
 using NoTiming.IntegrationTests.Authentication.Harness;
 using NoTiming.IntegrationTests.Drivers;
 using NoTiming.IntegrationTests.Infrastructure;
-using NoTiming.Judge.Contracts.Features.Account;
-using NoTiming.Judge.Features.Account;
 
 namespace NoTiming.IntegrationTests;
 
@@ -24,17 +23,18 @@ public sealed class JudgeSignInTests : IClassFixture<NoTimingIntegrationFixture>
         var email = await SeedManager("judge-sign-in");
         await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl);
         var account = judge.GetRequiredService<IAccountService>();
-        Assert.False(account.IsSignedIn);
+        var session = judge.GetRequiredService<IStoredSession>();
+        Assert.False(session.IsSignedIn);
 
         await SignIn(account, email);
 
-        Assert.True(account.IsSignedIn);
+        Assert.True(session.IsSignedIn);
         Assert.Empty(await judge.GetRequiredService<IRepository<ConfigureEvent>>().ReadMany());
 
         var kept = await judge.GetRequiredService<ISessionStorage>().Read();
         await using var restarted = new JudgeDriver(_fixture.NoTimingBaseUrl, kept);
         await restarted.Start();
-        Assert.True(restarted.GetRequiredService<IAccountService>().IsSignedIn);
+        Assert.True(restarted.GetRequiredService<IStoredSession>().IsSignedIn);
         Assert.Empty(await restarted.GetRequiredService<IRepository<ConfigureEvent>>().ReadMany());
     }
 
@@ -43,12 +43,13 @@ public sealed class JudgeSignInTests : IClassFixture<NoTimingIntegrationFixture>
     {
         await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl);
         var account = judge.GetRequiredService<IAccountService>();
+        var session = judge.GetRequiredService<IStoredSession>();
 
         await Assert.ThrowsAsync<UnauthorizedException>(
             () => account.VerifyCode(AccountTestData.Address("judge-wrong-code"), "000000")
         );
 
-        Assert.False(account.IsSignedIn);
+        Assert.False(session.IsSignedIn);
     }
 
     [Fact]
@@ -57,13 +58,14 @@ public sealed class JudgeSignInTests : IClassFixture<NoTimingIntegrationFixture>
         var email = await SeedManager("judge-sign-out");
         await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl);
         var account = judge.GetRequiredService<IAccountService>();
+        var session = judge.GetRequiredService<IStoredSession>();
         await SignIn(account, email);
         var changes = 0;
-        account.Changed += () => changes++;
+        session.Changed += () => changes++;
 
         await account.SignOut();
 
-        Assert.False(account.IsSignedIn);
+        Assert.False(session.IsSignedIn);
         Assert.Equal(1, changes);
         Assert.Null(await judge.GetRequiredService<ISessionStorage>().Read());
     }
@@ -72,15 +74,15 @@ public sealed class JudgeSignInTests : IClassFixture<NoTimingIntegrationFixture>
     public async Task Request_WhenServerNoLongerAcceptsTheSession_ShouldSignOut()
     {
         await using var judge = new JudgeDriver(_fixture.NoTimingBaseUrl, "__Host-session=ended");
-        var account = judge.GetRequiredService<IAccountService>();
-        await account.Restore();
-        Assert.True(account.IsSignedIn);
+        var session = judge.GetRequiredService<IStoredSession>();
+        await session.Restore();
+        Assert.True(session.IsSignedIn);
 
         await Assert.ThrowsAsync<UnauthorizedException>(
             () => judge.GetRequiredService<IRepository<ConfigureEvent>>().ReadMany()
         );
 
-        Assert.False(account.IsSignedIn);
+        Assert.False(session.IsSignedIn);
         Assert.Null(await judge.GetRequiredService<ISessionStorage>().Read());
     }
 
@@ -98,7 +100,7 @@ public sealed class JudgeSignInTests : IClassFixture<NoTimingIntegrationFixture>
 
     async Task SignIn(IAccountService account, string email)
     {
-        await account.RequestCode(email);
+        await account.RequestSignInCode(email);
         var mongo = new MongoAccess(_fixture.MongoConnectionString);
         await account.VerifyCode(email, await mongo.WaitForCodeAsync(email, AccountTestData.CodeTimeout));
     }

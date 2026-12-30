@@ -1,4 +1,4 @@
-using NoTiming.Judge.Features.Account;
+using NC.Blazor.Client.Authentication.Interface;
 
 namespace NoTiming.IntegrationTests.Infrastructure;
 

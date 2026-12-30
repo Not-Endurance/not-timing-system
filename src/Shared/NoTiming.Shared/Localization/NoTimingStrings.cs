@@ -79,10 +79,7 @@ namespace NoTiming.Shared.Localization
         public static string Not_ranked_string => LocalizeString(nameof(Not_ranked_string));
         public static string Name_string => LocalizeString(nameof(Name_string));
         public static string Name_in_English_string => LocalizeString(nameof(Name_in_English_string));
-        public static string First_name_string => LocalizeString(nameof(First_name_string));
         public static string Middle_name_string => LocalizeString(nameof(Middle_name_string));
-        public static string Last_name_string => LocalizeString(nameof(Last_name_string));
-        public static string Welcome_string => LocalizeString(nameof(Welcome_string));
         public static string Combination_Number_string => LocalizeString(nameof(Combination_Number_string));
         public static string Location_string => LocalizeString(nameof(Location_string));
         public static string Place_string => LocalizeString(nameof(Place_string));
@@ -119,8 +116,6 @@ namespace NoTiming.Shared.Localization
             );
         public static string This_action_is_final_There_is_no_recovery_string =>
             LocalizeString(nameof(This_action_is_final_There_is_no_recovery_string));
-        public static string Type_phrase_to_enable_string => LocalizeString(nameof(Type_phrase_to_enable_string));
-        public static string I_understand_string => LocalizeString(nameof(I_understand_string));
         public static string Confirmation_code_string => LocalizeString(nameof(Confirmation_code_string));
         public static string Setup_configuration_will_not_be_deleted_string =>
             LocalizeString(nameof(Setup_configuration_will_not_be_deleted_string));
@@ -290,7 +285,6 @@ namespace NoTiming.Shared.Localization
             LocalizeString(nameof(Select_participants_to_snapshot_string));
         public static string Edit_timestamp_string => LocalizeString(nameof(Edit_timestamp_string));
         public static string Timestamp_string => LocalizeString(nameof(Timestamp_string));
-        public static string Save_string => LocalizeString(nameof(Save_string));
         public static string Profile_page_string => LocalizeString(nameof(Profile_page_string));
         public static string Access_denied_string => LocalizeString(nameof(Access_denied_string));
         public static string Access_denied_next_steps => LocalizeString(nameof(Access_denied_next_steps));
@@ -334,7 +328,6 @@ namespace NoTiming.Shared.Localization
             LocalizeString(nameof(This_page_redirects_to_Signin_string));
         public static string Signed_in_as__string => LocalizeString(nameof(Signed_in_as__string));
         public static string You_have___privileges_string => LocalizeString(nameof(You_have___privileges_string));
-        public static string Sign_Out_string => LocalizeString(nameof(Sign_Out_string));
         public static string No_roles_assigned_string => LocalizeString(nameof(No_roles_assigned_string));
         public static string An_error_occurred_while_sending_snapshots_Please_try_again_string =>
             LocalizeString(nameof(An_error_occurred_while_sending_snapshots_Please_try_again_string));
@@ -360,52 +353,6 @@ namespace NoTiming.Shared.Localization
             LocalizeString(nameof(Configure_events_cannot_be_deleted_string));
         public static string Is_on_time_for_Presentation_Inspection_string =>
             LocalizeString(nameof(Is_on_time_for_Presentation_Inspection_string));
-        public static string Code_not_right_or_expired_string =>
-            LocalizeString(nameof(Code_not_right_or_expired_string));
-        public static string Too_many_codes_requested_string => LocalizeString(nameof(Too_many_codes_requested_string));
-        public static string Request_could_not_be_checked_string =>
-            LocalizeString(nameof(Request_could_not_be_checked_string));
-        public static string Check_details_string => LocalizeString(nameof(Check_details_string));
-        public static string Sign_in_string => LocalizeString(nameof(Sign_in_string));
-        public static string Sign_in_with_passkey_string => LocalizeString(nameof(Sign_in_with_passkey_string));
-        public static string Sign_in_with_code_string => LocalizeString(nameof(Sign_in_with_code_string));
-        public static string Email_string => LocalizeString(nameof(Email_string));
-        public static string Send_me_a_code_string => LocalizeString(nameof(Send_me_a_code_string));
-        public static string Create_an_account_string => LocalizeString(nameof(Create_an_account_string));
-        public static string Enter_six_digit_code_string => LocalizeString(nameof(Enter_six_digit_code_string));
-        public static string Code_string => LocalizeString(nameof(Code_string));
-        public static string Browser_cannot_use_passkeys_sign_in_with_code_string =>
-            LocalizeString(nameof(Browser_cannot_use_passkeys_sign_in_with_code_string));
-        public static string Passkey_not_used_string => LocalizeString(nameof(Passkey_not_used_string));
-        public static string Passkey_not_accepted_string => LocalizeString(nameof(Passkey_not_accepted_string));
-        public static string Create_account_string => LocalizeString(nameof(Create_account_string));
-        public static string Privacy_email_use_string => LocalizeString(nameof(Privacy_email_use_string));
-        public static string I_already_have_an_account_string =>
-            LocalizeString(nameof(I_already_have_an_account_string));
-        public static string Passkeys_string => LocalizeString(nameof(Passkeys_string));
-        public static string Sign_in_to_manage_passkeys_string =>
-            LocalizeString(nameof(Sign_in_to_manage_passkeys_string));
-        public static string Passkey_explanation_string => LocalizeString(nameof(Passkey_explanation_string));
-        public static string Rename_string => LocalizeString(nameof(Rename_string));
-        public static string Remove_string => LocalizeString(nameof(Remove_string));
-        public static string Added_on_string => LocalizeString(nameof(Added_on_string));
-        public static string Description_string => LocalizeString(nameof(Description_string));
-        public static string Description_hint_string => LocalizeString(nameof(Description_hint_string));
-        public static string Description_required_string => LocalizeString(nameof(Description_required_string));
-        public static string Add_passkey_to_device_string => LocalizeString(nameof(Add_passkey_to_device_string));
-        public static string Browser_cannot_use_passkeys_string =>
-            LocalizeString(nameof(Browser_cannot_use_passkeys_string));
-        public static string Passkey_not_added_string => LocalizeString(nameof(Passkey_not_added_string));
-        public static string Sign_in_faster_next_time_string => LocalizeString(nameof(Sign_in_faster_next_time_string));
-        public static string Passkey_prompt_string => LocalizeString(nameof(Passkey_prompt_string));
-        public static string Not_now_string => LocalizeString(nameof(Not_now_string));
-        public static string Passkey_device_question_string => LocalizeString(nameof(Passkey_device_question_string));
-        public static string Passkey_shared_device_warning_string =>
-            LocalizeString(nameof(Passkey_shared_device_warning_string));
-        public static string Last_used_string => LocalizeString(nameof(Last_used_string));
-        public static string Never_used_string => LocalizeString(nameof(Never_used_string));
-        public static string Remove_passkey_confirmation_string =>
-            LocalizeString(nameof(Remove_passkey_confirmation_string));
         public static string Roles_string => LocalizeString(nameof(Roles_string));
         public static string Admin_string => LocalizeString(nameof(Admin_string));
         public static string Admins_string => LocalizeString(nameof(Admins_string));

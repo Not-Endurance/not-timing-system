@@ -1317,4 +1317,7 @@
   <data name="Role_not_changed_string" xml:space="preserve">
     <value>Ролята не е променена, защото достъпът се е променил след зареждането на страницата. Списъците вече са актуални.</value>
   </data>
+  <data name="Account_string" xml:space="preserve">
+    <value>Акаунт</value>
+  </data>
 </root>

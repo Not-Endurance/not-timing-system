@@ -1,7 +1,7 @@
 @using NoTiming.Application
 @using NoTiming.Application.Contracts
-@using NoTiming.Judge.Blazor.Features.Account
 @using NoTiming.Judge.Blazor.Layout.Drawer
+@using NC.Blazor.Client.Authentication.Components
 @using NC.Blazor.Components.Layout
 
 @inherits JudgeMainLayoutBehind
@@ -28,7 +28,8 @@ else if (IsRestored)
 
     <MudContainer MaxWidth="MaxWidth.ExtraSmall" Class="py-16">
         <MudText Typo="Typo.subtitle1" Class="mb-6">@LayoutWatermark</MudText>
-        <SignIn />
+        <MudText Typo="Typo.h5" Class="mb-4">@Sign_in_string</MudText>
+        <NSignIn />
     </MudContainer>
 
     <NNotifier />

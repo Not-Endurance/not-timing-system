@@ -1114,4 +1114,7 @@
   <data name="Role_not_changed_string" xml:space="preserve">
     <value>Sayfa yüklendikten sonra erişim değiştiği için rol değiştirilmedi. Listeler şimdi güncel.</value>
   </data>
+  <data name="Account_string" xml:space="preserve">
+    <value>Hesap</value>
+  </data>
 </root>

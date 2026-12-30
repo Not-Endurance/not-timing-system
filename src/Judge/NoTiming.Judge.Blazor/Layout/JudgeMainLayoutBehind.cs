@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Localization;
+using NC.Blazor.Client.Authentication.Interface;
 using NC.Localization;
 using NC.Notify;
 using NC.Safe;
 using NoTiming.Application.Contracts.Socket;
-using NoTiming.Judge.Contracts.Features.Account;
 
 namespace NoTiming.Judge.Blazor.Layout;
 
@@ -17,7 +17,7 @@ public class JudgeMainLayoutBehind : LayoutComponentBase, IDisposable
     NEnvironment Environment { get; set; } = default!;
 
     [Inject]
-    IAccountService Account { get; set; } = default!;
+    IStoredSession Session { get; set; } = default!;
 
     [Inject]
     INoTimingSocketService SocketService { get; set; } = default!;
@@ -33,7 +33,7 @@ public class JudgeMainLayoutBehind : LayoutComponentBase, IDisposable
 
     protected bool IsRestored { get; private set; }
 
-    protected bool IsSignedIn => IsRestored && Account.IsSignedIn;
+    protected bool IsSignedIn => IsRestored && Session.IsSignedIn;
 
     protected string LayoutWatermark =>
         NoTimingClientDisplayFormatter.FormatTitle(ApplicationConstants.Apps.JUDGE, Environment);
@@ -47,18 +47,18 @@ public class JudgeMainLayoutBehind : LayoutComponentBase, IDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        await Account.Restore();
-        Account.Changed += HandleAccountChanged;
+        await Session.Restore();
+        Session.Changed += HandleSessionChanged;
         IsRestored = true;
     }
 
     public void Dispose()
     {
-        Account.Changed -= HandleAccountChanged;
+        Session.Changed -= HandleSessionChanged;
         GC.SuppressFinalize(this);
     }
 
-    async void HandleAccountChanged()
+    async void HandleSessionChanged()
     {
         try
         {

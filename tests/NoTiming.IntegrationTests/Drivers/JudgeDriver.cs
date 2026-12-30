@@ -7,6 +7,7 @@ using NC.Application.CRUD.Ports;
 using NC.Application.HTTP;
 using NC.Application.RPC;
 using NC.Application.RPC.Clients;
+using NC.Blazor.Client.Authentication.Interface;
 using NC.Krud.Abstractions;
 using NC.Notify;
 using NC.Startup;
@@ -17,8 +18,6 @@ using NoTiming.Domain.Aggregates;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.IntegrationTests.Infrastructure;
 using NoTiming.Judge;
-using NoTiming.Judge.Contracts.Features.Account;
-using NoTiming.Judge.Features.Account;
 using NoTiming.Storage;
 
 namespace NoTiming.IntegrationTests.Drivers;
@@ -46,6 +45,7 @@ internal sealed class JudgeDriver : IAsyncDisposable
         services.ConfigureNoTimingStorage(configuration).AddRestApiStorage();
         services.AddNoTimingJudge(configuration, typeof(NoTimingJudgeServices).Assembly);
         services.AddNotifier();
+        services.AddNStoredSession();
         services.AddSingleton<ISessionStorage>(new InMemorySessionStorage(sessionCookie));
 
         _provider = services.BuildServiceProvider();
@@ -84,7 +84,7 @@ internal sealed class JudgeDriver : IAsyncDisposable
     public async Task Start()
     {
         // The app restores its session before it starts its services.
-        await _provider.GetRequiredService<IAccountService>().Restore();
+        await _provider.GetRequiredService<IStoredSession>().Restore();
         EnsureRpcClientsInitialized();
         await _provider.Startup();
     }
