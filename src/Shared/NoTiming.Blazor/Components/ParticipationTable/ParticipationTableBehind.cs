@@ -24,13 +24,15 @@ public class ParticipationTableBehind : NComponent
 
     protected IReadOnlyList<ParticipationTableRow> Rows { get; private set; } = [];
 
-    /// <summary>The vet's findings, when they have a table of their own below the times.</summary>
+    /// <summary>The vet's findings at each gate, when they have a table of their own below the times.</summary>
     protected IReadOnlyList<ParticipationTableRow> VetRows { get; private set; } = [];
+
+    /// <summary>The columns of <see cref="VetRows"/>.</summary>
+    protected IReadOnlyList<ParticipationTableRow> VetColumns { get; private set; } = [];
 
     protected IReadOnlyList<Phase> DisplayPhases { get; private set; } = [];
 
     protected string[] PhaseHeadings { get; private set; } = [];
-    protected string[] GateHeadings => DisplayPhases.Select(x => x.Gate).ToArray();
 
     protected override bool ObserveBreakpointChanges => true;
 
@@ -130,14 +132,16 @@ public class ParticipationTableBehind : NComponent
         var vetRows = RenderVetData ? BuildVetRows(DisplayPhases) : [];
         if (UseVerticalLayout)
         {
-            PhaseHeadings = GateHeadings;
+            PhaseHeadings = DisplayPhases.Select(x => x.Gate).ToArray();
             Rows = [.. verticalRows, .. vetRows];
+            VetColumns = [];
             VetRows = [];
             return;
         }
 
-        // As more columns the findings would make the table too wide, so they go below it with the gates across.
-        VetRows = vetRows;
+        // As more columns the findings would make the table too wide, so they go in a second one below it.
+        VetColumns = vetRows;
+        VetRows = vetRows.Count == 0 ? [] : BuildPhaseRows(DisplayPhases, vetRows);
 
         PhaseHeadings = verticalRows.Select(x => x.Label).ToArray();
         Rows = BuildPhaseRows(DisplayPhases, verticalRows);
@@ -232,32 +236,34 @@ public class ParticipationTableBehind : NComponent
     {
         var rows = new[]
         {
-            CreateVetRow(Heart_rate_string, phases, x => x.HeartRate),
-            CreateVetRow(Second_heart_rate_string, phases, x => x.SecondHeartRate),
-            CreateVetRow(Heart_rate_after_trot_string, phases, x => x.HeartRateAfterTrot),
-            CreateVetRow(Cardiac_recovery_string, phases, x => x.CardiacRecovery?.ToString("+0;-0;0")),
-            CreateVetRow(Mucous_membranes_string, phases, x => x.MucousMembranes),
-            CreateVetRow(Capillary_refill_string, phases, x => FormatSeconds(x.CapillaryRefill)),
-            CreateVetRow(Skin_turgor_string, phases, x => FormatSeconds(x.SkinTurgor)),
-            CreateVetRow(Gut_sounds_string, phases, x => x.GutSounds),
-            CreateVetRow(Girth_back_withers_string, phases, x => x.GirthBackWithers),
-            CreateVetRow(Muscle_tone_string, phases, x => x.MuscleTone),
-            CreateVetRow(Gait_string, phases, x => x.Gait),
-            CreateVetRow(Remarks_string, phases, x => x.Remarks),
-            CreateVetRow(Reinspection_heart_rate_string, phases, x => x.ReinspectionHeartRate),
+            CreateVetRow(Heart_rate_string, Heart_rate_short_string, phases, x => x.HeartRate),
+            CreateVetRow(Second_heart_rate_string, Second_heart_rate_short_string, phases, x => x.SecondHeartRate),
+            CreateVetRow(Heart_rate_after_trot_string, Heart_rate_after_trot_short_string, phases, x => x.HeartRateAfterTrot),
+            CreateVetRow(Cardiac_recovery_string, Cardiac_recovery_short_string, phases, x => x.CardiacRecovery?.ToString("+0;-0;0")),
+            CreateVetRow(Mucous_membranes_string, Mucous_membranes_short_string, phases, x => x.MucousMembranes),
+            CreateVetRow(Capillary_refill_string, Capillary_refill_short_string, phases, x => FormatSeconds(x.CapillaryRefill)),
+            CreateVetRow(Skin_turgor_string, Skin_turgor_short_string, phases, x => FormatSeconds(x.SkinTurgor)),
+            CreateVetRow(Gut_sounds_string, Gut_sounds_short_string, phases, x => x.GutSounds),
+            CreateVetRow(Girth_back_withers_string, Girth_back_withers_short_string, phases, x => x.GirthBackWithers),
+            CreateVetRow(Muscle_tone_string, Muscle_tone_short_string, phases, x => x.MuscleTone),
+            CreateVetRow(Gait_string, Gait_string, phases, x => x.Gait),
+            CreateVetRow(Remarks_string, Remarks_string, phases, x => x.Remarks),
+            CreateVetRow(Reinspection_heart_rate_string, Reinspection_heart_rate_short_string, phases, x => x.ReinspectionHeartRate),
             CreateVetRow(
+                Vet_gate_result_string,
                 Vet_gate_result_string,
                 phases,
                 x => x.Result is { } result ? VetGateTexts.Result(result) : null,
                 x => x.Result == VetGateResult.Fail
             ),
-            CreateVetRow(Vet_initials_string, phases, x => x.VetInitials),
+            CreateVetRow(Vet_initials_string, Vet_initials_short_string, phases, x => x.VetInitials),
         };
         return rows.OfType<ParticipationTableRow>().ToArray();
     }
 
     static ParticipationTableRow? CreateVetRow(
         string label,
+        string shortLabel,
         IReadOnlyList<Phase> phases,
         Func<VetGateExam, object?> selector,
         Func<VetGateExam, bool>? isFailed = null
@@ -270,7 +276,7 @@ public class ParticipationTableBehind : NComponent
         }
 
         var failed = phases.Select(x => x.VetGate != null && isFailed?.Invoke(x.VetGate) == true).ToArray();
-        return new ParticipationTableRow(label, values.Select(FormatValue).ToArray(), failed, failed);
+        return new ParticipationTableRow(label, values.Select(FormatValue).ToArray(), failed, failed, shortLabel: shortLabel);
     }
 
     ParticipationTableRow CreateRow(string label, IReadOnlyList<Phase> phases, Func<Phase, object?> selector)
@@ -311,6 +317,7 @@ public class ParticipationTableBehind : NComponent
                         phase.Gate,
                         rows.Select(row => row.Values[index]).ToArray(),
                         rows.Select(row => row.Breaches[index]).ToArray(),
+                        rows.Select(row => row.Highlights[index]).ToArray(),
                         phase: phase
                     )
             )
@@ -359,10 +366,12 @@ public class ParticipationTableBehind : NComponent
             IReadOnlyList<string> values,
             IReadOnlyList<bool>? breaches = null,
             IReadOnlyList<bool>? highlights = null,
-            Phase? phase = null
+            Phase? phase = null,
+            string? shortLabel = null
         )
         {
             Label = label;
+            ShortLabel = shortLabel ?? label;
             Values = values;
             Breaches = breaches ?? new bool[values.Count];
             Highlights = highlights ?? new bool[values.Count];
@@ -370,6 +379,9 @@ public class ParticipationTableBehind : NComponent
         }
 
         public string Label { get; }
+
+        /// <summary>The label as the head of a column.</summary>
+        public string ShortLabel { get; }
         public IReadOnlyList<string> Values { get; }
         public IReadOnlyList<bool> Breaches { get; }
 

@@ -46,7 +46,7 @@ public sealed class NoTimingPrintRequestFactoryTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task CreateRanklist_WhenVetDataIsRendered_ShouldAddATableWithTheGatesAcrossAndTheFindingsDown()
+    public async Task CreateRanklist_WhenVetDataIsRendered_ShouldAddATableWithTheFindingsAcrossAndTheGatesDown()
     {
         var document = Document(new VetGateExam(heartRate: 58, gait: VetGateScore.A), new VetGateExam(heartRate: 61));
 
@@ -55,12 +55,20 @@ public sealed class NoTimingPrintRequestFactoryTests : IAsyncDisposable
         Assert.Equal(2, tables.Count);
         Assert.Equal(
             [
-                ["12", "GATE1/40", "GATE2/70"],
-                [Heart_rate_string, "58", "61"],
-                [Gait_string, "A", "-"],
+                ["12", Heart_rate_short_string, Gait_string],
+                ["GATE1/40", "58", "A"],
+                ["GATE2/70", "61", "-"],
             ],
             Read(tables[1])
         );
+    }
+
+    [Fact]
+    public async Task CreateRanklist_WhenVetDataIsRendered_ShouldGiveEachAcronymItsFullName()
+    {
+        var tables = await PrintRanklist(Document(new VetGateExam(heartRate: 58)), renderVetData: true);
+
+        Assert.Equal(Heart_rate_string, tables[1].QuerySelector("abbr")?.GetAttribute("title"));
     }
 
     [Fact]

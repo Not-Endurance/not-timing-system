@@ -75,10 +75,10 @@
 
     @if (VetRows.Any())
     {
-        <NTable Class="@TableClass"
+        <NTable Class="@($"{TableClass} participation-table-vet")"
                 Style="width:100%;"
                 Items="@VetRows"
-                Headings="@GateHeadings"
+                Headings="@VetColumns.Select(x => x.ShortLabel).ToArray()"
                 LeadingHeading="@LeadingHeaderText"
                 LeadingCellAsHeader="true"
                 Transform="GetRowValues"
@@ -90,6 +90,12 @@
 
                 <MudText Typo="Typo.caption" Color="@(row.HasBreach ? Color.Error : Color.Default)">@row.Label</MudText>
             </LeadingCell>
+
+            <HeadingCell Context="index">
+                <MudText Typo="Typo.caption">
+                    <abbr title="@VetColumns[index].Label">@VetColumns[index].ShortLabel</abbr>
+                </MudText>
+            </HeadingCell>
         </NTable>
     }
 </div>
@@ -113,6 +119,15 @@
     .participation-table-root .participation-table tbody th {
         text-align: left;
         vertical-align: middle;
+    }
+
+    /* The columns are as wide as their values need, which leaves the most room for the remarks. */
+    .participation-table-root .participation-table-vet col {
+        width: auto !important;
+    }
+
+    .participation-table-root .participation-table-vet abbr {
+        text-decoration: none;
     }
 
     .participation-table-root .participation-table-phase-heading {

@@ -1431,4 +1431,40 @@
   <data name="Vet_data_string" xml:space="preserve">
     <value>Vet data</value>
   </data>
+  <data name="Heart_rate_short_string" xml:space="preserve">
+    <value>HR</value>
+  </data>
+  <data name="Second_heart_rate_short_string" xml:space="preserve">
+    <value>HR2</value>
+  </data>
+  <data name="Heart_rate_after_trot_short_string" xml:space="preserve">
+    <value>HRT</value>
+  </data>
+  <data name="Cardiac_recovery_short_string" xml:space="preserve">
+    <value>CR</value>
+  </data>
+  <data name="Mucous_membranes_short_string" xml:space="preserve">
+    <value>MM</value>
+  </data>
+  <data name="Capillary_refill_short_string" xml:space="preserve">
+    <value>CRT</value>
+  </data>
+  <data name="Skin_turgor_short_string" xml:space="preserve">
+    <value>ST</value>
+  </data>
+  <data name="Gut_sounds_short_string" xml:space="preserve">
+    <value>GS</value>
+  </data>
+  <data name="Girth_back_withers_short_string" xml:space="preserve">
+    <value>GBW</value>
+  </data>
+  <data name="Muscle_tone_short_string" xml:space="preserve">
+    <value>MT</value>
+  </data>
+  <data name="Reinspection_heart_rate_short_string" xml:space="preserve">
+    <value>RHR</value>
+  </data>
+  <data name="Vet_initials_short_string" xml:space="preserve">
+    <value>Vet</value>
+  </data>
 </root>
