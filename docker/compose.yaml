@@ -18,15 +18,18 @@ services:
     volumes:
       - mongodb_data:/data/db
 
-  notiming:
-    container_name: notiming
+  # The whole Shell: the API, the hubs and the Ui at http://app.localhost:11337/ui/. Sign-in codes are in its log.
+  notiming-shell:
+    container_name: notiming-shell
     build:
       context: ../
       dockerfile: src/NoTiming.Shell/Dockerfile
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
       PORT: "80"
       MONGO_CONNECTION_STRING: mongodb://mongodb:27017
-
+    depends_on:
+      - mongodb
     ports:
       - "11337:80"
 

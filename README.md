@@ -15,12 +15,25 @@ Dotnet 8 or later
 MAUI Blazor hybrid apps use MS's WebView2 in order to run natively. This might not be necessary, I don't  recall if VS installer handles it or you need to download manually. If you see a popup regarding WebView follow the instructions or download manually [here](https://developer.microsoft.com/en-us/microsoft-edge/webview2/?form=MA13LH). You may need ro reboot after installation.
 
 ## Debug
-1. Start MongoDB from the repository root. Don't start the whole compose file, because its `notiming` service uses the Shell's port, 11337:
+Judge's `Development` profile needs a Shell on port 11337. Run it one of two ways, because only one can use the port.
+
+**From Docker**, to work on Judge. From the repository root, start the Shell, MongoDB and the Aspire dashboard:
+```
+docker compose -f docker/compose.yaml up -d --build --remove-orphans
+```
+- The Ui opens at `http://app.localhost:11337/ui/`.
+- Sign-in codes are in the log: `docker logs notiming-shell`.
+- `--build` picks up changes to the code. `--remove-orphans` removes containers of services that are no longer in the file.
+
+**From Visual Studio**, to debug the Shell or the Ui:
+1. Start MongoDB alone, and stop the Shell's container if it runs:
    ```
-   docker compose -f docker/compose.yaml up -d mongodb
+   docker compose -f docker/compose.yaml stop notiming-shell
+   docker compose -f docker/compose.yaml up -d --remove-orphans mongodb
    ```
-2. Start `NoTiming.Shell` with its `Development` profile. Visual Studio opens `http://app.localhost:11337/ui/`.
-3. Start `NoTiming.Judge.MAUI`. It waits on its splash screen while a local Shell is still starting.
+2. Start `NoTiming.Shell` with its `Development` profile. Visual Studio opens the Ui, and sign-in codes are in the Shell's console.
+
+Then start `NoTiming.Judge.MAUI`. If no Shell answers within 10 seconds, its splash screen says so and offers **Retry**.
 
 ### Publish and run release build
 1. Using a shell-based terminal (git bash for example) scope to [Judge MAUI directory](https://github.com/Not-Endurance/not-timing-system/tree/develop/src-v2/Judge/NoTiming.Judge.MAUI) and run `./publish-windows.sh` - this will run `dotnet publish` and open the bin directory when complete.

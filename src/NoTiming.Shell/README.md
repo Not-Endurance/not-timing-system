@@ -8,6 +8,8 @@ NoTiming hosts three things on one port:
 
 ## Run locally
 
+To run the Shell from Docker instead, see [Debug](../../README.md#debug) in the repository README. Both use port 11337, so stop that container first: `docker compose -f docker/compose.yaml stop notiming-shell`.
+
 Start MongoDB from the repository root:
 
 ```bash
