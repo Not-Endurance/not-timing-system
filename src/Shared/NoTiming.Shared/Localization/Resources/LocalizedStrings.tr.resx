@@ -1138,4 +1138,127 @@
   <data name="Search_by_name_or_FEI_ID_string" xml:space="preserve">
     <value>Ada veya FEI ID'ye göre ara</value>
   </data>
+  <data name="Vet_gate_page_string" xml:space="preserve">
+    <value>Veteriner Kapısı</value>
+  </data>
+  <data name="Record_vet_gate_string" xml:space="preserve">
+    <value>Veteriner kapısını kaydet</value>
+  </data>
+  <data name="Gate_string" xml:space="preserve">
+    <value>Kapı</value>
+  </data>
+  <data name="Heart_rate_string" xml:space="preserve">
+    <value>Kalp atışı</value>
+  </data>
+  <data name="Second_heart_rate_string" xml:space="preserve">
+    <value>İkinci kalp atışı</value>
+  </data>
+  <data name="Heart_rate_after_trot_string" xml:space="preserve">
+    <value>Tırıstan sonra kalp atışı</value>
+  </data>
+  <data name="Cardiac_recovery_string" xml:space="preserve">
+    <value>Kalp toparlanması</value>
+  </data>
+  <data name="Mucous_membranes_string" xml:space="preserve">
+    <value>Mukoza zarları</value>
+  </data>
+  <data name="Capillary_refill_string" xml:space="preserve">
+    <value>Kılcal dolum</value>
+  </data>
+  <data name="Skin_turgor_string" xml:space="preserve">
+    <value>Deri turgoru</value>
+  </data>
+  <data name="Gut_sounds_string" xml:space="preserve">
+    <value>Bağırsak sesleri</value>
+  </data>
+  <data name="Girth_back_withers_string" xml:space="preserve">
+    <value>Kolan, sırt, cidago</value>
+  </data>
+  <data name="Muscle_tone_string" xml:space="preserve">
+    <value>Kas tonusu</value>
+  </data>
+  <data name="Gait_string" xml:space="preserve">
+    <value>Yürüyüş</value>
+  </data>
+  <data name="Remarks_string" xml:space="preserve">
+    <value>Notlar</value>
+  </data>
+  <data name="Remarks_hint_string" xml:space="preserve">
+    <value>Yaralar, alışılmadık yürüyüş, kalp sesleri, davranış</value>
+  </data>
+  <data name="Reinspection_heart_rate_string" xml:space="preserve">
+    <value>Yeniden muayenede kalp atışı</value>
+  </data>
+  <data name="Vet_gate_result_string" xml:space="preserve">
+    <value>Sonuç</value>
+  </data>
+  <data name="Pass_string" xml:space="preserve">
+    <value>Geçti</value>
+  </data>
+  <data name="Fail_string" xml:space="preserve">
+    <value>Kaldı</value>
+  </data>
+  <data name="Vet_initials_string" xml:space="preserve">
+    <value>Veterinerin baş harfleri</value>
+  </data>
+  <data name="bpm_string" xml:space="preserve">
+    <value>atım/dk</value>
+  </data>
+  <data name="seconds_string" xml:space="preserve">
+    <value>sn</value>
+  </data>
+  <data name="Requested_string" xml:space="preserve">
+    <value>İstendi</value>
+  </data>
+  <data name="Required_for_a_vet_gate_result_string" xml:space="preserve">
+    <value>Sonuç için gerekli</value>
+  </data>
+  <data name="Must_be_between__and__string" xml:space="preserve">
+    <value>{0} ile {1} arasında olmalı</value>
+  </data>
+  <data name="Phase__is_not_in_this_participation_string" xml:space="preserve">
+    <value>'{0}' etabı bu katılımda yok</value>
+  </data>
+  <data name="Pick_a_participation_string" xml:space="preserve">
+    <value>Numara veya ada göre bir katılım seçin</value>
+  </data>
+  <data name="Must_be__or__string" xml:space="preserve">
+    <value>{0} veya {1} olmalı</value>
+  </data>
+  <data name="Vet_data_string" xml:space="preserve">
+    <value>Veteriner verileri</value>
+  </data>
+  <data name="Heart_rate_short_string" xml:space="preserve">
+    <value>HR</value>
+  </data>
+  <data name="Second_heart_rate_short_string" xml:space="preserve">
+    <value>HR2</value>
+  </data>
+  <data name="Heart_rate_after_trot_short_string" xml:space="preserve">
+    <value>HRT</value>
+  </data>
+  <data name="Cardiac_recovery_short_string" xml:space="preserve">
+    <value>CR</value>
+  </data>
+  <data name="Mucous_membranes_short_string" xml:space="preserve">
+    <value>MM</value>
+  </data>
+  <data name="Capillary_refill_short_string" xml:space="preserve">
+    <value>CRT</value>
+  </data>
+  <data name="Skin_turgor_short_string" xml:space="preserve">
+    <value>ST</value>
+  </data>
+  <data name="Gut_sounds_short_string" xml:space="preserve">
+    <value>GS</value>
+  </data>
+  <data name="Girth_back_withers_short_string" xml:space="preserve">
+    <value>GBW</value>
+  </data>
+  <data name="Muscle_tone_short_string" xml:space="preserve">
+    <value>MT</value>
+  </data>
+  <data name="Reinspection_heart_rate_short_string" xml:space="preserve">
+    <value>RHR</value>
+  </data>
 </root>

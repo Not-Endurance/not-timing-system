@@ -18,6 +18,10 @@ public class ResultComponentBehind : NComponent
     [Parameter]
     public string? RightLogo { get; set; }
 
+    /// <summary>Adds the vet's findings to each participation that has any.</summary>
+    [Parameter]
+    public bool RenderVetData { get; set; }
+
     [Parameter]
     public EventCallback<string> LogoClicked { get; set; }
 }

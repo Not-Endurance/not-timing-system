@@ -10,6 +10,7 @@ using NC.Application.RealtimeChange;
 using NC.Injection;
 using NC.Krud.Abstractions;
 using NoTiming.Application.Arrivelists;
+using NoTiming.Application.Contracts.Access;
 using NoTiming.Application.Contracts.Arrivelists;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.PastEvents;
@@ -19,6 +20,7 @@ using NoTiming.Application.Core;
 using NoTiming.Application.PastEvents;
 using NoTiming.Application.Presentlists;
 using NoTiming.Application.Startlists;
+using NoTiming.Application.VetGates;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Events;
 using NoTiming.Domain.Core.Objects.Payloads;
@@ -83,6 +85,13 @@ public static class NoTimingApplicationServices
                 StartlistService
             >(ServiceLifetime.Scoped);
             _services.AddScoped<INotificationHandler<EventDisconnected>>(x => x.GetRequiredService<StartlistService>());
+            _services.Add<
+                IVetGateAccess,
+                INotificationHandler<EventConnected>,
+                INotificationHandler<EventDisconnected>,
+                VetGateAccess
+            >(ServiceLifetime.Scoped);
+            _services.AddScoped<IKrudFormService<VetGateFormModel>, VetGateFormService>();
             _services.AddRealtimeChange<Participation>();
             _services.AddScoped<INotificationHandler<EventDisconnected>, ParticipationCacheReset>();
             return this;

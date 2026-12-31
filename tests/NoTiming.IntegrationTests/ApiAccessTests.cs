@@ -41,6 +41,7 @@ public sealed class ApiAccessTests : IClassFixture<NoTimingIntegrationFixture>
     [InlineData("PATCH", "api/participations")]
     [InlineData("DELETE", "api/participations/1")]
     [InlineData("POST", "api/participations/1/1/withdraw")]
+    [InlineData("POST", "api/participations/1/1/vet-gate")]
     [InlineData("POST", "event-bus/judge/negotiate?connectionGroup=1")]
     public async Task Request_WhenAnonymous_ShouldBeUnauthorized(string method, string route)
     {

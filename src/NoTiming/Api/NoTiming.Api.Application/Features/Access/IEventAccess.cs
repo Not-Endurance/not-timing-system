@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using NoTiming.Application.Contracts.Access;
 
 namespace NoTiming.Api.Application.Features.Access;
 
@@ -9,6 +10,9 @@ namespace NoTiming.Api.Application.Features.Access;
 public interface IEventAccess
 {
     Task<bool> CanOperate(ClaimsPrincipal user, int eventId);
+
+    /// <summary>What <see cref="VetGateAccessPolicy"/> answers for the user's roles in the event.</summary>
+    Task<bool> CanRecordVetGate(ClaimsPrincipal user, int eventId);
 
     /// <summary>Whether the user is a manager or an operator of at least one event.</summary>
     Task<bool> IsStaff(ClaimsPrincipal user);

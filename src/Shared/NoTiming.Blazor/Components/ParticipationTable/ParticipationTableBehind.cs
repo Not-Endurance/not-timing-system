@@ -4,8 +4,10 @@ using NC.Krud.Blazor;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Blazor.Components.ParticipationTable.Phases;
+using NoTiming.Blazor.Components.VetGate;
 using NoTiming.Domain.Core.Aggregates.Participations.Entities;
 using NoTiming.Domain.Core.Aggregates.Participations.Objects;
+using NoTiming.Domain.Enums;
 using NoTiming.Domain.Objects;
 
 namespace NoTiming.Blazor.Components.ParticipationTable;
@@ -17,14 +19,25 @@ public class ParticipationTableBehind : NComponent
     [Inject]
     KrudDialogService<PhaseUpdateModel, PhaseUpdateShell> Dialog { get; set; } = default!;
 
+    [Inject]
+    KrudDialogService<VetGateFormModel, VetGateShell> VetGateDialog { get; set; } = default!;
+
     protected IReadOnlyList<ParticipationTableRow> Rows { get; private set; } = [];
+
+    /// <summary>The vet's findings at each gate, when they have a table of their own below the times.</summary>
+    protected IReadOnlyList<ParticipationTableRow> VetRows { get; private set; } = [];
+
+    /// <summary>The columns of <see cref="VetRows"/>.</summary>
+    protected IReadOnlyList<ParticipationTableRow> VetColumns { get; private set; } = [];
 
     protected IReadOnlyList<Phase> DisplayPhases { get; private set; } = [];
 
     protected string[] PhaseHeadings { get; private set; } = [];
 
     protected override bool ObserveBreakpointChanges => true;
+
     protected bool UseVerticalLayout => IsMdAndDown || Vertical;
+    protected bool CanEditVetData => VetDataEditable && ParticipationId != null;
     protected string LeadingHeaderText => Number?.ToString() ?? Number_string;
 
     [Parameter]
@@ -41,6 +54,17 @@ public class ParticipationTableBehind : NComponent
 
     [Parameter]
     public bool Vertical { get; set; }
+
+    /// <summary>Adds the vet's findings, once there are any: as more rows, or in a table below the one with a row for each gate.</summary>
+    [Parameter]
+    public bool RenderVetData { get; set; }
+
+    /// <summary>Shows the control that opens the vet-gate form. It needs <see cref="ParticipationId"/>.</summary>
+    [Parameter]
+    public bool VetDataEditable { get; set; }
+
+    [Parameter]
+    public int? ParticipationId { get; set; }
 
     protected override void OnParametersSet()
     {
@@ -74,6 +98,29 @@ public class ParticipationTableBehind : NComponent
         }
     }
 
+    protected async Task ShowVetGate(Phase phase)
+    {
+        if (ParticipationId is not { } participationId)
+        {
+            return;
+        }
+
+        try
+        {
+            await VetGateDialog.ShowUpdateForm(new VetGateFormModel(participationId, phase));
+            await InvokeRender();
+        }
+        catch (Exception ex)
+        {
+            Handle(ex);
+        }
+    }
+
+    protected static bool IsHighlighted(object item, int index)
+    {
+        return ((ParticipationTableRow)item).Highlights[index];
+    }
+
     protected IEnumerable<string> GetRowValues(object item)
     {
         return ((ParticipationTableRow)item).Values;
@@ -82,12 +129,19 @@ public class ParticipationTableBehind : NComponent
     void RebuildRows()
     {
         var verticalRows = BuildRows(DisplayPhases);
+        var vetRows = RenderVetData ? BuildVetRows(DisplayPhases) : [];
         if (UseVerticalLayout)
         {
             PhaseHeadings = DisplayPhases.Select(x => x.Gate).ToArray();
-            Rows = verticalRows;
+            Rows = [.. verticalRows, .. vetRows];
+            VetColumns = [];
+            VetRows = [];
             return;
         }
+
+        // As more columns the findings would make the table too wide, so they go in a second one below it.
+        VetColumns = vetRows;
+        VetRows = vetRows.Count == 0 ? [] : BuildPhaseRows(DisplayPhases, vetRows);
 
         PhaseHeadings = verticalRows.Select(x => x.Label).ToArray();
         Rows = BuildPhaseRows(DisplayPhases, verticalRows);
@@ -177,6 +231,79 @@ public class ParticipationTableBehind : NComponent
         return rows;
     }
 
+    // Only the findings that at least one phase has, so a table without vet data looks the same as before.
+    // The remarks and the vet's initials are left to the form.
+    static IReadOnlyList<ParticipationTableRow> BuildVetRows(IReadOnlyList<Phase> phases)
+    {
+        var rows = new[]
+        {
+            CreateVetRow(Heart_rate_string, Heart_rate_short_string, phases, x => x.HeartRate),
+            CreateVetRow(Second_heart_rate_string, Second_heart_rate_short_string, phases, x => x.SecondHeartRate),
+            CreateVetRow(
+                Heart_rate_after_trot_string,
+                Heart_rate_after_trot_short_string,
+                phases,
+                x => x.HeartRateAfterTrot
+            ),
+            CreateVetRow(
+                Cardiac_recovery_string,
+                Cardiac_recovery_short_string,
+                phases,
+                x => x.CardiacRecovery?.ToString("+0;-0;0")
+            ),
+            CreateVetRow(Mucous_membranes_string, Mucous_membranes_short_string, phases, x => x.MucousMembranes),
+            CreateVetRow(
+                Capillary_refill_string,
+                Capillary_refill_short_string,
+                phases,
+                x => FormatSeconds(x.CapillaryRefill)
+            ),
+            CreateVetRow(Skin_turgor_string, Skin_turgor_short_string, phases, x => FormatSeconds(x.SkinTurgor)),
+            CreateVetRow(Gut_sounds_string, Gut_sounds_short_string, phases, x => x.GutSounds),
+            CreateVetRow(Girth_back_withers_string, Girth_back_withers_short_string, phases, x => x.GirthBackWithers),
+            CreateVetRow(Muscle_tone_string, Muscle_tone_short_string, phases, x => x.MuscleTone),
+            CreateVetRow(Gait_string, Gait_string, phases, x => x.Gait),
+            CreateVetRow(
+                Reinspection_heart_rate_string,
+                Reinspection_heart_rate_short_string,
+                phases,
+                x => x.ReinspectionHeartRate
+            ),
+            CreateVetRow(
+                Vet_gate_result_string,
+                Vet_gate_result_string,
+                phases,
+                x => x.Result is { } result ? VetGateTexts.Result(result) : null,
+                x => x.Result == VetGateResult.Fail
+            ),
+        };
+        return rows.OfType<ParticipationTableRow>().ToArray();
+    }
+
+    static ParticipationTableRow? CreateVetRow(
+        string label,
+        string shortLabel,
+        IReadOnlyList<Phase> phases,
+        Func<VetGateExam, object?> selector,
+        Func<VetGateExam, bool>? isFailed = null
+    )
+    {
+        var values = phases.Select(x => x.VetGate == null ? null : selector(x.VetGate)).ToArray();
+        if (values.All(x => x == null))
+        {
+            return null;
+        }
+
+        var failed = phases.Select(x => x.VetGate != null && isFailed?.Invoke(x.VetGate) == true).ToArray();
+        return new ParticipationTableRow(
+            label,
+            values.Select(FormatValue).ToArray(),
+            failed,
+            failed,
+            shortLabel: shortLabel
+        );
+    }
+
     ParticipationTableRow CreateRow(string label, IReadOnlyList<Phase> phases, Func<Phase, object?> selector)
     {
         return new ParticipationTableRow(label, phases.Select(x => FormatValue(selector(x))).ToArray());
@@ -214,10 +341,17 @@ public class ParticipationTableBehind : NComponent
                     new ParticipationTableRow(
                         phase.Gate,
                         rows.Select(row => row.Values[index]).ToArray(),
-                        rows.Select(row => row.Breaches[index]).ToArray()
+                        rows.Select(row => row.Breaches[index]).ToArray(),
+                        rows.Select(row => row.Highlights[index]).ToArray(),
+                        phase: phase
                     )
             )
             .ToArray();
+    }
+
+    static string? FormatSeconds(int? value)
+    {
+        return value == null ? null : $"{value} {seconds_string}";
     }
 
     static string FormatValue(object? value)
@@ -252,16 +386,35 @@ public class ParticipationTableBehind : NComponent
 
     protected sealed record ParticipationTableRow
     {
-        public ParticipationTableRow(string label, IReadOnlyList<string> values, IReadOnlyList<bool>? breaches = null)
+        public ParticipationTableRow(
+            string label,
+            IReadOnlyList<string> values,
+            IReadOnlyList<bool>? breaches = null,
+            IReadOnlyList<bool>? highlights = null,
+            Phase? phase = null,
+            string? shortLabel = null
+        )
         {
             Label = label;
+            ShortLabel = shortLabel ?? label;
             Values = values;
             Breaches = breaches ?? new bool[values.Count];
+            Highlights = highlights ?? new bool[values.Count];
+            Phase = phase;
         }
 
         public string Label { get; }
+
+        /// <summary>The label as the head of a column.</summary>
+        public string ShortLabel { get; }
         public IReadOnlyList<string> Values { get; }
         public IReadOnlyList<bool> Breaches { get; }
+
+        /// <summary>The values that are shown in red themselves, not only through the label of their row.</summary>
+        public IReadOnlyList<bool> Highlights { get; }
+
+        /// <summary>The phase that the row is about, in the layout with one row for each phase.</summary>
+        public Phase? Phase { get; }
         public bool HasBreach => Breaches.Any(x => x);
     }
 }

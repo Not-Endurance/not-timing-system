@@ -1,23 +1,42 @@
 @using NoTiming.Blazor.Components.ParticipationTable.Phases
 @using NC.Blazor.Components.Tables
+@using NoTiming.Domain.Core.Aggregates.Participations.Entities
 
 @inherits ParticipationTableBehind
 
-<div class="participation-table-root">
-    <NTable Class="@CombineClass(TableClass)"
-            Style="@CombineStyle("width:100%;")"
+@{
+    RenderFragment VetGateButton(Phase phase) =>
+        @<MudTooltip Text="@Record_vet_gate_string">
+            <MudIconButton Icon="@Icons.Material.Outlined.MonitorHeart"
+                           Size="Size.Small"
+                           Color="Color.Primary"
+                           Class="participation-table-vet-button d-print-none"
+                           aria-label="@($"{Record_vet_gate_string} {phase.Gate}")"
+                           OnClick="() => ShowVetGate(phase)" />
+        </MudTooltip>;
+}
+
+<div class="@CombineClass("participation-table-root")" style="@Style">
+    <NTable Class="@TableClass"
+            Style="width:100%;"
             Items="@Rows"
             Headings="@PhaseHeadings"
             LeadingHeading="@LeadingHeaderText"
             LeadingCellAsHeader="true"
-            Transform="GetRowValues">
+            Transform="GetRowValues"
+            IsValueHighlighted="IsHighlighted">
 
         <LeadingCell Context="item">
             @{
                 var row = (ParticipationTableRow)item;
             }
 
-            <MudText Typo="Typo.caption" Color="@(row.HasBreach ? Color.Error : Color.Default)">@row.Label</MudText>
+            <MudText Typo="Typo.caption" Inline="@CanEditVetData" Color="@(row.HasBreach ? Color.Error : Color.Default)">@row.Label</MudText>
+
+            @if (row.Phase != null && CanEditVetData)
+            {
+                @VetGateButton(row.Phase)
+            }
         </LeadingCell>
 
         <HeadingCell Context="index">
@@ -25,22 +44,29 @@
             {
                 var phase = DisplayPhases[index];
 
-                if (Editable)
-                {
-                    <MudTooltip Text="@Edit_times_string" Inline="false">
-                        <MudButton Variant="Variant.Text" Class="participation-table-phase-button" OnClick="() => ShowUpdate(phase)">
-                            <div class="participation-table-phase-heading">
-                                <MudText Typo="Typo.caption">@phase.Gate</MudText>
-                            </div>
-                        </MudButton>
-                    </MudTooltip>
-                }
-                else
-                {
-                    <div class="participation-table-phase-heading">
-                        <MudText Typo="Typo.caption">@phase.Gate</MudText>
-                    </div>
-                }
+                <div class="participation-table-gate">
+                    @if (Editable)
+                    {
+                        <MudTooltip Text="@Edit_times_string" Inline="false">
+                            <MudButton Variant="Variant.Text" Class="participation-table-phase-button" OnClick="() => ShowUpdate(phase)">
+                                <div class="participation-table-phase-heading">
+                                    <MudText Typo="Typo.caption">@phase.Gate</MudText>
+                                </div>
+                            </MudButton>
+                        </MudTooltip>
+                    }
+                    else
+                    {
+                        <div class="participation-table-phase-heading">
+                            <MudText Typo="Typo.caption">@phase.Gate</MudText>
+                        </div>
+                    }
+
+                    @if (CanEditVetData)
+                    {
+                        @VetGateButton(phase)
+                    }
+                </div>
             }
             else
             {
@@ -48,6 +74,31 @@
             }
         </HeadingCell>
     </NTable>
+
+    @if (VetRows.Any())
+    {
+        <NTable Class="@($"{TableClass} participation-table-vet")"
+                Style="width:100%;"
+                Items="@VetRows"
+                Headings="@VetColumns.Select(x => x.ShortLabel).ToArray()"
+                LeadingCellAsHeader="true"
+                Transform="GetRowValues"
+                IsValueHighlighted="IsHighlighted">
+            <LeadingCell Context="item">
+                @{
+                    var row = (ParticipationTableRow)item;
+                }
+
+                <MudText Typo="Typo.caption" Color="@(row.HasBreach ? Color.Error : Color.Default)">@row.Label</MudText>
+            </LeadingCell>
+
+            <HeadingCell Context="index">
+                <MudText Typo="Typo.caption">
+                    <abbr title="@VetColumns[index].Label">@VetColumns[index].ShortLabel</abbr>
+                </MudText>
+            </HeadingCell>
+        </NTable>
+    }
 </div>
 
 <style>
@@ -66,9 +117,35 @@
         padding-inline: 8px !important;
     }
 
+    .participation-table-root .participation-table table thead th {
+        background-color: rgba(128, 128, 128, 0.18);
+        border-top: 1px solid rgba(128, 128, 128, 0.6);
+    }
+
+    .participation-table-root .participation-table-gate {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
     .participation-table-root .participation-table tbody th {
         text-align: left;
         vertical-align: middle;
+    }
+
+    /* As wide as the table of times above it, and never wider. */
+    .participation-table-root .participation-table-vet {
+        width: 0 !important;
+        min-width: 100%;
+    }
+
+    .participation-table-root .participation-table-vet table th,
+    .participation-table-root .participation-table-vet table td {
+        padding-block: 0 !important;
+    }
+
+    .participation-table-root .participation-table-vet abbr {
+        text-decoration: none;
     }
 
     .participation-table-root .participation-table-phase-heading {

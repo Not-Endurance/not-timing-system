@@ -379,6 +379,51 @@ namespace NoTiming.Shared.Localization
         public static string Click_for_details_string => LocalizeString(nameof(Click_for_details_string));
         public static string Select_athlete_or_horse_string => LocalizeString(nameof(Select_athlete_or_horse_string));
         public static string Search_by_name_or_FEI_ID_string => LocalizeString(nameof(Search_by_name_or_FEI_ID_string));
+        public static string Vet_gate_page_string => LocalizeString(nameof(Vet_gate_page_string));
+        public static string Record_vet_gate_string => LocalizeString(nameof(Record_vet_gate_string));
+        public static string Gate_string => LocalizeString(nameof(Gate_string));
+        public static string Heart_rate_string => LocalizeString(nameof(Heart_rate_string));
+        public static string Second_heart_rate_string => LocalizeString(nameof(Second_heart_rate_string));
+        public static string Heart_rate_after_trot_string => LocalizeString(nameof(Heart_rate_after_trot_string));
+        public static string Cardiac_recovery_string => LocalizeString(nameof(Cardiac_recovery_string));
+        public static string Mucous_membranes_string => LocalizeString(nameof(Mucous_membranes_string));
+        public static string Capillary_refill_string => LocalizeString(nameof(Capillary_refill_string));
+        public static string Skin_turgor_string => LocalizeString(nameof(Skin_turgor_string));
+        public static string Gut_sounds_string => LocalizeString(nameof(Gut_sounds_string));
+        public static string Girth_back_withers_string => LocalizeString(nameof(Girth_back_withers_string));
+        public static string Muscle_tone_string => LocalizeString(nameof(Muscle_tone_string));
+        public static string Gait_string => LocalizeString(nameof(Gait_string));
+        public static string Remarks_string => LocalizeString(nameof(Remarks_string));
+        public static string Remarks_hint_string => LocalizeString(nameof(Remarks_hint_string));
+        public static string Reinspection_heart_rate_string => LocalizeString(nameof(Reinspection_heart_rate_string));
+        public static string Vet_gate_result_string => LocalizeString(nameof(Vet_gate_result_string));
+        public static string Pass_string => LocalizeString(nameof(Pass_string));
+        public static string Fail_string => LocalizeString(nameof(Fail_string));
+        public static string Vet_initials_string => LocalizeString(nameof(Vet_initials_string));
+        public static string bpm_string => LocalizeString(nameof(bpm_string));
+        public static string seconds_string => LocalizeString(nameof(seconds_string));
+        public static string Requested_string => LocalizeString(nameof(Requested_string));
+        public static string Required_for_a_vet_gate_result_string =>
+            LocalizeString(nameof(Required_for_a_vet_gate_result_string));
+        public static string Must_be_between__and__string => LocalizeString(nameof(Must_be_between__and__string));
+        public static string Phase__is_not_in_this_participation_string =>
+            LocalizeString(nameof(Phase__is_not_in_this_participation_string));
+        public static string Pick_a_participation_string => LocalizeString(nameof(Pick_a_participation_string));
+        public static string Must_be__or__string => LocalizeString(nameof(Must_be__or__string));
+        public static string Vet_data_string => LocalizeString(nameof(Vet_data_string));
+        public static string Heart_rate_short_string => LocalizeString(nameof(Heart_rate_short_string));
+        public static string Second_heart_rate_short_string => LocalizeString(nameof(Second_heart_rate_short_string));
+        public static string Heart_rate_after_trot_short_string =>
+            LocalizeString(nameof(Heart_rate_after_trot_short_string));
+        public static string Cardiac_recovery_short_string => LocalizeString(nameof(Cardiac_recovery_short_string));
+        public static string Mucous_membranes_short_string => LocalizeString(nameof(Mucous_membranes_short_string));
+        public static string Capillary_refill_short_string => LocalizeString(nameof(Capillary_refill_short_string));
+        public static string Skin_turgor_short_string => LocalizeString(nameof(Skin_turgor_short_string));
+        public static string Gut_sounds_short_string => LocalizeString(nameof(Gut_sounds_short_string));
+        public static string Girth_back_withers_short_string => LocalizeString(nameof(Girth_back_withers_short_string));
+        public static string Muscle_tone_short_string => LocalizeString(nameof(Muscle_tone_short_string));
+        public static string Reinspection_heart_rate_short_string =>
+            LocalizeString(nameof(Reinspection_heart_rate_short_string));
     }
 }
 #pragma warning restore NA0004

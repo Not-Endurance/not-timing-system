@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NC.Server.Authentication.Interface;
 using NC.Storage.Mongo;
 using NoTiming.Api.Application.Features.Access;
 using NoTiming.Api.Application.Features.Participations;
@@ -130,6 +131,19 @@ public class ParticipationController : EventScopedControllerBase<ParticipationMo
         LogInformation(request, nameof(SetInspection));
         var model = await ReadBody<ToggleModel>(request);
         return Ok(await _commands.SetInspection(eventId, participationId, model.IsRequested));
+    }
+
+    [HttpPost("participations/{eventId:int}/{participationId:int}/vet-gate")]
+    [Authorize(Policy = AccessPolicies.RECORD_VET_GATE)]
+    public async Task<IActionResult> RecordVetGate(int eventId, int participationId)
+    {
+        var request = Request;
+        using var activity = StartFunctionActivity(nameof(RecordVetGate));
+        TagRequest(request);
+        LogInformation(request, nameof(RecordVetGate));
+        var userId = User.GetRequiredSignedInUserId();
+        var model = await ReadBody<RecordVetGateModel>(request);
+        return Ok(await _commands.RecordVetGate(userId, eventId, participationId, model));
     }
 
     [HttpPost("participations/{eventId:int}/{participationId:int}/withdraw")]

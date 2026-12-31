@@ -12,6 +12,9 @@ public class ParticipationResultComponentBehind : NComponent
     [Parameter, EditorRequired]
     public ParticipationResult Entry { get; set; } = default!;
 
+    [Parameter]
+    public bool RenderVetData { get; set; }
+
     protected string GetRankText()
     {
         if (Entry.Participation.IsEliminated())

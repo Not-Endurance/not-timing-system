@@ -50,6 +50,13 @@
                 </NNavLink>
             }
 
+            @if (ShowVetGate)
+            {
+                <NNavLink Endpoint="@VET_GATE_PAGE">
+                    <strong>@Vet_gate_page_string</strong>
+                </NNavLink>
+            }
+
             @if (ShowUserRoles)
             {
                 <NNavLink Endpoint="@USER_ROLES_PAGE">

@@ -22,4 +22,7 @@ public class ParticipationRowComponentBehind : NComponent
 
     [Parameter]
     public bool ShowTable { get; set; } = true;
+
+    [Parameter]
+    public bool RenderVetData { get; set; }
 }

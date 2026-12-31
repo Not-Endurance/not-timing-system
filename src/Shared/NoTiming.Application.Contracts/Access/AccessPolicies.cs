@@ -10,6 +10,10 @@ namespace NoTiming.Application.Contracts.Access;
 /// <see cref="OPERATE_EVENT"/>: the user is a manager, or an operator of the event that the request names. The event is the
 /// <c>eventId</c> route value, or the group of a hub connection.
 /// </item>
+/// <item>
+/// <see cref="RECORD_VET_GATE"/>: <see cref="VetGateAccessPolicy"/> lets the user record exams in the event that the
+/// request names.
+/// </item>
 /// </list>
 /// </summary>
 public static class AccessPolicies
@@ -18,4 +22,5 @@ public static class AccessPolicies
     public const string MANAGER = "NoTimingManager";
     public const string STAFF = "NoTimingStaff";
     public const string OPERATE_EVENT = "NoTimingOperateEvent";
+    public const string RECORD_VET_GATE = "NoTimingRecordVetGate";
 }

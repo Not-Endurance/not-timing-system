@@ -28,6 +28,11 @@ Deployable hosts and the capabilities they are built from.
 - **Event operator** - a user linked as an operator of an event. Operates that event, from its setup to its results, and no other.
 - **Staff** - a manager or higher, or an operator of any event. Reads the user directory, and which user an athlete is linked to. Any signed-in user reads the registries and every event setup, without the linked users.
 
+## Vet gate
+- **Vet-gate exam** - what the vet found at one gate: heart rates, scores, remarks and a result of Pass or Fail. It is stored on the phase, there is one per phase, with the id of the user who last changed it, and everyone may read it. A Fail eliminates nobody, because that is the judge's decision.
+- **Cardiac recovery** - the heart rate after the trot minus the one at the last presentation. Not to be confused with CRI, which here is the compulsory re-inspection time.
+- **Veterinary Writer** - an official role that records vet-gate exams and sends no snapshots. Operators, managers, Stewards and the Ground Jury record them too.
+
 ## Track record
 - **Track record** - every ride of one athlete or horse in past events, computed from the rankings. Any signed-in user reads it.
 - **Track record subject** - the athlete or horse a track record is about. It is told apart by its id, or by its name when an old event stored the id as 0.

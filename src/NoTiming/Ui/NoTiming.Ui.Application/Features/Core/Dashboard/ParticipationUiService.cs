@@ -34,9 +34,10 @@ public class ParticipationUiService
         _socketContext = socketContext;
     }
 
+    /// <summary>Anyone in the event, because the views offer finished and eliminated participations too.</summary>
     public Participation? Selected
     {
-        get => _selectedId is { } id ? Participations.FirstOrDefault(x => x.Id == id) : null;
+        get => _selectedId is { } id ? _changes.Cache.Find(id) : null;
         set
         {
             _selectedId = value?.Id;

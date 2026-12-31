@@ -11,12 +11,17 @@ public static class UiAccessPolicy
 
     public static string ResolveHomeRoute(UiAccessLevel accessLevel)
     {
-        return accessLevel == UiAccessLevel.Official ? Routes.SNAPSHOT_PAGE : Routes.PERFORMANCE_PAGE;
+        return accessLevel switch
+        {
+            UiAccessLevel.Official => Routes.SNAPSHOT_PAGE,
+            UiAccessLevel.VeterinaryWriter => Routes.VET_GATE_PAGE,
+            _ => Routes.PERFORMANCE_PAGE,
+        };
     }
 
     public static bool ShouldRedirectFromSnapshots(UiAccessLevel accessLevel)
     {
-        return accessLevel == UiAccessLevel.Participant;
+        return accessLevel is UiAccessLevel.Participant or UiAccessLevel.VeterinaryWriter;
     }
 
     public static string ResolveSnapshotFallbackRoute()

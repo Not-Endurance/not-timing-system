@@ -1,3 +1,4 @@
+using NC.Domain.Exceptions;
 using NoTiming.Domain.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations;
 using NoTiming.Domain.Core.Aggregates.Participations.Entities;
@@ -93,6 +94,18 @@ public class Participation : Aggregate, IEventScoped
         var hasArriveTime = phase.ArriveTime != null;
         phase.Update(state);
         EvaluatePhase(phase, hasArriveTime);
+    }
+
+    /// <summary>
+    /// Sets or replaces the vet's findings of one phase. An exam without findings removes them. A failed exam eliminates
+    /// nobody, because that is the judge's decision.
+    /// </summary>
+    public void RecordVetGate(int phaseId, VetGateExam exam, int writerId)
+    {
+        var phase =
+            Phases.FirstOrDefault(x => x.Id == phaseId)
+            ?? throw new DomainException(Phase__is_not_in_this_participation_string, phaseId);
+        phase.RecordVetGate(exam, writerId);
     }
 
     public void ToggleRepresentation(bool isRequested)

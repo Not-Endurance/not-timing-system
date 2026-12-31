@@ -1,0 +1,46 @@
+@using NoTiming.Domain.Core.Aggregates
+@using NoTiming.Blazor.Components.ParticipationChips
+@using NoTiming.Blazor.Components.VetGate
+@using NC.Blazor.Components.Input
+
+@attribute [Route(VET_GATE_PAGE)]
+@attribute [Authorize]
+@inherits VetGateContentBehind
+
+<NContent Title="@Vet_gate_page_string" IsEmpty="!Participations.Any()">
+    <Main>
+        @if (CanRecord)
+        {
+            <MudStack AlignItems="AlignItems.Stretch" Spacing="4">
+                <NAutocomplete @key="Selected?.Id"
+                               T="Participation"
+                               Value="Selected"
+                               ValueChanged="Select"
+                               SearchSafe="Search"
+                               Label="@Pick_a_participation_string"
+                               TextUpdateSuppression="false" />
+
+                @if (Selected != null && Model != null)
+                {
+                    <div class="vet-gate-phases" role="group" aria-label="@Gate_string">
+                        @foreach (var phase in Selected.Phases)
+                        {
+                            <MudChip T="string"
+                                     Text="@phase.Gate"
+                                     Color="@(phase.Id == Model.Id ? Color.Primary : Color.Default)"
+                                     Variant="@(phase.Id == Model.Id ? Variant.Filled : Variant.Outlined)"
+                                     Icon="@(phase.VetGate == null ? null : Icons.Material.Filled.Check)"
+                                     OnClick="() => SelectPhase(phase)" />
+                        }
+                    </div>
+
+                    <VetGateShell @key="@($"{Selected.Id}-{Model.Id}")" Model="@Model" OnSubmit="ShowSaved" />
+                }
+
+                <ParticipationChips Participations="@Participations"
+                                    Selected="@Selected"
+                                    SelectedChanged="Select" />
+            </MudStack>
+        }
+    </Main>
+</NContent>

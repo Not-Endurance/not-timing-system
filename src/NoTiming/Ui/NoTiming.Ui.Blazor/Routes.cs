@@ -4,6 +4,7 @@ public static class Routes
 {
     public const string HOME = "";
     public const string SNAPSHOT_PAGE = "snapshot";
+    public const string VET_GATE_PAGE = "vet-gate";
     public const string STARTLIST_PAGE = "startlist";
     public const string ARRIVELIST_PAGE = "arrivelist";
     public const string PRESENTLIST_PAGE = "presentlist";

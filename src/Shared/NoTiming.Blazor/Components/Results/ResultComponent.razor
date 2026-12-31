@@ -18,7 +18,7 @@
             @foreach (var entry in Document.Entries)
             {
                 <div class="results-entry print-avoid-break">
-                    <ParticipationResultComponent Entry="entry" />
+                    <ParticipationResultComponent Entry="entry" RenderVetData="RenderVetData" />
                 </div>
             }
         </MudStack>

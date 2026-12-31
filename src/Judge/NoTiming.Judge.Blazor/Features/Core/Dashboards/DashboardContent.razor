@@ -2,6 +2,7 @@
 @using NoTiming.Judge.Blazor.Features.Core.Dashboards.Components
 @using NoTiming.Judge.Blazor.Features.Core.Dashboards.Components.Eliminations
 @using NoTiming.Judge.Blazor.Features.Core.Dashboards.Components.Inspections
+@using NC.Blazor.Components.Input
 @using NC.Blazor.Components.Layout
 
 @attribute [Route(DASHBOARD_PAGE)]
@@ -12,13 +13,15 @@
     <Main>
         @if (HasActiveEvent)
         {
-            <Dashboard />
+            <Dashboard RenderVetData="@RenderVetData" />
         }
     </Main>
 
     <Rightbar>
         @if (HasActiveEvent)
         {
+            <NSwitch @bind-Value="RenderVetData" Label="@Vet_data_string" Class="mb-2" />
+
             <InspectionsPanel Class="mb-2" />
 
             <EliminationsPanel Class="mb-2" />

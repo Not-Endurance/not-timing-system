@@ -15,6 +15,7 @@
   
   <ItemGroup>
     <ProjectReference Include="..\NC.Application\NC.Application.csproj" />
+    <ProjectReference Include="..\NC.Blazor.Client\NC.Blazor.Client.csproj" />
     <ProjectReference Include="..\NC.Server\NC.Server.csproj" />
     <ProjectReference Include="..\NC.Storage\NC.Storage.csproj" />
   </ItemGroup>

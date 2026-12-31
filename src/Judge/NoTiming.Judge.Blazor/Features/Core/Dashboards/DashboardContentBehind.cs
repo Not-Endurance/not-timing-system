@@ -6,6 +6,7 @@ namespace NoTiming.Judge.Blazor.Features.Core.Dashboards;
 public class DashboardContentBehind : NStatefulComponent
 {
     protected bool HasActiveEvent => SocketService.Event != null;
+    protected bool RenderVetData { get; set; } = true;
 
     [Inject]
     protected INoTimingSocketService SocketService { get; set; } = default!;

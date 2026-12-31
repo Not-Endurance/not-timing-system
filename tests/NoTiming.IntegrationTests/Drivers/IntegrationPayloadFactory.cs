@@ -154,12 +154,17 @@ internal static class IntegrationPayloadFactory
         );
     }
 
-    public static Official Official(int eventId, int? userId, int? id = null)
+    public static Official Official(
+        int eventId,
+        int? userId,
+        int? id = null,
+        OfficialRole role = OfficialRole.GroundJury
+    )
     {
         return new Official(
             "Integration Official",
             "Integration Official",
-            OfficialRole.GroundJury,
+            role,
             eventId,
             id: id ?? 601,
             userId: userId

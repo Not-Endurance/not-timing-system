@@ -18,6 +18,9 @@ public class NavMenuBehind : NStatefulComponent
     IUiAccessContext AccessState { get; set; } = default!;
 
     [Inject]
+    IVetGateAccess VetGateAccess { get; set; } = default!;
+
+    [Inject]
     IUiProfileContext ProfileContext { get; set; } = default!;
 
     [Inject]
@@ -27,9 +30,10 @@ public class NavMenuBehind : NStatefulComponent
     Func<Task>? CloseResponsiveDrawer { get; set; }
 
     protected bool ShowSnapshots => HasActiveEvent && UiAccessPolicy.CanViewSnapshots(AccessState.AccessLevel);
+    protected bool ShowVetGate => HasActiveEvent && VetGateAccess.CanRecordVetGate;
     protected bool ShowUserRoles =>
         UserRoleHierarchy.Below(UserRoleHierarchy.HighestOf(ProfileContext.User?.Roles ?? [])).Count > 0;
-    protected bool ShowStaff => ShowSnapshots || ShowUserRoles;
+    protected bool ShowStaff => ShowSnapshots || ShowVetGate || ShowUserRoles;
     protected bool HasActiveEvent => SocketService.IsConnected && SocketService.Event != null;
     protected string ActiveEventTitle => SocketService.Event?.Name ?? Event_string;
 
@@ -37,6 +41,7 @@ public class NavMenuBehind : NStatefulComponent
     {
         await Observe(ProfileContext);
         await Observe(AccessState);
+        await Observe(VetGateAccess);
         await Observe(SocketService);
     }
 

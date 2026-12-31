@@ -8,6 +8,7 @@ using NoTiming.Application.Contracts.Socket;
 using NoTiming.Application.Contracts.Watcher.Models;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations;
+using NoTiming.Domain.Core.Aggregates.Participations.Objects;
 using NoTiming.Domain.Watcher;
 using NoTiming.Storage.REST;
 
@@ -53,6 +54,19 @@ public class ParticipationEventScopedApiRepository
         return Send(
             x => $"participations/{x}/{participationId}/inspection",
             new ToggleModel { IsRequested = isRequested }
+        );
+    }
+
+    public Task<Participation?> RecordVetGate(int participationId, int phaseId, VetGateExam exam, VetGateExam? original)
+    {
+        return Send(
+            x => $"participations/{x}/{participationId}/vet-gate",
+            new RecordVetGateModel
+            {
+                PhaseId = phaseId,
+                Exam = VetGateExamModel.MapFrom(exam),
+                Original = original == null ? null : VetGateExamModel.MapFrom(original),
+            }
         );
     }
 

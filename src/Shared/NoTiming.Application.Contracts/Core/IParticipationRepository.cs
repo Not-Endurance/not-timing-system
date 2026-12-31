@@ -1,6 +1,7 @@
 using NC.Application.CRUD.Ports;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations;
+using NoTiming.Domain.Core.Aggregates.Participations.Objects;
 using NoTiming.Domain.Watcher;
 
 namespace NoTiming.Application.Contracts.Core;
@@ -24,6 +25,12 @@ public interface IParticipationRepository : IRepository<Participation>
     Task<Participation?> SetRepresentation(int participationId, bool isRequested);
 
     Task<Participation?> SetInspection(int participationId, bool isRequested);
+
+    /// <summary>
+    /// Records the findings at one phase that differ from <paramref name="original"/>, the exam as the person opened it. The
+    /// others keep what is stored, so nobody erases what another person saved meanwhile.
+    /// </summary>
+    Task<Participation?> RecordVetGate(int participationId, int phaseId, VetGateExam exam, VetGateExam? original);
 
     Task<Participation?> Withdraw(int participationId);
 

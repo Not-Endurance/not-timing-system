@@ -9,6 +9,7 @@ using NoTiming.Application.Contracts.Watcher.Models;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Events;
 using NoTiming.Domain.Core.Objects;
+using NoTiming.Domain.Enums;
 
 namespace NoTiming.Ui.Application.Features.Access;
 
@@ -58,9 +59,7 @@ public class UiAccessContext
 
         var officials = await _officialReader.ReadMany();
         var operators = await _operatorReader.ReadMany();
-        AccessLevel = CanWriteSnapshots(userId.Value, officials, operators)
-            ? UiAccessLevel.Official
-            : UiAccessLevel.Participant;
+        AccessLevel = ResolveAccessLevel(userId.Value, officials, operators);
 
         return true;
     }
@@ -75,6 +74,22 @@ public class UiAccessContext
         AccessLevel = UiAccessLevel.Unknown;
         ClearState();
         return Task.CompletedTask;
+    }
+
+    static UiAccessLevel ResolveAccessLevel(
+        int userId,
+        IEnumerable<Official> officials,
+        IEnumerable<Operator> operators
+    )
+    {
+        if (CanWriteSnapshots(userId, officials, operators))
+        {
+            return UiAccessLevel.Official;
+        }
+
+        return officials.Any(x => x.UserId == userId && x.Role == OfficialRole.VeterinaryWriter)
+            ? UiAccessLevel.VeterinaryWriter
+            : UiAccessLevel.Participant;
     }
 
     static bool CanWriteSnapshots(int userId, IEnumerable<Official> officials, IEnumerable<Operator> operators)
