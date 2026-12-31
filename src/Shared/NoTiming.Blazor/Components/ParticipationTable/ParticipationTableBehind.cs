@@ -238,17 +238,37 @@ public class ParticipationTableBehind : NComponent
         {
             CreateVetRow(Heart_rate_string, Heart_rate_short_string, phases, x => x.HeartRate),
             CreateVetRow(Second_heart_rate_string, Second_heart_rate_short_string, phases, x => x.SecondHeartRate),
-            CreateVetRow(Heart_rate_after_trot_string, Heart_rate_after_trot_short_string, phases, x => x.HeartRateAfterTrot),
-            CreateVetRow(Cardiac_recovery_string, Cardiac_recovery_short_string, phases, x => x.CardiacRecovery?.ToString("+0;-0;0")),
+            CreateVetRow(
+                Heart_rate_after_trot_string,
+                Heart_rate_after_trot_short_string,
+                phases,
+                x => x.HeartRateAfterTrot
+            ),
+            CreateVetRow(
+                Cardiac_recovery_string,
+                Cardiac_recovery_short_string,
+                phases,
+                x => x.CardiacRecovery?.ToString("+0;-0;0")
+            ),
             CreateVetRow(Mucous_membranes_string, Mucous_membranes_short_string, phases, x => x.MucousMembranes),
-            CreateVetRow(Capillary_refill_string, Capillary_refill_short_string, phases, x => FormatSeconds(x.CapillaryRefill)),
+            CreateVetRow(
+                Capillary_refill_string,
+                Capillary_refill_short_string,
+                phases,
+                x => FormatSeconds(x.CapillaryRefill)
+            ),
             CreateVetRow(Skin_turgor_string, Skin_turgor_short_string, phases, x => FormatSeconds(x.SkinTurgor)),
             CreateVetRow(Gut_sounds_string, Gut_sounds_short_string, phases, x => x.GutSounds),
             CreateVetRow(Girth_back_withers_string, Girth_back_withers_short_string, phases, x => x.GirthBackWithers),
             CreateVetRow(Muscle_tone_string, Muscle_tone_short_string, phases, x => x.MuscleTone),
             CreateVetRow(Gait_string, Gait_string, phases, x => x.Gait),
             CreateVetRow(Remarks_string, Remarks_string, phases, x => x.Remarks),
-            CreateVetRow(Reinspection_heart_rate_string, Reinspection_heart_rate_short_string, phases, x => x.ReinspectionHeartRate),
+            CreateVetRow(
+                Reinspection_heart_rate_string,
+                Reinspection_heart_rate_short_string,
+                phases,
+                x => x.ReinspectionHeartRate
+            ),
             CreateVetRow(
                 Vet_gate_result_string,
                 Vet_gate_result_string,
@@ -276,7 +296,13 @@ public class ParticipationTableBehind : NComponent
         }
 
         var failed = phases.Select(x => x.VetGate != null && isFailed?.Invoke(x.VetGate) == true).ToArray();
-        return new ParticipationTableRow(label, values.Select(FormatValue).ToArray(), failed, failed, shortLabel: shortLabel);
+        return new ParticipationTableRow(
+            label,
+            values.Select(FormatValue).ToArray(),
+            failed,
+            failed,
+            shortLabel: shortLabel
+        );
     }
 
     ParticipationTableRow CreateRow(string label, IReadOnlyList<Phase> phases, Func<Phase, object?> selector)

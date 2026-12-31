@@ -413,7 +413,8 @@ namespace NoTiming.Shared.Localization
         public static string Vet_data_string => LocalizeString(nameof(Vet_data_string));
         public static string Heart_rate_short_string => LocalizeString(nameof(Heart_rate_short_string));
         public static string Second_heart_rate_short_string => LocalizeString(nameof(Second_heart_rate_short_string));
-        public static string Heart_rate_after_trot_short_string => LocalizeString(nameof(Heart_rate_after_trot_short_string));
+        public static string Heart_rate_after_trot_short_string =>
+            LocalizeString(nameof(Heart_rate_after_trot_short_string));
         public static string Cardiac_recovery_short_string => LocalizeString(nameof(Cardiac_recovery_short_string));
         public static string Mucous_membranes_short_string => LocalizeString(nameof(Mucous_membranes_short_string));
         public static string Capillary_refill_short_string => LocalizeString(nameof(Capillary_refill_short_string));
@@ -421,7 +422,8 @@ namespace NoTiming.Shared.Localization
         public static string Gut_sounds_short_string => LocalizeString(nameof(Gut_sounds_short_string));
         public static string Girth_back_withers_short_string => LocalizeString(nameof(Girth_back_withers_short_string));
         public static string Muscle_tone_short_string => LocalizeString(nameof(Muscle_tone_short_string));
-        public static string Reinspection_heart_rate_short_string => LocalizeString(nameof(Reinspection_heart_rate_short_string));
+        public static string Reinspection_heart_rate_short_string =>
+            LocalizeString(nameof(Reinspection_heart_rate_short_string));
         public static string Vet_initials_short_string => LocalizeString(nameof(Vet_initials_short_string));
     }
 }
