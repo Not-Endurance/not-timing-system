@@ -16,9 +16,9 @@
         </MudTooltip>;
 }
 
-<div class="participation-table-root">
-    <NTable Class="@CombineClass(TableClass)"
-            Style="@CombineStyle("width:100%;")"
+<div class="@CombineClass("participation-table-root")" style="@Style">
+    <NTable Class="@TableClass"
+            Style="width:100%;"
             Items="@Rows"
             Headings="@PhaseHeadings"
             LeadingHeading="@LeadingHeaderText"
@@ -75,8 +75,8 @@
 
     @if (VetRows.Any())
     {
-        <NTable Class="@CombineClass(TableClass)"
-                Style="@CombineStyle("width:100%;")"
+        <NTable Class="@TableClass"
+                Style="width:100%;"
                 Items="@VetRows"
                 Headings="@GateHeadings"
                 LeadingHeading="@LeadingHeaderText"

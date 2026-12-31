@@ -53,7 +53,7 @@ public class ParticipationTableBehind : NComponent
     [Parameter]
     public bool Vertical { get; set; }
 
-    /// <summary>Adds the vet's findings, once there are any. Off by default, so printed results stay as they are.</summary>
+    /// <summary>Adds the vet's findings, once there are any: as more rows, or in a table below the one with a row for each gate.</summary>
     [Parameter]
     public bool RenderVetData { get; set; }
 

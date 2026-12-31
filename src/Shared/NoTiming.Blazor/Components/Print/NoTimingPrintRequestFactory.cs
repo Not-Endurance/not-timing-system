@@ -86,7 +86,7 @@ public sealed class NoTimingPrintRequestFactory : INoTimingPrintRequestFactory, 
         ResultsDocument document,
         string? leftLogo,
         string? rightLogo,
-        bool renderVetData = false
+        bool renderVetData
     )
     {
         return await _renderer.Render<ResultComponent>(
@@ -110,7 +110,7 @@ public sealed class NoTimingPrintRequestFactory : INoTimingPrintRequestFactory, 
                 html.AppendLine();
             }
 
-            html.Append(await RenderResult(document, leftLogo, rightLogo));
+            html.Append(await RenderResult(document, leftLogo, rightLogo, renderVetData: false));
         }
 
         return html.ToString();
