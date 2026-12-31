@@ -1222,4 +1222,7 @@
   <data name="Pick_a_participation_string" xml:space="preserve">
     <value>Numara veya ada göre bir katılım seçin</value>
   </data>
+  <data name="Must_be__or__string" xml:space="preserve">
+    <value>{0} veya {1} olmalı</value>
+  </data>
 </root>

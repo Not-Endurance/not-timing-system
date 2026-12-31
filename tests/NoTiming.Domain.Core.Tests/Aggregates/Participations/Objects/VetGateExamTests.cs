@@ -2,7 +2,7 @@ using NC.Domain.Exceptions;
 using NoTiming.Domain.Core.Aggregates.Participations.Objects;
 using NoTiming.Domain.Enums;
 
-namespace NoTiming.Domain.Core.Tests.Aggregates.Participations;
+namespace NoTiming.Domain.Core.Tests.Aggregates.Participations.Objects;
 
 public sealed class VetGateExamTests
 {
@@ -51,6 +51,15 @@ public sealed class VetGateExamTests
         var exam = new VetGateExam(mucousMembranes: VetGateScore.D, gutSounds: VetGateScore.D);
 
         Assert.Equal((VetGateScore.D, VetGateScore.D), (exam.MucousMembranes, exam.GutSounds));
+    }
+
+    [Fact]
+    public void Constructor_WhenResultIsNeitherPassNorFail_ShouldNameTheResult()
+    {
+        AssertRefused(
+            nameof(VetGateExam.Result),
+            () => new VetGateExam(heartRate: 60, result: (VetGateResult)7, vetInitials: "AB")
+        );
     }
 
     [Fact]

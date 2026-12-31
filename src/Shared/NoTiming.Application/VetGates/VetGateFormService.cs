@@ -20,6 +20,11 @@ public class VetGateFormService : IKrudFormService<VetGateFormModel>
 
     public async Task Update(VetGateFormModel model)
     {
-        await _participations.RecordVetGate(model.ParticipationId, model.Id ?? default, model.ToExam());
+        await _participations.RecordVetGate(
+            model.ParticipationId,
+            model.Id ?? default,
+            model.ToExam(),
+            model.OriginalExam
+        );
     }
 }

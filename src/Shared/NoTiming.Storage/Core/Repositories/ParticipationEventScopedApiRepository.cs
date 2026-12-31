@@ -57,11 +57,16 @@ public class ParticipationEventScopedApiRepository
         );
     }
 
-    public Task<Participation?> RecordVetGate(int participationId, int phaseId, VetGateExam exam)
+    public Task<Participation?> RecordVetGate(int participationId, int phaseId, VetGateExam exam, VetGateExam? original)
     {
         return Send(
             x => $"participations/{x}/{participationId}/vet-gate",
-            new RecordVetGateModel { PhaseId = phaseId, Exam = VetGateExamModel.MapFrom(exam) }
+            new RecordVetGateModel
+            {
+                PhaseId = phaseId,
+                Exam = VetGateExamModel.MapFrom(exam),
+                Original = original == null ? null : VetGateExamModel.MapFrom(original),
+            }
         );
     }
 

@@ -88,29 +88,53 @@ public class VetGateContentBehind : NStatefulComponent
 
     protected void SelectPhase(Phase phase)
     {
-        if (_selectedId is { } participationId)
+        try
         {
-            Model = new VetGateFormModel(participationId, phase);
+            if (_selectedId is { } participationId)
+            {
+                Model = new VetGateFormModel(participationId, phase);
+            }
+        }
+        catch (Exception ex)
+        {
+            Handle(ex);
         }
     }
 
     protected Task ShowSaved(VetGateFormModel model)
     {
-        var saved = Selected?.Phases.FirstOrDefault(x => x.Id == model.Id);
-        if (saved != null)
+        try
         {
-            model.MapFrom(saved);
+            var saved = Selected?.Phases.FirstOrDefault(x => x.Id == model.Id);
+            if (saved != null)
+            {
+                model.MapFrom(saved);
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Handle(ex);
         }
 
-        StateHasChanged();
         return Task.CompletedTask;
     }
 
     protected Task<IEnumerable<Participation?>> Search(string term, CancellationToken _)
     {
-        var found = string.IsNullOrWhiteSpace(term)
-            ? Participations
-            : Participations.Where(x => x.ToString().Contains(term, StringComparison.OrdinalIgnoreCase));
-        return Task.FromResult(found.Cast<Participation?>());
+        try
+        {
+            // The field searches with the whole text of the selected participation when it is opened.
+            var found = string.IsNullOrWhiteSpace(term)
+                ? Participations
+                : Participations.Where(x => x.Combination.HasNumberOrName(term) || x.ToString() == term);
+            return Task.FromResult<IEnumerable<Participation?>>(found.ToList());
+        }
+        catch (Exception ex)
+        {
+            Handle(ex);
+            return Task.FromResult<IEnumerable<Participation?>>([]);
+        }
     }
 }

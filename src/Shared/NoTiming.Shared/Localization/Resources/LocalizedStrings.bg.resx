@@ -1425,4 +1425,7 @@
   <data name="Pick_a_participation_string" xml:space="preserve">
     <value>Изберете участие по номер или име</value>
   </data>
+  <data name="Must_be__or__string" xml:space="preserve">
+    <value>Трябва да е {0} или {1}</value>
+  </data>
 </root>

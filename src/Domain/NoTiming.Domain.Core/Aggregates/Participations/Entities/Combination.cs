@@ -57,6 +57,18 @@ public class Combination : Entity, INoTimingDisplayable
         return $"{hash_string}{Number}: {Athlete.GetDisplayName(englishNames, culture)}, {Horse.GetDisplayName(englishNames, culture)} {speed}";
     }
 
+    /// <summary>
+    /// Whether the number starts with the term, or the athlete's or the horse's name contains it, in either spelling.
+    /// </summary>
+    public bool HasNumberOrName(string term)
+    {
+        var text = term.Trim();
+        return Number.ToString(CultureInfo.InvariantCulture).StartsWith(text.TrimStart('#'), StringComparison.Ordinal)
+            || new[] { Athlete.Name, Athlete.NameEnglish, Horse.Name, Horse.NameEnglish }.Any(x =>
+                x?.Contains(text, StringComparison.OrdinalIgnoreCase) == true
+            );
+    }
+
     public override string ToString()
     {
         return GetDisplayName();

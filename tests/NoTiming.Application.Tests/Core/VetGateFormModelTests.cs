@@ -49,6 +49,36 @@ public sealed class VetGateFormModelTests
         Assert.Same(arrived, model.Phase);
     }
 
+    [Fact]
+    public void Refresh_WhenAnotherPersonSavedAnotherFinding_ShouldShowBoth()
+    {
+        var model = new VetGateFormModel(1, Phase()) { Gait = VetGateScore.B };
+
+        model.Refresh(Phase(new VetGateExam(heartRate: 60)));
+
+        Assert.Equal(new VetGateExam(heartRate: 60, gait: VetGateScore.B), model.ToExam());
+    }
+
+    [Fact]
+    public void Refresh_WhenNothingWasSavedMeanwhile_ShouldLeaveTheEnteredTextAsTyped()
+    {
+        var model = new VetGateFormModel(1, Phase()) { Remarks = "Slightly " };
+
+        model.Refresh(Phase());
+
+        Assert.Equal("Slightly ", model.Remarks);
+    }
+
+    [Fact]
+    public void Refresh_WhenFindingWasClearedHere_ShouldStayCleared()
+    {
+        var model = new VetGateFormModel(1, Phase(new VetGateExam(heartRate: 60))) { HeartRate = null };
+
+        model.Refresh(Phase(new VetGateExam(heartRate: 60, gait: VetGateScore.B)));
+
+        Assert.Equal(new VetGateExam(gait: VetGateScore.B), model.ToExam());
+    }
+
     static VetGateExam FullExam()
     {
         return new VetGateExam(

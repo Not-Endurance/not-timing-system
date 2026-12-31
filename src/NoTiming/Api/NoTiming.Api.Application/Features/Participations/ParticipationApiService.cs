@@ -51,7 +51,13 @@ public sealed class ParticipationApiService
         return Change(
             eventId,
             participationId,
-            participation => participation.RecordVetGate(model.PhaseId, model.Exam.MapToEntity())
+            participation =>
+            {
+                var stored = participation.Phases.FirstOrDefault(x => x.Id == model.PhaseId)?.VetGate;
+                var current = stored == null ? null : VetGateExamModel.MapFrom(stored);
+                var merged = VetGateExamModel.Merge(model.Original, model.Exam, current);
+                participation.RecordVetGate(model.PhaseId, merged.MapToEntity());
+            }
         );
     }
 

@@ -1,4 +1,5 @@
 using NC.Krud.Models;
+using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Domain.Core.Aggregates.Participations.Entities;
 using NoTiming.Domain.Core.Aggregates.Participations.Objects;
 using NoTiming.Domain.Enums;
@@ -18,6 +19,9 @@ public record VetGateFormModel : KrudFormModel<Phase>
 
     public int ParticipationId { get; }
     public Phase? Phase { get; private set; }
+
+    /// <summary>The exam that the form was opened or refreshed with, which tells what was changed here.</summary>
+    public VetGateExam? OriginalExam => Phase?.VetGate;
 
     public int? HeartRate { get; set; }
     public int? SecondHeartRate { get; set; }
@@ -42,63 +46,78 @@ public record VetGateFormModel : KrudFormModel<Phase>
     /// <summary>The entered findings. A finding that isn't allowed throws and names its field.</summary>
     public VetGateExam ToExam()
     {
-        return new VetGateExam(
-            HeartRate,
-            SecondHeartRate,
-            HeartRateAfterTrot,
-            MucousMembranes,
-            CapillaryRefill,
-            SkinTurgor,
-            GutSounds,
-            GirthBackWithers,
-            MuscleTone,
-            Gait,
-            Remarks,
-            ReinspectionHeartRate,
-            Result,
-            VetInitials
-        );
+        return ReadFindings().MapToEntity();
     }
 
     /// <summary>
-    /// Takes the current state of the same phase. Findings that were entered and not saved yet are kept; otherwise the
-    /// ones another person saved are shown.
+    /// Takes the current state of the same phase, with what other people saved. The findings that were changed here and not
+    /// saved yet are kept.
     /// </summary>
     public void Refresh(Phase phase)
     {
-        if (HasUnsavedFindings())
+        // Every render refreshes, so without news the fields are left alone, with the text as it is being typed.
+        if (phase.VetGate != OriginalExam)
         {
-            Phase = phase;
-            return;
+            var current = ToModel(phase.VetGate);
+            ShowFindings(VetGateExamModel.Merge(ToModel(OriginalExam), ReadFindings(), current));
         }
 
-        MapFrom(phase);
+        Phase = phase;
     }
 
     public override void MapFrom(Phase entity)
     {
         Id = entity.Id;
         Phase = entity;
-        var exam = entity.VetGate;
-        HeartRate = exam?.HeartRate;
-        SecondHeartRate = exam?.SecondHeartRate;
-        HeartRateAfterTrot = exam?.HeartRateAfterTrot;
-        MucousMembranes = exam?.MucousMembranes;
-        CapillaryRefill = exam?.CapillaryRefill;
-        SkinTurgor = exam?.SkinTurgor;
-        GutSounds = exam?.GutSounds;
-        GirthBackWithers = exam?.GirthBackWithers;
-        MuscleTone = exam?.MuscleTone;
-        Gait = exam?.Gait;
-        Remarks = exam?.Remarks;
-        ReinspectionHeartRate = exam?.ReinspectionHeartRate;
-        Result = exam?.Result;
-        VetInitials = exam?.VetInitials;
+        ShowFindings(ToModel(entity.VetGate) ?? new VetGateExamModel());
     }
 
-    bool HasUnsavedFindings()
+    static VetGateExamModel? ToModel(VetGateExam? exam)
     {
-        // Compared with a form of the phase as it was, because entered findings aren't always a valid exam.
-        return Phase != null && this != new VetGateFormModel(ParticipationId, Phase);
+        return exam == null ? null : VetGateExamModel.MapFrom(exam);
+    }
+
+    static string? Normalize(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    VetGateExamModel ReadFindings()
+    {
+        return new VetGateExamModel
+        {
+            HeartRate = HeartRate,
+            SecondHeartRate = SecondHeartRate,
+            HeartRateAfterTrot = HeartRateAfterTrot,
+            MucousMembranes = MucousMembranes,
+            CapillaryRefill = CapillaryRefill,
+            SkinTurgor = SkinTurgor,
+            GutSounds = GutSounds,
+            GirthBackWithers = GirthBackWithers,
+            MuscleTone = MuscleTone,
+            Gait = Gait,
+            Remarks = Normalize(Remarks),
+            ReinspectionHeartRate = ReinspectionHeartRate,
+            Result = Result,
+            VetInitials = Normalize(VetInitials),
+        };
+    }
+
+    void ShowFindings(VetGateExamModel findings)
+    {
+        HeartRate = findings.HeartRate;
+        SecondHeartRate = findings.SecondHeartRate;
+        HeartRateAfterTrot = findings.HeartRateAfterTrot;
+        MucousMembranes = findings.MucousMembranes;
+        CapillaryRefill = findings.CapillaryRefill;
+        SkinTurgor = findings.SkinTurgor;
+        GutSounds = findings.GutSounds;
+        GirthBackWithers = findings.GirthBackWithers;
+        MuscleTone = findings.MuscleTone;
+        Gait = findings.Gait;
+        Remarks = findings.Remarks;
+        ReinspectionHeartRate = findings.ReinspectionHeartRate;
+        Result = findings.Result;
+        VetInitials = findings.VetInitials;
     }
 }

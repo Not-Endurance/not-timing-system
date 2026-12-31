@@ -167,6 +167,49 @@ public sealed class VetGateTests : IClassFixture<NoTimingIntegrationFixture>
     }
 
     [Fact]
+    public async Task Record_WhenTwoPeopleHaveTheGateOpen_ShouldKeepTheFindingsOfBoth()
+    {
+        const int eventId = 2214;
+        using var api = new NoTimingApiDriver(_fixture);
+        var @event = await CreateEvent(api, eventId);
+        await using var judge = await ConnectJudge(@event);
+        var participation = judge.Participations.Single();
+        var phase = participation.Phases.First();
+        var forms = judge.GetRequiredService<IKrudFormService<VetGateFormModel>>();
+        var first = new VetGateFormModel(participation.Id, phase) { HeartRate = 60 };
+        var second = new VetGateFormModel(participation.Id, phase) { Gait = VetGateScore.B };
+
+        await forms.Update(first);
+        await forms.Update(second);
+
+        Assert.Equal(new VetGateExam(heartRate: 60, gait: VetGateScore.B), await ReadExam(api, eventId));
+    }
+
+    [Fact]
+    public async Task Record_WhenFindingIsCleared_ShouldRemoveOnlyThatOne()
+    {
+        const int eventId = 2215;
+        using var api = new NoTimingApiDriver(_fixture);
+        var @event = await CreateEvent(api, eventId);
+        await using var judge = await ConnectJudge(@event);
+        var participation = judge.Participations.Single();
+        var forms = judge.GetRequiredService<IKrudFormService<VetGateFormModel>>();
+        await forms.Update(
+            new VetGateFormModel(participation.Id, participation.Phases.First())
+            {
+                HeartRate = 60,
+                Gait = VetGateScore.B,
+            }
+        );
+
+        await forms.Update(
+            new VetGateFormModel(participation.Id, judge.Participations.Single().Phases.First()) { Gait = null }
+        );
+
+        Assert.Equal(new VetGateExam(heartRate: 60), await ReadExam(api, eventId));
+    }
+
+    [Fact]
     public async Task Record_WhenManagerUsesJudge_ShouldBeOfferedAndSaved()
     {
         const int eventId = 2211;

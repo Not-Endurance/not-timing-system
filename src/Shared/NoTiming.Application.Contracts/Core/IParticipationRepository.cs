@@ -26,8 +26,11 @@ public interface IParticipationRepository : IRepository<Participation>
 
     Task<Participation?> SetInspection(int participationId, bool isRequested);
 
-    /// <summary>Sets or replaces the vet's findings at one phase. An exam without findings removes them.</summary>
-    Task<Participation?> RecordVetGate(int participationId, int phaseId, VetGateExam exam);
+    /// <summary>
+    /// Records the findings at one phase that differ from <paramref name="original"/>, the exam as the person opened it. The
+    /// others keep what is stored, so nobody erases what another person saved meanwhile.
+    /// </summary>
+    Task<Participation?> RecordVetGate(int participationId, int phaseId, VetGateExam exam, VetGateExam? original);
 
     Task<Participation?> Withdraw(int participationId);
 

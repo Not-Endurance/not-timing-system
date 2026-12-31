@@ -42,7 +42,7 @@ public sealed record VetGateExam
         Gait = GuardScore(nameof(Gait), gait, VetGateScore.C);
         Remarks = Normalize(remarks);
         ReinspectionHeartRate = GuardHeartRate(nameof(ReinspectionHeartRate), reinspectionHeartRate);
-        Result = result;
+        Result = GuardResult(nameof(Result), result);
         VetInitials = Normalize(vetInitials);
 
         if (Result == null)
@@ -97,6 +97,13 @@ public sealed record VetGateExam
         return value < VetGateScore.A || value > lowest
             ? throw new DomainPropertyException(property, Must_be_between__and__string, VetGateScore.A, lowest)
             : value;
+    }
+
+    static VetGateResult? GuardResult(string property, VetGateResult? value)
+    {
+        return value is null or VetGateResult.Pass or VetGateResult.Fail
+            ? value
+            : throw new DomainPropertyException(property, Must_be__or__string, Pass_string, Fail_string);
     }
 
     static string? Normalize(string? value)

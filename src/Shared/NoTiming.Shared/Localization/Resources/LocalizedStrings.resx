@@ -1425,4 +1425,7 @@
   <data name="Pick_a_participation_string" xml:space="preserve">
     <value>Pick a participation by number or name</value>
   </data>
+  <data name="Must_be__or__string" xml:space="preserve">
+    <value>Must be {0} or {1}</value>
+  </data>
 </root>

@@ -38,25 +38,8 @@ public class VetGateAccess
 
     protected override async Task<bool> InitializeState()
     {
-        CanRecordVetGate = false;
-        if (_socketContext.Event == null)
-        {
-            return true;
-        }
-
-        var user = (await _authentication.GetAuthenticationStateAsync()).User;
-        if (!int.TryParse(NUserClaimsHelper.ResolveUserIdentifier(user), out var userId))
-        {
-            return true;
-        }
-
-        var operators = await _operators.ReadMany();
-        var officials = await _officials.ReadMany();
-        CanRecordVetGate = VetGateAccessPolicy.CanRecord(
-            user,
-            operators.Any(x => x.UserId == userId),
-            officials.Where(x => x.UserId == userId).Select(x => x.Role)
-        );
+        // Set once the answer is known, so that a failed read on a reconnect doesn't take the access away.
+        CanRecordVetGate = await ReadAccess();
         return true;
     }
 
@@ -70,5 +53,27 @@ public class VetGateAccess
         CanRecordVetGate = false;
         ClearState();
         return Task.CompletedTask;
+    }
+
+    async Task<bool> ReadAccess()
+    {
+        if (_socketContext.Event == null)
+        {
+            return false;
+        }
+
+        var user = (await _authentication.GetAuthenticationStateAsync()).User;
+        if (!int.TryParse(NUserClaimsHelper.ResolveUserIdentifier(user), out var userId))
+        {
+            return false;
+        }
+
+        var operators = await _operators.ReadMany();
+        var officials = await _officials.ReadMany();
+        return VetGateAccessPolicy.CanRecord(
+            user,
+            operators.Any(x => x.UserId == userId),
+            officials.Where(x => x.UserId == userId).Select(x => x.Role)
+        );
     }
 }
