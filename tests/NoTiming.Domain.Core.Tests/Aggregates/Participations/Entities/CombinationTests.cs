@@ -10,11 +10,17 @@ public sealed class CombinationTests
     [InlineData("#12")]
     [InlineData("1")]
     [InlineData(" 12 ")]
+    public void HasNumberOrName_WhenNumberStartsWithTheTerm_ShouldBeTrue(string term)
+    {
+        Assert.True(Create().HasNumberOrName(term));
+    }
+
+    [Theory]
     [InlineData("иван")]
     [InlineData("ivan")]
     [InlineData("Буря")]
     [InlineData("storm")]
-    public void HasNumberOrName_WhenNumberStartsWithOrNameContainsTheTerm_ShouldBeTrue(string term)
+    public void HasNumberOrName_WhenAthleteOrHorseNameContainsTheTerm_ShouldBeTrue(string term)
     {
         Assert.True(Create().HasNumberOrName(term));
     }
