@@ -44,27 +44,29 @@
             {
                 var phase = DisplayPhases[index];
 
-                if (Editable)
-                {
-                    <MudTooltip Text="@Edit_times_string" Inline="false">
-                        <MudButton Variant="Variant.Text" Class="participation-table-phase-button" OnClick="() => ShowUpdate(phase)">
-                            <div class="participation-table-phase-heading">
-                                <MudText Typo="Typo.caption">@phase.Gate</MudText>
-                            </div>
-                        </MudButton>
-                    </MudTooltip>
-                }
-                else
-                {
-                    <div class="participation-table-phase-heading">
-                        <MudText Typo="Typo.caption">@phase.Gate</MudText>
-                    </div>
-                }
+                <div class="participation-table-gate">
+                    @if (Editable)
+                    {
+                        <MudTooltip Text="@Edit_times_string" Inline="false">
+                            <MudButton Variant="Variant.Text" Class="participation-table-phase-button" OnClick="() => ShowUpdate(phase)">
+                                <div class="participation-table-phase-heading">
+                                    <MudText Typo="Typo.caption">@phase.Gate</MudText>
+                                </div>
+                            </MudButton>
+                        </MudTooltip>
+                    }
+                    else
+                    {
+                        <div class="participation-table-phase-heading">
+                            <MudText Typo="Typo.caption">@phase.Gate</MudText>
+                        </div>
+                    }
 
-                @if (CanEditVetData)
-                {
-                    @VetGateButton(phase)
-                }
+                    @if (CanEditVetData)
+                    {
+                        @VetGateButton(phase)
+                    }
+                </div>
             }
             else
             {
@@ -115,6 +117,17 @@
         padding-inline: 8px !important;
     }
 
+    .participation-table-root .participation-table table thead th {
+        background-color: rgba(128, 128, 128, 0.18);
+        border-top: 1px solid rgba(128, 128, 128, 0.6);
+    }
+
+    .participation-table-root .participation-table-gate {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
     .participation-table-root .participation-table tbody th {
         text-align: left;
         vertical-align: middle;
@@ -124,11 +137,6 @@
     .participation-table-root .participation-table-vet {
         width: 0 !important;
         min-width: 100%;
-    }
-
-    .participation-table-root .participation-table-vet table thead th {
-        background-color: rgba(128, 128, 128, 0.18);
-        border-top: 1px solid rgba(128, 128, 128, 0.6);
     }
 
     .participation-table-root .participation-table-vet table th,
