@@ -143,10 +143,9 @@ public sealed class NoTimingPrintRequestFactoryTests : IAsyncDisposable
                 null,
                 1
             ),
-            new PhaseCollection([
-                Phase("GATE1/40", 40, new Timestamp(start), first, 1),
-                Phase("GATE2/70", 30, null, second, 2),
-            ]),
+            new PhaseCollection(
+                [Phase("GATE1/40", 40, new Timestamp(start), first, 1), Phase("GATE2/70", 30, null, second, 2)]
+            ),
             null,
             1,
             1
@@ -165,12 +164,32 @@ public sealed class NoTimingPrintRequestFactoryTests : IAsyncDisposable
             1
         );
         var span = new EventSpan(start, start.AddDays(1), "Europe/Sofia");
-        return new ResultsDocument(new Result(ranking), new EventInformation(country, "Event", "Sofia", span, null, 1), []);
+        return new ResultsDocument(
+            new Result(ranking),
+            new EventInformation(country, "Event", "Sofia", span, null, 1),
+            []
+        );
     }
 
     static Phase Phase(string gate, double length, Timestamp? start, VetGateExam? exam, int id)
     {
-        return new Phase(gate, length, 40, 40, false, null, start, null, null, null, false, false, false, id, vetGate: exam);
+        return new Phase(
+            gate,
+            length,
+            40,
+            40,
+            false,
+            null,
+            start,
+            null,
+            null,
+            null,
+            false,
+            false,
+            false,
+            id,
+            vetGate: exam
+        );
     }
 
     sealed class NoBrowser : IJSRuntime

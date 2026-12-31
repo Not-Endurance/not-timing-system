@@ -82,12 +82,7 @@ public sealed class NoTimingPrintRequestFactory : INoTimingPrintRequestFactory, 
         return CreateListRequest(Track_record_string, fileName, html, context, backdropImage);
     }
 
-    async Task<string> RenderResult(
-        ResultsDocument document,
-        string? leftLogo,
-        string? rightLogo,
-        bool renderVetData
-    )
+    async Task<string> RenderResult(ResultsDocument document, string? leftLogo, string? rightLogo, bool renderVetData)
     {
         return await _renderer.Render<ResultComponent>(
             new Dictionary<string, object?>
