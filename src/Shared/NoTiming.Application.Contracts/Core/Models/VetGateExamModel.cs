@@ -30,17 +30,17 @@ public class VetGateExamModel
     /// The current findings with one person's changes applied. A finding that they left as it was when they opened the exam
     /// keeps its current value, so two people can record different findings of the same exam.
     /// </summary>
-    public static VetGateExamModel Merge(
-        VetGateExamModel? original,
-        VetGateExamModel edited,
-        VetGateExamModel? current
-    )
+    public static VetGateExamModel Merge(VetGateExamModel? original, VetGateExamModel edited, VetGateExamModel? current)
     {
         return new VetGateExamModel
         {
             HeartRate = Pick(original?.HeartRate, edited.HeartRate, current?.HeartRate),
             SecondHeartRate = Pick(original?.SecondHeartRate, edited.SecondHeartRate, current?.SecondHeartRate),
-            HeartRateAfterTrot = Pick(original?.HeartRateAfterTrot, edited.HeartRateAfterTrot, current?.HeartRateAfterTrot),
+            HeartRateAfterTrot = Pick(
+                original?.HeartRateAfterTrot,
+                edited.HeartRateAfterTrot,
+                current?.HeartRateAfterTrot
+            ),
             MucousMembranes = Pick(original?.MucousMembranes, edited.MucousMembranes, current?.MucousMembranes),
             CapillaryRefill = Pick(original?.CapillaryRefill, edited.CapillaryRefill, current?.CapillaryRefill),
             SkinTurgor = Pick(original?.SkinTurgor, edited.SkinTurgor, current?.SkinTurgor),
@@ -49,7 +49,11 @@ public class VetGateExamModel
             MuscleTone = Pick(original?.MuscleTone, edited.MuscleTone, current?.MuscleTone),
             Gait = Pick(original?.Gait, edited.Gait, current?.Gait),
             Remarks = Pick(original?.Remarks, edited.Remarks, current?.Remarks),
-            ReinspectionHeartRate = Pick(original?.ReinspectionHeartRate, edited.ReinspectionHeartRate, current?.ReinspectionHeartRate),
+            ReinspectionHeartRate = Pick(
+                original?.ReinspectionHeartRate,
+                edited.ReinspectionHeartRate,
+                current?.ReinspectionHeartRate
+            ),
             Result = Pick(original?.Result, edited.Result, current?.Result),
             VetInitials = Pick(original?.VetInitials, edited.VetInitials, current?.VetInitials),
         };
