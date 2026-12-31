@@ -17,6 +17,9 @@ RUN dotnet build "NoTiming.Shell.csproj" -c $BUILD_CONFIGURATION -o /app/build -
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
 RUN dotnet publish "NoTiming.Shell.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+# The Shell serves the Ui from its wwwroot, as in the deployment workflows.
+RUN dotnet publish "../NoTiming/Ui/NoTiming.Ui/NoTiming.Ui.csproj" -c $BUILD_CONFIGURATION -o /app/ui
+RUN mkdir -p /app/publish/wwwroot && cp -r /app/ui/wwwroot/. /app/publish/wwwroot/
 
 FROM base AS final
 WORKDIR /app

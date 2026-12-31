@@ -1,0 +1,11 @@
+# The build context of docker/compose.yaml. Local build output would be copied over the image's own.
+**/.git
+**/.idea
+**/.tmp
+**/.vs
+**/.vscode
+**/bin
+**/node_modules
+**/obj
+**/*.user
+*.7z

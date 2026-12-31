@@ -5,8 +5,9 @@
              BackgroundColor="White">
     <Grid>
         <StackLayout VerticalOptions="Center" HorizontalOptions="Center" >
-            <ActivityIndicator IsRunning="True" Color="#512BD4" WidthRequest="40" HeightRequest="40" />
-            <Label Text="Loading application..." HorizontalOptions="Center" Margin="0,10,0,0" FontSize="Body"/>
+            <ActivityIndicator x:Name="Progress" IsRunning="True" Color="#512BD4" WidthRequest="40" HeightRequest="40" />
+            <Label x:Name="StatusLabel" Text="Loading application..." HorizontalOptions="Center" HorizontalTextAlignment="Center" Margin="0,10,0,0" FontSize="Body"/>
+            <Button x:Name="RetryButton" Text="Retry" IsVisible="False" HorizontalOptions="Center" Margin="0,10,0,0" Clicked="Retry_Clicked"/>
         </StackLayout>
     </Grid>
 </ContentPage>
