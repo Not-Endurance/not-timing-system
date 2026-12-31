@@ -46,7 +46,12 @@ public sealed class ParticipationApiService
         return Change(eventId, participationId, participation => participation.ToggleInspection(isRequested));
     }
 
-    public Task<ParticipationModel> RecordVetGate(int eventId, int participationId, RecordVetGateModel model)
+    public Task<ParticipationModel> RecordVetGate(
+        int userId,
+        int eventId,
+        int participationId,
+        RecordVetGateModel model
+    )
     {
         return Change(
             eventId,
@@ -56,7 +61,7 @@ public sealed class ParticipationApiService
                 var stored = participation.Phases.FirstOrDefault(x => x.Id == model.PhaseId)?.VetGate;
                 var current = stored == null ? null : VetGateExamModel.MapFrom(stored);
                 var merged = VetGateExamModel.Merge(model.Original, model.Exam, current);
-                participation.RecordVetGate(model.PhaseId, merged.MapToEntity());
+                participation.RecordVetGate(model.PhaseId, merged.MapToEntity(), userId);
             }
         );
     }

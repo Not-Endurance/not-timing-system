@@ -72,12 +72,9 @@ public sealed class VetGateExamTests
     }
 
     [Fact]
-    public void Constructor_WhenResultIsGivenWithoutInitials_ShouldNameTheInitials()
+    public void Constructor_WhenResultIsGivenWithoutInitials_ShouldKeepTheResult()
     {
-        AssertRefused(
-            nameof(VetGateExam.VetInitials),
-            () => new VetGateExam(heartRate: 60, result: VetGateResult.Fail, vetInitials: " ")
-        );
+        Assert.Equal(VetGateResult.Fail, new VetGateExam(heartRate: 60, result: VetGateResult.Fail).Result);
     }
 
     [Fact]

@@ -79,7 +79,6 @@
                 Style="width:100%;"
                 Items="@VetRows"
                 Headings="@VetColumns.Select(x => x.ShortLabel).ToArray()"
-                LeadingHeading="@LeadingHeaderText"
                 LeadingCellAsHeader="true"
                 Transform="GetRowValues"
                 IsValueHighlighted="IsHighlighted">
@@ -121,9 +120,20 @@
         vertical-align: middle;
     }
 
-    /* The columns are as wide as their values need, which leaves the most room for the remarks. */
-    .participation-table-root .participation-table-vet col {
-        width: auto !important;
+    /* As wide as the table of times above it, and never wider. */
+    .participation-table-root .participation-table-vet {
+        width: 0 !important;
+        min-width: 100%;
+    }
+
+    .participation-table-root .participation-table-vet table thead th {
+        background-color: rgba(128, 128, 128, 0.18);
+        border-top: 1px solid rgba(128, 128, 128, 0.6);
+    }
+
+    .participation-table-root .participation-table-vet table th,
+    .participation-table-root .participation-table-vet table td {
+        padding-block: 0 !important;
     }
 
     .participation-table-root .participation-table-vet abbr {

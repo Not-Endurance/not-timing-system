@@ -167,6 +167,30 @@ public sealed class VetGateTests : IClassFixture<NoTimingIntegrationFixture>
     }
 
     [Fact]
+    public async Task Record_WhenTimesFollow_ShouldKeepWhoRecordedIt()
+    {
+        const int eventId = 2216;
+        using var api = new NoTimingApiDriver(_fixture);
+        var @event = await CreateEvent(api, eventId);
+        var (cookie, userId) = await SignIn();
+        await api.Create(
+            IntegrationPayloadFactory.Official(eventId, userId, id: eventId, OfficialRole.VeterinaryWriter)
+        );
+        await using var judge = await ConnectJudge(@event);
+        await using var ui = await ConnectUi(@event, cookie);
+        await Record(ui, new VetGateExam(heartRate: 60));
+
+        var phase = (await api.ReadParticipation(eventId, eventId * 10)).Phases.First();
+        await judge
+            .GetRequiredService<IKrudFormService<PhaseUpdateModel>>()
+            .Update(new PhaseUpdateModel(phase) { ArriveTime = START.AddMinutes(30) });
+
+        var stored = (await api.ReadParticipation(eventId, eventId * 10)).Phases.First();
+        Assert.NotNull(stored.ArriveTime);
+        Assert.Equal(userId, stored.VetGateWriterId);
+    }
+
+    [Fact]
     public async Task Record_WhenTwoPeopleHaveTheGateOpen_ShouldKeepTheFindingsOfBoth()
     {
         const int eventId = 2214;

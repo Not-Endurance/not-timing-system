@@ -424,7 +424,6 @@ namespace NoTiming.Shared.Localization
         public static string Muscle_tone_short_string => LocalizeString(nameof(Muscle_tone_short_string));
         public static string Reinspection_heart_rate_short_string =>
             LocalizeString(nameof(Reinspection_heart_rate_short_string));
-        public static string Vet_initials_short_string => LocalizeString(nameof(Vet_initials_short_string));
     }
 }
 #pragma warning restore NA0004

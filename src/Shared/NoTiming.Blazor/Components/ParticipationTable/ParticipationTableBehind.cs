@@ -232,6 +232,7 @@ public class ParticipationTableBehind : NComponent
     }
 
     // Only the findings that at least one phase has, so a table without vet data looks the same as before.
+    // The remarks and the vet's initials are left to the form.
     static IReadOnlyList<ParticipationTableRow> BuildVetRows(IReadOnlyList<Phase> phases)
     {
         var rows = new[]
@@ -262,7 +263,6 @@ public class ParticipationTableBehind : NComponent
             CreateVetRow(Girth_back_withers_string, Girth_back_withers_short_string, phases, x => x.GirthBackWithers),
             CreateVetRow(Muscle_tone_string, Muscle_tone_short_string, phases, x => x.MuscleTone),
             CreateVetRow(Gait_string, Gait_string, phases, x => x.Gait),
-            CreateVetRow(Remarks_string, Remarks_string, phases, x => x.Remarks),
             CreateVetRow(
                 Reinspection_heart_rate_string,
                 Reinspection_heart_rate_short_string,
@@ -276,7 +276,6 @@ public class ParticipationTableBehind : NComponent
                 x => x.Result is { } result ? VetGateTexts.Result(result) : null,
                 x => x.Result == VetGateResult.Fail
             ),
-            CreateVetRow(Vet_initials_string, Vet_initials_short_string, phases, x => x.VetInitials),
         };
         return rows.OfType<ParticipationTableRow>().ToArray();
     }

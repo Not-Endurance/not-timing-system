@@ -1464,7 +1464,4 @@
   <data name="Reinspection_heart_rate_short_string" xml:space="preserve">
     <value>RHR</value>
   </data>
-  <data name="Vet_initials_short_string" xml:space="preserve">
-    <value>Вет.</value>
-  </data>
 </root>

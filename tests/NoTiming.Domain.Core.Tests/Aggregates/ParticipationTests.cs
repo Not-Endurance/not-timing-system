@@ -11,6 +11,8 @@ namespace NoTiming.Domain.Core.Tests.Aggregates;
 
 public sealed class ParticipationTests
 {
+    const int WRITER_ID = 7;
+
     [Fact]
     public void Process_WhenArriveTimeIsFirstRecorded_ShouldRaiseParticipationArrived()
     {
@@ -95,7 +97,7 @@ public sealed class ParticipationTests
         var participation = CreateParticipation(start, CreatePhase(start, id: 1), CreatePhase(start, id: 2));
         var exam = new VetGateExam(heartRate: 60);
 
-        participation.RecordVetGate(2, exam);
+        participation.RecordVetGate(2, exam, WRITER_ID);
 
         Assert.Equal([null, exam], participation.Phases.Select(x => x.VetGate));
     }
@@ -105,10 +107,10 @@ public sealed class ParticipationTests
     {
         var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
         var participation = CreateParticipation(start, CreatePhase(start, id: 1));
-        participation.RecordVetGate(1, new VetGateExam(heartRate: 60, gait: VetGateScore.B));
+        participation.RecordVetGate(1, new VetGateExam(heartRate: 60, gait: VetGateScore.B), WRITER_ID);
         var corrected = new VetGateExam(heartRate: 62);
 
-        participation.RecordVetGate(1, corrected);
+        participation.RecordVetGate(1, corrected, WRITER_ID);
 
         Assert.Equal(corrected, participation.Phases.Single().VetGate);
     }
@@ -118,11 +120,47 @@ public sealed class ParticipationTests
     {
         var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
         var participation = CreateParticipation(start, CreatePhase(start, id: 1));
-        participation.RecordVetGate(1, new VetGateExam(heartRate: 60));
+        participation.RecordVetGate(1, new VetGateExam(heartRate: 60), WRITER_ID);
 
-        participation.RecordVetGate(1, new VetGateExam());
+        participation.RecordVetGate(1, new VetGateExam(), WRITER_ID);
 
         Assert.Null(participation.Phases.Single().VetGate);
+    }
+
+    [Fact]
+    public void RecordVetGate_WhenAnotherUserChangesTheExam_ShouldNameThatUser()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var participation = CreateParticipation(start, CreatePhase(start, id: 1));
+        participation.RecordVetGate(1, new VetGateExam(heartRate: 60), WRITER_ID);
+
+        participation.RecordVetGate(1, new VetGateExam(heartRate: 64), 8);
+
+        Assert.Equal(8, participation.Phases.Single().VetGateWriterId);
+    }
+
+    [Fact]
+    public void RecordVetGate_WhenAnotherUserChangesNothing_ShouldKeepTheWriter()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var participation = CreateParticipation(start, CreatePhase(start, id: 1));
+        participation.RecordVetGate(1, new VetGateExam(heartRate: 60), WRITER_ID);
+
+        participation.RecordVetGate(1, new VetGateExam(heartRate: 60), 8);
+
+        Assert.Equal(WRITER_ID, participation.Phases.Single().VetGateWriterId);
+    }
+
+    [Fact]
+    public void RecordVetGate_WhenExamIsCleared_ShouldNameNobody()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var participation = CreateParticipation(start, CreatePhase(start, id: 1));
+        participation.RecordVetGate(1, new VetGateExam(heartRate: 60), WRITER_ID);
+
+        participation.RecordVetGate(1, new VetGateExam(), WRITER_ID);
+
+        Assert.Null(participation.Phases.Single().VetGateWriterId);
     }
 
     [Fact]
@@ -134,7 +172,7 @@ public sealed class ParticipationTests
             CreatePhase(start, start.AddHours(1), start.AddHours(1).AddMinutes(10), id: 1)
         );
 
-        participation.RecordVetGate(1, new VetGateExam(heartRate: 70, result: VetGateResult.Fail, vetInitials: "AB"));
+        participation.RecordVetGate(1, new VetGateExam(heartRate: 70, result: VetGateResult.Fail, vetInitials: "AB"), WRITER_ID);
 
         Assert.False(participation.IsEliminated());
         Assert.Empty(participation.DequeueDomainEvents());
@@ -146,7 +184,7 @@ public sealed class ParticipationTests
         var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
         var participation = CreateParticipation(start, CreatePhase(start, id: 1));
 
-        Assert.Throws<DomainException>(() => participation.RecordVetGate(9, new VetGateExam(heartRate: 60)));
+        Assert.Throws<DomainException>(() => participation.RecordVetGate(9, new VetGateExam(heartRate: 60), WRITER_ID));
     }
 
     [Fact]
@@ -155,7 +193,7 @@ public sealed class ParticipationTests
         var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
         var participation = CreateParticipation(start, CreatePhase(start, id: 1));
         var exam = new VetGateExam(heartRate: 60);
-        participation.RecordVetGate(1, exam);
+        participation.RecordVetGate(1, exam, WRITER_ID);
 
         participation.Update(new PhaseState(1, start, start.AddHours(1), null, null));
 

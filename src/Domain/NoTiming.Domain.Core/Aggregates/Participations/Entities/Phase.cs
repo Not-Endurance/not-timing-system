@@ -26,7 +26,8 @@ public class Phase : Entity
         bool isRequiredInspectionCompulsory,
         int? id = null,
         int? storedDomainVersion = null,
-        VetGateExam? vetGate = null
+        VetGateExam? vetGate = null,
+        int? vetGateWriterId = null
     )
         : base(id, storedDomainVersion: storedDomainVersion)
     {
@@ -44,6 +45,7 @@ public class Phase : Entity
         IsRequiredInspectionCompulsory = isRequiredInspectionCompulsory;
         CompulsoryThresholdSpan = compulsoryThresholdSpan;
         VetGate = vetGate;
+        VetGateWriterId = vetGateWriterId;
     }
 
     Timestamp? VetTime => RepresentTime ?? PresentTime;
@@ -62,6 +64,9 @@ public class Phase : Entity
     public bool IsRequiredInspectionCompulsory { get; private set; }
     public TimeSpan? CompulsoryThresholdSpan { get; private set; }
     public VetGateExam? VetGate { get; private set; }
+
+    /// <summary>The user who last changed the exam. Null when there is none.</summary>
+    public int? VetGateWriterId { get; private set; }
 
     internal SnapshotResult Process(Snapshot snapshot, int eventId)
     {
@@ -127,9 +132,15 @@ public class Phase : Entity
         CheckCompulsoryThreshold();
     }
 
-    internal void RecordVetGate(VetGateExam exam)
+    internal void RecordVetGate(VetGateExam exam, int writerId)
     {
+        if (exam == VetGate)
+        {
+            return;
+        }
+
         VetGate = exam.IsEmpty ? null : exam;
+        VetGateWriterId = VetGate == null ? null : writerId;
     }
 
     internal bool ViolatesRecoveryTime()

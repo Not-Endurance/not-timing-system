@@ -4,7 +4,7 @@ namespace NoTiming.Domain.Core.Aggregates.Participations.Objects;
 
 /// <summary>
 /// What the vet found at one gate, as the FEI vet card lists it. Every finding is optional, so an exam can be saved while
-/// it goes on. Once it has a result it also needs a heart rate and the vet's initials.
+/// it goes on. Once it has a result it also needs a heart rate.
 /// </summary>
 public sealed record VetGateExam
 {
@@ -45,17 +45,9 @@ public sealed record VetGateExam
         Result = GuardResult(nameof(Result), result);
         VetInitials = Normalize(vetInitials);
 
-        if (Result == null)
-        {
-            return;
-        }
-        if (HeartRate == null)
+        if (Result != null && HeartRate == null)
         {
             throw new DomainPropertyException(nameof(HeartRate), Required_for_a_vet_gate_result_string);
-        }
-        if (VetInitials == null)
-        {
-            throw new DomainPropertyException(nameof(VetInitials), Required_for_a_vet_gate_result_string);
         }
     }
 

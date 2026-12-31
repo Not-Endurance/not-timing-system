@@ -55,12 +55,22 @@ public sealed class NoTimingPrintRequestFactoryTests : IAsyncDisposable
         Assert.Equal(2, tables.Count);
         Assert.Equal(
             [
-                ["12", Heart_rate_short_string, Gait_string],
+                ["", Heart_rate_short_string, Gait_string],
                 ["GATE1/40", "58", "A"],
                 ["GATE2/70", "61", "-"],
             ],
             Read(tables[1])
         );
+    }
+
+    [Fact]
+    public async Task CreateRanklist_WhenThereAreRemarksAndInitials_ShouldLeaveThemOut()
+    {
+        var document = Document(new VetGateExam(heartRate: 58, remarks: "Girth gall", vetInitials: "AB"));
+
+        var tables = await PrintRanklist(document, renderVetData: true);
+
+        Assert.Equal(["", Heart_rate_short_string], Read(tables[1])[0]);
     }
 
     [Fact]

@@ -35,14 +35,24 @@ public sealed class PhaseModelTests
     }
 
     [Fact]
+    public void MapToEntity_WhenPhaseHasAnExam_ShouldKeepItsWriter()
+    {
+        var phase = Phase(new VetGateExam(heartRate: 60), writerId: 7);
+
+        var sent = PhaseModel.MapFrom(phase).ToJson().FromJson<PhaseModel>();
+
+        Assert.Equal(7, sent.MapToEntity().VetGateWriterId);
+    }
+
+    [Fact]
     public void MapToEntity_WhenPhaseHasNoExam_ShouldHaveNone()
     {
         Assert.Null(PhaseModel.MapFrom(Phase(null)).MapToEntity().VetGate);
     }
 
-    static Phase Phase(VetGateExam? exam)
+    static Phase Phase(VetGateExam? exam, int? writerId = null)
     {
         var start = new Timestamp(new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero));
-        return new Phase("", 20, 40, 40, false, null, start, null, null, null, false, false, false, 5, vetGate: exam);
+        return new Phase("", 20, 40, 40, false, null, start, null, null, null, false, false, false, 5, vetGate: exam, vetGateWriterId: writerId);
     }
 }
