@@ -1,6 +1,6 @@
-using System.Net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Extensions;
+using NC.Application.HTTP;
 
 namespace NC.Server.UiClient;
 
@@ -11,7 +11,7 @@ internal static class LocalOrigin
     // The address to send the browser to, or null when the page can be served where it was opened.
     public static string? RedirectFor(HttpRequest request, string? origin)
     {
-        if (string.IsNullOrWhiteSpace(origin) || !IsLoopback(request.Host.Host))
+        if (string.IsNullOrWhiteSpace(origin) || !HttpHelper.IsLoopbackHost(request.Host.Host))
         {
             return null;
         }
@@ -21,12 +21,5 @@ internal static class LocalOrigin
         return string.Equals(current, target, StringComparison.OrdinalIgnoreCase)
             ? null
             : target + request.GetEncodedPathAndQuery();
-    }
-
-    static bool IsLoopback(string host)
-    {
-        return host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
-            || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)
-            || (IPAddress.TryParse(host, out var address) && IPAddress.IsLoopback(address));
     }
 }

@@ -22,7 +22,7 @@ Judge's `Development` profile needs a Shell on port 11337. Run it one of two way
 docker compose -f docker/compose.yaml up -d --build --remove-orphans
 ```
 - The Ui opens at `http://app.localhost:11337/ui/`.
-- Sign-in codes are in the log: `docker logs notiming-shell`.
+- Sign-in codes appear as a toast in the web app and in Judge. They are also in the log: `docker logs notiming-shell`.
 - `--build` picks up changes to the code. `--remove-orphans` removes containers of services that are no longer in the file.
 
 **From Visual Studio**, to debug the Shell or the Ui:
@@ -31,7 +31,7 @@ docker compose -f docker/compose.yaml up -d --build --remove-orphans
    docker compose -f docker/compose.yaml stop notiming-shell
    docker compose -f docker/compose.yaml up -d --remove-orphans mongodb
    ```
-2. Start `NoTiming.Shell` with its `Development` profile. Visual Studio opens the Ui, and sign-in codes are in the Shell's console.
+2. Start `NoTiming.Shell` with its `Development` profile. Visual Studio opens the Ui, and sign-in codes appear as a toast and in the Shell's console.
 
 Then start `NoTiming.Judge.MAUI`. If no Shell answers within 10 seconds, its splash screen says so and offers **Retry**.
 

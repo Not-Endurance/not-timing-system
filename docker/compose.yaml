@@ -18,7 +18,7 @@ services:
     volumes:
       - mongodb_data:/data/db
 
-  # The whole Shell: the API, the hubs and the Ui at http://app.localhost:11337/ui/. Sign-in codes are in its log.
+  # The whole Shell: the API, the hubs and the Ui at http://app.localhost:11337/ui/. Sign-in codes appear there as a toast.
   notiming-shell:
     container_name: notiming-shell
     build:

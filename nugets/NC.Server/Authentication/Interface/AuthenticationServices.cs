@@ -114,6 +114,7 @@ public static class AuthenticationServices
         services.AddSingleton<EmailDispatchQueue>();
         services.AddHostedService<EmailDispatchService>();
         services.AddHttpClient<BrevoEmailSender>();
+        services.AddSignalR();
         services.AddSingleton<ConsoleEmailSender>();
         services.AddSingleton<OutboxEmailSender>();
         services.AddSingleton(ChooseEmailSender);
