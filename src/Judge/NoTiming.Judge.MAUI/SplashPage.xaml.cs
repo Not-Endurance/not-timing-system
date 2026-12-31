@@ -58,7 +58,9 @@ public partial class SplashPage : ContentPage
     {
         Progress.IsVisible = true;
         RetryButton.IsVisible = false;
-        StatusLabel.Text = _awaitedServer is null ? "Loading application..." : $"Waiting for NoTiming at {_awaitedServer}...";
+        StatusLabel.Text = _awaitedServer is null
+            ? "Loading application..."
+            : $"Waiting for NoTiming at {_awaitedServer}...";
     }
 
     void ShowNoAnswer()
