@@ -53,6 +53,23 @@ public sealed class PhaseModelTests
     static Phase Phase(VetGateExam? exam, int? writerId = null)
     {
         var start = new Timestamp(new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero));
-        return new Phase("", 20, 40, 40, false, null, start, null, null, null, false, false, false, 5, vetGate: exam, vetGateWriterId: writerId);
+        return new Phase(
+            "",
+            20,
+            40,
+            40,
+            false,
+            null,
+            start,
+            null,
+            null,
+            null,
+            false,
+            false,
+            false,
+            5,
+            vetGate: exam,
+            vetGateWriterId: writerId
+        );
     }
 }
