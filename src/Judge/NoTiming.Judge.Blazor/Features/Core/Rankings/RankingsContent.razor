@@ -1,5 +1,6 @@
 @using NoTiming.Blazor.Components.Rankings.Menu
 @using NoTiming.Blazor.Components.Results
+@using NC.Blazor.Components.Input
 @using NC.Blazor.Components.Layout
 @using NC.Blazor.Components.Print
 
@@ -14,11 +15,14 @@
             <ResultComponent Document="Document"
                              LeftLogo="@LeftLogo"
                              RightLogo="@RightLogo"
-                             LogoClicked="OpenImageBrowser" />
+                             LogoClicked="OpenImageBrowser"
+                             RenderVetData="@RenderVetData" />
         }
     </Main>
 
     <Rightbar>
+        <NSwitch @bind-Value="RenderVetData" Label="@Vet_data_string" />
+
         <MudStack Row Wrap="Wrap.Wrap">
             <NPrintPanel @bind-Scale="PrintFontScale"
                          Actions="@ResultActions"

@@ -410,6 +410,7 @@ namespace NoTiming.Shared.Localization
             LocalizeString(nameof(Phase__is_not_in_this_participation_string));
         public static string Pick_a_participation_string => LocalizeString(nameof(Pick_a_participation_string));
         public static string Must_be__or__string => LocalizeString(nameof(Must_be__or__string));
+        public static string Vet_data_string => LocalizeString(nameof(Vet_data_string));
     }
 }
 #pragma warning restore NA0004

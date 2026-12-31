@@ -58,6 +58,7 @@ public class RankingsContentBehind : NStatefulComponent
     protected IReadOnlyList<Ranking> Rankings => RankingService.Rankings;
     protected Ranking CurrentRanking => RankingService.Current;
     protected decimal PrintFontScale { get; set; } = DEFAULT_PRINT_SCALE;
+    protected bool RenderVetData { get; set; }
     protected IReadOnlyList<NPrintPanelAction> ResultActions =>
         [NPrintPanelAction.PrintPdf(Print_string, CreateCurrentRanklistPrintRequest, Icons.Material.Outlined.Print)];
 
@@ -190,7 +191,8 @@ public class RankingsContentBehind : NStatefulComponent
             context,
             PdfFileNameHelper.RanklistPdf(RankingService.Current.Id, RankingService.Current.Name),
             HeaderLogo.Left,
-            HeaderLogo.Right
+            HeaderLogo.Right,
+            RenderVetData
         );
     }
 }

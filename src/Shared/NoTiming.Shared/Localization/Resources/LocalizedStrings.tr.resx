@@ -1225,4 +1225,7 @@
   <data name="Must_be__or__string" xml:space="preserve">
     <value>{0} veya {1} olmalı</value>
   </data>
+  <data name="Vet_data_string" xml:space="preserve">
+    <value>Veteriner verileri</value>
+  </data>
 </root>

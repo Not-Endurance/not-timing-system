@@ -1428,4 +1428,7 @@
   <data name="Must_be__or__string" xml:space="preserve">
     <value>Трябва да е {0} или {1}</value>
   </data>
+  <data name="Vet_data_string" xml:space="preserve">
+    <value>Ветеринарни данни</value>
+  </data>
 </root>

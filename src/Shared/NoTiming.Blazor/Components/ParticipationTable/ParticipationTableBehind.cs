@@ -24,15 +24,17 @@ public class ParticipationTableBehind : NComponent
 
     protected IReadOnlyList<ParticipationTableRow> Rows { get; private set; } = [];
 
+    /// <summary>The vet's findings, when they have a table of their own below the times.</summary>
+    protected IReadOnlyList<ParticipationTableRow> VetRows { get; private set; } = [];
+
     protected IReadOnlyList<Phase> DisplayPhases { get; private set; } = [];
 
     protected string[] PhaseHeadings { get; private set; } = [];
+    protected string[] GateHeadings => DisplayPhases.Select(x => x.Gate).ToArray();
 
     protected override bool ObserveBreakpointChanges => true;
 
-    // The vet's findings double the number of rows. As columns they wouldn't fit a screen.
-    protected bool UseVerticalLayout => IsMdAndDown || Vertical || HasVetData;
-    protected bool HasVetData => RenderVetData && DisplayPhases.Any(x => x.VetGate != null);
+    protected bool UseVerticalLayout => IsMdAndDown || Vertical;
     protected bool CanEditVetData => VetDataEditable && ParticipationId != null;
     protected string LeadingHeaderText => Number?.ToString() ?? Number_string;
 
@@ -125,12 +127,17 @@ public class ParticipationTableBehind : NComponent
     void RebuildRows()
     {
         var verticalRows = BuildRows(DisplayPhases);
+        var vetRows = RenderVetData ? BuildVetRows(DisplayPhases) : [];
         if (UseVerticalLayout)
         {
-            PhaseHeadings = DisplayPhases.Select(x => x.Gate).ToArray();
-            Rows = verticalRows;
+            PhaseHeadings = GateHeadings;
+            Rows = [.. verticalRows, .. vetRows];
+            VetRows = [];
             return;
         }
+
+        // As more columns the findings would make the table too wide, so they go below it with the gates across.
+        VetRows = vetRows;
 
         PhaseHeadings = verticalRows.Select(x => x.Label).ToArray();
         Rows = BuildPhaseRows(DisplayPhases, verticalRows);
@@ -216,16 +223,12 @@ public class ParticipationTableBehind : NComponent
                 x => (x.PhaseAverageSpeedMin, x.PhaseAverageSpeedMax)
             )
         );
-        if (HasVetData)
-        {
-            rows.AddRange(BuildVetRows(phases));
-        }
 
         return rows;
     }
 
     // Only the findings that at least one phase has, so a table without vet data looks the same as before.
-    static IEnumerable<ParticipationTableRow> BuildVetRows(IReadOnlyList<Phase> phases)
+    static IReadOnlyList<ParticipationTableRow> BuildVetRows(IReadOnlyList<Phase> phases)
     {
         var rows = new[]
         {
@@ -250,7 +253,7 @@ public class ParticipationTableBehind : NComponent
             ),
             CreateVetRow(Vet_initials_string, phases, x => x.VetInitials),
         };
-        return rows.OfType<ParticipationTableRow>();
+        return rows.OfType<ParticipationTableRow>().ToArray();
     }
 
     static ParticipationTableRow? CreateVetRow(

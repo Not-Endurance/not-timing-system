@@ -72,6 +72,26 @@
             }
         </HeadingCell>
     </NTable>
+
+    @if (VetRows.Any())
+    {
+        <NTable Class="@CombineClass(TableClass)"
+                Style="@CombineStyle("width:100%;")"
+                Items="@VetRows"
+                Headings="@GateHeadings"
+                LeadingHeading="@LeadingHeaderText"
+                LeadingCellAsHeader="true"
+                Transform="GetRowValues"
+                IsValueHighlighted="IsHighlighted">
+            <LeadingCell Context="item">
+                @{
+                    var row = (ParticipationTableRow)item;
+                }
+
+                <MudText Typo="Typo.caption" Color="@(row.HasBreach ? Color.Error : Color.Default)">@row.Label</MudText>
+            </LeadingCell>
+        </NTable>
+    }
 </div>
 
 <style>

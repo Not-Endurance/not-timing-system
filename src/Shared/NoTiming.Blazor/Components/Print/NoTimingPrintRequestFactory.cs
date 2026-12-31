@@ -56,10 +56,11 @@ public sealed class NoTimingPrintRequestFactory : INoTimingPrintRequestFactory, 
         NPrintPanelContext context,
         string fileName,
         string? leftLogo,
-        string? rightLogo
+        string? rightLogo,
+        bool renderVetData = false
     )
     {
-        var html = await RenderResult(document, leftLogo, rightLogo);
+        var html = await RenderResult(document, leftLogo, rightLogo, renderVetData);
         return CreateListRequest(Ranklist_string, fileName, html, context, LogoConstants.NoTiming);
     }
 
@@ -81,7 +82,12 @@ public sealed class NoTimingPrintRequestFactory : INoTimingPrintRequestFactory, 
         return CreateListRequest(Track_record_string, fileName, html, context, backdropImage);
     }
 
-    async Task<string> RenderResult(ResultsDocument document, string? leftLogo, string? rightLogo)
+    async Task<string> RenderResult(
+        ResultsDocument document,
+        string? leftLogo,
+        string? rightLogo,
+        bool renderVetData = false
+    )
     {
         return await _renderer.Render<ResultComponent>(
             new Dictionary<string, object?>
@@ -89,6 +95,7 @@ public sealed class NoTimingPrintRequestFactory : INoTimingPrintRequestFactory, 
                 [nameof(ResultComponent.Document)] = document,
                 [nameof(ResultComponent.LeftLogo)] = leftLogo,
                 [nameof(ResultComponent.RightLogo)] = rightLogo,
+                [nameof(ResultComponent.RenderVetData)] = renderVetData,
             }
         );
     }
@@ -148,12 +155,14 @@ public interface INoTimingPrintRequestFactory
         string fileName
     );
 
+    /// <param name="renderVetData">Whether to print the vet's findings below the times of each participation.</param>
     Task<NPrintDocumentRequest> CreateRanklist(
         ResultsDocument document,
         NPrintPanelContext context,
         string fileName,
         string? leftLogo,
-        string? rightLogo
+        string? rightLogo,
+        bool renderVetData = false
     );
 
     /// <param name="openRides">The ids of the participations printed with their phases.</param>

@@ -19,6 +19,8 @@ public class DashboardBehind : NStatefulComponent
     protected IReadOnlyList<Participation> Participations => Service.Participations;
     protected IReadOnlyList<int> RecentlyChanged => Service.RecentlyChanged;
 
+    protected bool RenderVetData { get; set; } = true;
+
     protected Participation? Selected
     {
         get => Service.Selected;

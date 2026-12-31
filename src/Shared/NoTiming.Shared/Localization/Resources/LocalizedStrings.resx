@@ -1428,4 +1428,7 @@
   <data name="Must_be__or__string" xml:space="preserve">
     <value>Must be {0} or {1}</value>
   </data>
+  <data name="Vet_data_string" xml:space="preserve">
+    <value>Vet data</value>
+  </data>
 </root>
