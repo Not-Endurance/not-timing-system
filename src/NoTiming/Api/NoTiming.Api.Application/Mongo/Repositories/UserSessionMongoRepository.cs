@@ -181,6 +181,26 @@ public class UserSessionMongoRepository
         }
     }
 
+    public async Task Watch(string userIdentifier, int eventId, int participationId)
+    {
+        using var activity = _telemetry.StartActivity(nameof(UserSessionMongoRepository), nameof(Watch));
+
+        // It fails only when another request created the session at the same moment, and then the update finds it.
+        var watch = UPDATE.AddToSet(x => x.State!.WatchedParticipationIds, participationId);
+        while (!await TryUpsert(userIdentifier, eventId, FILTER.Empty, watch)) { }
+    }
+
+    public async Task Unwatch(string userIdentifier, int eventId, int participationId)
+    {
+        using var activity = _telemetry.StartActivity(nameof(UserSessionMongoRepository), nameof(Unwatch));
+
+        await GetCollection()
+            .UpdateOneAsync(
+                IsSession(userIdentifier, eventId),
+                UPDATE.Pull(x => x.State!.WatchedParticipationIds, participationId)
+            );
+    }
+
     public Task DeleteAllForEvent(int eventId)
     {
         return DeleteMany(x => x.EventId == eventId);

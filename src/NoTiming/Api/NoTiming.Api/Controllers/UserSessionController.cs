@@ -7,6 +7,7 @@ using NoTiming.Api.Application.Logging;
 using NoTiming.Api.Application.Telemetry;
 using NoTiming.Api.Base;
 using NoTiming.Application.Contracts.Account;
+using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Application.Contracts.Watcher.Models;
 using NoTiming.Application.UserSession;
 
@@ -20,16 +21,19 @@ namespace NoTiming.Api.Controllers;
 public class UserSessionController : CrudControllerBase<NoTimingUserSessionModel>
 {
     readonly INoTimingUserSessionRepository _sessions;
+    readonly IMongoRepository<ParticipationModel> _participations;
 
     public UserSessionController(
         IFunctionLogger<UserSessionController> logger,
         INoTimingUserSessionRepository sessions,
         IMongoRepository<NoTimingUserSessionModel> mongoSessions,
+        IMongoRepository<ParticipationModel> participations,
         ITelemetryService telemetry
     )
         : base(logger, mongoSessions, telemetry)
     {
         _sessions = sessions;
+        _participations = participations;
     }
 
     /// <summary>Adds or changes one number in the caller's snapshot selection, and returns what is stored for it.</summary>
@@ -102,6 +106,36 @@ public class UserSessionController : CrudControllerBase<NoTimingUserSessionModel
         }
 
         await _sessions.AppendSent(eventId, change, HttpContext.RequestAborted);
+        return Ok();
+    }
+
+    [HttpPost("user-sessions/{eventId:int}/watches/{participationId:int}")]
+    public async Task<IActionResult> Watch(int eventId, int participationId)
+    {
+        var request = Request;
+        using var activity = StartFunctionActivity(nameof(Watch));
+        TagRequest(request);
+        LogInformation(request, nameof(Watch));
+
+        var participation = await _participations.Read(x => x.Id == participationId && x.EventId == eventId);
+        if (participation == null)
+        {
+            return NotFound();
+        }
+
+        await _sessions.Watch(SignedInUserIdentifier(), eventId, participationId);
+        return Ok();
+    }
+
+    [HttpDelete("user-sessions/{eventId:int}/watches/{participationId:int}")]
+    public async Task<IActionResult> Unwatch(int eventId, int participationId)
+    {
+        var request = Request;
+        using var activity = StartFunctionActivity(nameof(Unwatch));
+        TagRequest(request);
+        LogInformation(request, nameof(Unwatch));
+
+        await _sessions.Unwatch(SignedInUserIdentifier(), eventId, participationId);
         return Ok();
     }
 
@@ -199,6 +233,11 @@ public class UserSessionController : CrudControllerBase<NoTimingUserSessionModel
         }
 
         return Ok(await _sessions.ReadByUserIdentifier(identifier, eventId));
+    }
+
+    string SignedInUserIdentifier()
+    {
+        return User.GetRequiredSignedInUserId().ToString(CultureInfo.InvariantCulture);
     }
 
     static bool IsOwnedBy(string? userIdentifier, int userId)

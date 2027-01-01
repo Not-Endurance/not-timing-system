@@ -4,23 +4,26 @@ using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Core.Models;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Ui.Blazor.Features.Socket;
-using NoTiming.Ui.Contracts.Features.Performance;
+using NoTiming.Ui.Contracts.Features.Dashboard;
 
-namespace NoTiming.Ui.Blazor.Features.Core.Performance;
+namespace NoTiming.Ui.Blazor.Features.Core.Dashboard;
 
-public class PerformanceContentBehind : NStatefulComponent
+public class DashboardContentBehind : NStatefulComponent
 {
     [Inject]
     IParticipationContext Context { get; set; } = default!;
 
     [Inject]
-    IPerformanceParticipations PerformanceParticipations { get; set; } = default!;
+    IDashboardParticipations DashboardParticipations { get; set; } = default!;
 
     [Inject]
     BlazorSocketService BlazorSocketService { get; set; } = default!;
 
     [Inject]
     IVetGateAccess VetGateAccess { get; set; } = default!;
+
+    [Inject]
+    protected IWatchlist Watchlist { get; set; } = default!;
 
     protected bool CanRecordVetGate => VetGateAccess.CanRecordVetGate;
     protected IReadOnlyList<int> Recent => Context.RecentlyChanged;
@@ -31,12 +34,13 @@ public class PerformanceContentBehind : NStatefulComponent
         set => Context.Selected = value;
     }
 
-    protected IReadOnlyList<Participation> Participations => PerformanceParticipations.Participations;
+    protected IReadOnlyList<Participation> Participations => DashboardParticipations.Participations;
 
     protected override async Task OnInitializedAsync()
     {
         await Observe(Context);
-        await Observe(PerformanceParticipations);
+        await Observe(DashboardParticipations);
+        await Observe(Watchlist);
         await Observe(VetGateAccess);
     }
 
@@ -45,6 +49,18 @@ public class PerformanceContentBehind : NStatefulComponent
         if (firstRender)
         {
             await BlazorSocketService.EnsureConnected();
+        }
+    }
+
+    protected async Task ToggleWatch(int participationId)
+    {
+        try
+        {
+            await Watchlist.Toggle(participationId);
+        }
+        catch (Exception ex)
+        {
+            Handle(ex);
         }
     }
 

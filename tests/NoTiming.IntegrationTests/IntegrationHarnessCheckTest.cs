@@ -19,7 +19,7 @@ using NoTiming.Judge.Contracts.Features.Core.Handouts;
 using NoTiming.Shared.Localization;
 using NoTiming.Ui.Contracts.API;
 using NoTiming.Ui.Contracts.Features.Access;
-using NoTiming.Ui.Contracts.Features.Performance;
+using NoTiming.Ui.Contracts.Features.Dashboard;
 using SetupAthlete = NoTiming.Domain.Setup.Aggregates.Athlete;
 using SetupCombination = NoTiming.Domain.Setup.Aggregates.ConfigureEvents.Combination;
 using SetupCompetition = NoTiming.Domain.Setup.Aggregates.ConfigureEvents.Competition;
@@ -176,15 +176,15 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
         Assert.Equal(UiAccessLevel.Official, officialUi.AccessLevel);
         Assert.Equal(UiAccessLevel.Participant, participantUi.AccessLevel);
 
-        var performanceParticipations = officialUi.GetRequiredService<IPerformanceParticipations>();
-        if (performanceParticipations is NStatefulService performanceStateful)
+        var dashboardParticipations = officialUi.GetRequiredService<IDashboardParticipations>();
+        if (dashboardParticipations is NStatefulService dashboardStateful)
         {
-            performanceStateful.ResetHasLoaded();
+            dashboardStateful.ResetHasLoaded();
         }
 
-        await performanceParticipations.Load();
+        await dashboardParticipations.Load();
         Assert.Contains(
-            performanceParticipations.Participations,
+            dashboardParticipations.Participations,
             x => x.Combination.Number == participationNumber && x.Phases.Current.IsComplete()
         );
 

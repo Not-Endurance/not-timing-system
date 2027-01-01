@@ -681,9 +681,6 @@
   <data name="Snapshot_string" xml:space="preserve">
     <value>Засечи</value>
   </data>
-  <data name="Performance_string" xml:space="preserve">
-    <value>Резултати</value>
-  </data>
   <data name="Vetin_string" xml:space="preserve">
     <value>Презентиране</value>
   </data>
@@ -1490,5 +1487,14 @@
   </data>
   <data name="__recorded_Not_recorded___string" xml:space="preserve">
     <value>Записани: {0}. Незаписани: {1}.</value>
+  </data>
+  <data name="Watch_string" xml:space="preserve">
+    <value>Следи</value>
+  </data>
+  <data name="Stop_watching_string" xml:space="preserve">
+    <value>Спри следенето</value>
+  </data>
+  <data name="Watched_string" xml:space="preserve">
+    <value>Следени</value>
   </data>
 </root>

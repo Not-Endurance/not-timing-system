@@ -1,0 +1,60 @@
+@using NoTiming.Blazor.Components.ParticipationChips
+@using NoTiming.Blazor.Components.ParticipationTable
+@using NoTiming.Domain.Core.Aggregates.Participations
+@using NC.Blazor.Components.Input
+@using NC.Blazor.Components.Layout
+@using NoTiming.Ui.Blazor.Features.Core.Dashboard.Components
+
+@attribute [Route(DASHBOARD_PAGE)]
+@attribute [Route(FORMER_DASHBOARD_PAGE)]
+@inherits DashboardContentBehind
+
+<NContent Title="@Dashboard_string" IsEmpty="!Participations.Any()">
+    <Main>
+        <MudStack AlignItems="AlignItems.Stretch">
+            @if (Watchlist.Watched.Count > 0)
+            {
+                <WatchedParticipations Participations="@Watchlist.Watched" OnStopWatchingSafe="ToggleWatch" />
+            }
+
+            @if (Selected != null)
+            {
+                @if (Watchlist.CanWatch)
+                {
+                    var isWatched = Watchlist.IsWatched(Selected.Id);
+
+                    <MudButton Variant="Variant.Text"
+                               Color="Color.Primary"
+                               Size="Size.Small"
+                               StartIcon="@(isWatched ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                               OnClick="() => ToggleWatch(Selected.Id)"
+                               Style="align-self: flex-end;">
+                        @(isWatched ? Stop_watching_string : Watch_string)
+                    </MudButton>
+                }
+
+                <ParticipationTable Class="mb-10" Phases="@Selected.Phases" Number="@Selected.Combination.Number" Restrictions="@Selected.Combination.Restrictions" ParticipationId="@Selected.Id" RenderVetData VetDataEditable="@CanRecordVetGate" />
+            }
+        
+            <NAutocomplete @key="Selected?.Combination.Number"
+                           @bind-Value="Selected"
+                           SearchSafe="Search"
+                           TextUpdateSuppression="false"
+                           Class="dashboard-autocomplete" />
+
+            <ParticipationChips Participations="@Participations"
+                                RecentlyChanged="@Recent"
+                                @bind-Selected="Selected" />
+        </MudStack>
+    </Main>
+</NContent>
+
+<style>
+    .dashboard-autocomplete .mud-select-input {
+        margin-top: 0 !important;
+    }
+
+    .dashboard-autocomplete input {
+        font-size: 1.25rem !important;
+    }
+</style>

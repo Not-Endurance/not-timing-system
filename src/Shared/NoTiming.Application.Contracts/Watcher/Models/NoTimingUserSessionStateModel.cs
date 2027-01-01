@@ -12,6 +12,7 @@ public class NoTimingUserSessionStateModel
 {
     public SnapshotGroupModel[] SnapshotHistory { get; set; } = [];
     public SnapshotModel[] SnapshotSelections { get; set; } = [];
+    public int[] WatchedParticipationIds { get; set; } = [];
 
     public IReadOnlyList<SnapshotGroup> GetSnapshotHistory()
     {
@@ -66,6 +67,7 @@ public class NoTimingUserSessionStateModel
         {
             SnapshotHistory = SnapshotHistory.Select(group => group.Copy()).ToArray(),
             SnapshotSelections = SnapshotSelections.Select(snapshot => snapshot.Copy()).ToArray(),
+            WatchedParticipationIds = [.. WatchedParticipationIds],
         };
     }
 }

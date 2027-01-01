@@ -53,6 +53,18 @@ public class UserSessionApiRepository
         await HandleRequest<Result.Empty>(Client.Post(endpoint, change, cancellationToken));
     }
 
+    public async Task Watch(string userIdentifier, int eventId, int participationId)
+    {
+        var endpoint = $"{Endpoint}/{eventId}/watches/{participationId}";
+        await HandleRequest<Result.Empty>(Client.Post(endpoint, null));
+    }
+
+    public async Task Unwatch(string userIdentifier, int eventId, int participationId)
+    {
+        var endpoint = $"{Endpoint}/{eventId}/watches/{participationId}";
+        await HandleRequest<Result.Empty>(Client.Delete(endpoint));
+    }
+
     public async Task<NoTimingUserSessionModel?> ReadByUserIdentifier(string userIdentifier)
     {
         if (string.IsNullOrWhiteSpace(userIdentifier))

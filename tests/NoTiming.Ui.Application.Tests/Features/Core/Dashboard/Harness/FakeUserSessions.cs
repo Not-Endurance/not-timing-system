@@ -58,6 +58,16 @@ internal sealed class FakeUserSessions : INoTimingUserSessionRepository
         return Task.CompletedTask;
     }
 
+    public Task Watch(string userIdentifier, int eventId, int participationId)
+    {
+        throw new NotSupportedException();
+    }
+
+    public Task Unwatch(string userIdentifier, int eventId, int participationId)
+    {
+        throw new NotSupportedException();
+    }
+
     public Task Delete(NoTimingUserSessionModel item)
     {
         throw new NotSupportedException();

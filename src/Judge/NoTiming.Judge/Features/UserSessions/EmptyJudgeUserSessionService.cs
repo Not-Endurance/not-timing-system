@@ -6,6 +6,16 @@ namespace NoTiming.Judge.Features.UserSessions;
 
 internal class EmptyJudgeUserSessionService : IUiUserSession, IScoped
 {
+    public Task Watch(int participationId)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task Unwatch(int participationId)
+    {
+        return Task.CompletedTask;
+    }
+
     public Task DeleteCurrent()
     {
         return Task.CompletedTask;

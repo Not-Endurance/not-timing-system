@@ -13,12 +13,13 @@
     <Main>
         <MudStack Spacing="4">
 
-            @if (SnapshotService.UnsavedCount > 0)
-            {
-                <MudAlert Severity="Severity.Warning" Dense>
-                    @string.Format(Times_not_saved_yet__string, SnapshotService.UnsavedCount)
-                </MudAlert>
-            }
+            @* It keeps its place while it is hidden, so the buttons below don't move under a finger. *@
+            <MudText Typo="Typo.body2"
+                     Color="Color.Warning"
+                     role="status"
+                     Style="@(SnapshotService.UnsavedCount > 0 ? null : "visibility: hidden")">
+                <strong>@string.Format(Times_not_saved_yet__string, SnapshotService.UnsavedCount)</strong>
+            </MudText>
 
             <MudHidden Breakpoint="Breakpoint.SmAndDown">
                 <SnapshotComponent Snapshots="@Snapshots" />

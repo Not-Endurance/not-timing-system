@@ -8,7 +8,9 @@ public static class Routes
     public const string STARTLIST_PAGE = "startlist";
     public const string ARRIVELIST_PAGE = "arrivelist";
     public const string PRESENTLIST_PAGE = "presentlist";
-    public const string PERFORMANCE_PAGE = "performance";
+    public const string DASHBOARD_PAGE = "dashboard";
+    // The address the dashboard had before. It still opens it, for the links people saved.
+    public const string FORMER_DASHBOARD_PAGE = "performance";
     public const string PROFILE_PAGE = "profile";
     public const string USER_ROLES_PAGE = "user-roles";
     public const string REGISTER_PAGE = "register";

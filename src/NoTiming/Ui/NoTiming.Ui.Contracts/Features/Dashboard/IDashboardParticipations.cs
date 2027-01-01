@@ -1,9 +1,9 @@
 using NC.Application.Behinds.Adapters;
 using NoTiming.Domain.Core.Aggregates;
 
-namespace NoTiming.Ui.Contracts.Features.Performance;
+namespace NoTiming.Ui.Contracts.Features.Dashboard;
 
-public interface IPerformanceParticipations : IStatefulService
+public interface IDashboardParticipations : IStatefulService
 {
     IReadOnlyList<Participation> Participations { get; }
 }

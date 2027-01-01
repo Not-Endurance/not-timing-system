@@ -4,7 +4,7 @@ using NoTiming.Application.Contracts.Core;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Aggregates.Participations.Entities;
 using NoTiming.Ui.Blazor.Features.Socket;
-using NoTiming.Ui.Contracts.Features.Performance;
+using NoTiming.Ui.Contracts.Features.Dashboard;
 
 namespace NoTiming.Ui.Blazor.Features.Core.VetGates;
 
@@ -16,7 +16,7 @@ public class VetGateContentBehind : NStatefulComponent
     IVetGateAccess Access { get; set; } = default!;
 
     [Inject]
-    IPerformanceParticipations PerformanceParticipations { get; set; } = default!;
+    IDashboardParticipations DashboardParticipations { get; set; } = default!;
 
     [Inject]
     BlazorSocketService BlazorSocketService { get; set; } = default!;
@@ -27,7 +27,7 @@ public class VetGateContentBehind : NStatefulComponent
     protected bool CanRecord => Access.CanRecordVetGate;
 
     /// <summary>Everyone in the event, because a finished or eliminated horse is still inspected.</summary>
-    protected IReadOnlyList<Participation> Participations => PerformanceParticipations.Participations;
+    protected IReadOnlyList<Participation> Participations => DashboardParticipations.Participations;
 
     protected Participation? Selected => Participations.FirstOrDefault(x => x.Id == _selectedId);
 
@@ -36,7 +36,7 @@ public class VetGateContentBehind : NStatefulComponent
     protected override async Task OnInitializedAsync()
     {
         await Observe(Access);
-        await Observe(PerformanceParticipations);
+        await Observe(DashboardParticipations);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -51,7 +51,7 @@ public class VetGateContentBehind : NStatefulComponent
         await BlazorSocketService.EnsureConnected();
         if (!CanRecord)
         {
-            Navigator.NavigateTo(Routes.PERFORMANCE_PAGE);
+            Navigator.NavigateTo(Routes.DASHBOARD_PAGE);
         }
     }
 

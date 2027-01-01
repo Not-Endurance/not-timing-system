@@ -273,7 +273,6 @@ namespace NoTiming.Shared.Localization
         public static string Login_page_string => LocalizeString(nameof(Login_page_string));
         public static string Snapshot_string => LocalizeString(nameof(Snapshot_string));
         public static string Snapshot_page_string => LocalizeString(nameof(Snapshot_page_string));
-        public static string Performance_string => LocalizeString(nameof(Performance_string));
         public static string Resend_string => LocalizeString(nameof(Resend_string));
         public static string Vetin_string => LocalizeString(nameof(Vetin_string));
         public static string Participant_string => LocalizeString(nameof(Participant_string));
@@ -347,6 +346,9 @@ namespace NoTiming.Shared.Localization
             LocalizeString(nameof(No_participation_has_this_number_string));
         public static string __recorded_Not_recorded___string =>
             LocalizeString(nameof(__recorded_Not_recorded___string));
+        public static string Watch_string => LocalizeString(nameof(Watch_string));
+        public static string Stop_watching_string => LocalizeString(nameof(Stop_watching_string));
+        public static string Watched_string => LocalizeString(nameof(Watched_string));
         public static string Snapshots_sent_as__string => LocalizeString(nameof(Snapshots_sent_as__string));
         public static string Please_select_the_combination_string =>
             LocalizeString(nameof(Please_select_the_combination_string));

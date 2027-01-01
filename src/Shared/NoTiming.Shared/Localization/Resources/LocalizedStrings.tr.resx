@@ -649,9 +649,6 @@
   <data name="Snapshot_string" xml:space="preserve">
     <value />
   </data>
-  <data name="Performance_string" xml:space="preserve">
-    <value />
-  </data>
   <data name="Vetin_string" xml:space="preserve">
     <value />
   </data>
@@ -1287,5 +1284,14 @@
   </data>
   <data name="__recorded_Not_recorded___string" xml:space="preserve">
     <value>{0} kaydedildi. Kaydedilmeyen: {1}.</value>
+  </data>
+  <data name="Watch_string" xml:space="preserve">
+    <value>İzle</value>
+  </data>
+  <data name="Stop_watching_string" xml:space="preserve">
+    <value>İzlemeyi bırak</value>
+  </data>
+  <data name="Watched_string" xml:space="preserve">
+    <value>İzlenenler</value>
   </data>
 </root>
