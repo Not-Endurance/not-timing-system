@@ -62,12 +62,12 @@ public class SnapshotContentBehind : NStatefulComponent
     {
         try
         {
-            if (!await SnapshotService.Publish(snapshotType))
+            var outcomes = await SnapshotService.Publish(snapshotType);
+            if (outcomes.Count > 0)
             {
-                return;
+                // The reasons show beside the times, which stay on the page.
+                Notifier.ShowOutcome(outcomes, GetSnapshotTypeText(snapshotType), x => $"#{x.Number}");
             }
-
-            Notifier.Success(string.Format(Snapshots_sent_as__string, GetSnapshotTypeText(snapshotType)));
         }
         catch (Exception ex)
         {

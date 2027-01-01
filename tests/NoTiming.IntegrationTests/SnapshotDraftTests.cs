@@ -7,6 +7,7 @@ using NoTiming.Application.UserSession;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Enums;
 using NoTiming.Domain.Objects;
+using NoTiming.Domain.Watcher;
 using NoTiming.IntegrationTests.Drivers;
 using NoTiming.IntegrationTests.Infrastructure;
 using NoTiming.Ui.Contracts.Features.Snapshots;
@@ -241,6 +242,55 @@ public sealed class SnapshotDraftTests : IClassFixture<NoTimingIntegrationFixtur
 
         var refusal = await Assert.ThrowsAsync<RefusedException>(save);
         Assert.Equal(403, refusal.StatusCode);
+    }
+
+    [Fact]
+    public async Task Publish_WhenSomeTimesAreRefused_ShouldMoveOnlyTheRecordedOnesToTheHistory()
+    {
+        using var api = new NoTimingApiDriver(_fixture);
+        var (@event, userId) = await Seed(api, 7111, 81, 82, 83);
+        await using var ui = await Open(@event);
+        var snapshots = ui.GetRequiredService<ISnapshotService>();
+        foreach (var (number, time) in new[] { (81, "11:00:01"), (82, "03:00:00"), (83, "11:00:03") })
+        {
+            Select(snapshots, number);
+            SetTime(snapshots, number, time);
+        }
+
+        var outcomes = await snapshots.Publish(SnapshotType.Arrive);
+
+        Assert.Equal(82, Assert.Single(outcomes, x => x.IsRefused).Number);
+        Assert.Equal([81, 83], Assert.Single(snapshots.History).Entries.Select(x => x.Number));
+        var kept = Assert.Single(snapshots.Snapshots);
+        Assert.Equal(82, kept.Number);
+        Assert.Contains("cannot be sooner than", snapshots.GetRefusalReason(kept));
+        await WaitForStored(api, userId, 7111, ("82", "03:00:00"));
+        var arrivals = (await api.ReadParticipations(7111)).ToDictionary(
+            x => x.Combination.Number,
+            x => x.Phases[0].ArriveTime?.ToString()
+        );
+        Assert.Equal(("11:00:01", null, "11:00:03"), (arrivals[81], arrivals[82], arrivals[83]));
+    }
+
+    [Fact]
+    public async Task Publish_WhenEveryTimeIsRefused_ShouldAddNothingToTheHistoryAndKeepTheReasonUntilItIsCorrected()
+    {
+        using var api = new NoTimingApiDriver(_fixture);
+        var (@event, _) = await Seed(api, 7112, 81);
+        await using var ui = await Open(@event);
+        var snapshots = ui.GetRequiredService<ISnapshotService>();
+        Select(snapshots, 81);
+        SetTime(snapshots, 81, "11:00:01");
+        await snapshots.RePublish(new SnapshotGroup(snapshots.Snapshots, SnapshotType.Arrive), SnapshotType.Arrive);
+        SetTime(snapshots, 81, "11:00:09");
+
+        await snapshots.Publish(SnapshotType.Arrive);
+        var reason = snapshots.GetRefusalReason(snapshots.Snapshots.Single());
+        SetTime(snapshots, 81, "11:00:01");
+
+        Assert.Contains("11:00:01", reason);
+        Assert.Empty(snapshots.History);
+        Assert.Null(snapshots.GetRefusalReason(snapshots.Snapshots.Single()));
     }
 
     async Task<(EventInformation Event, string UserId)> Seed(NoTimingApiDriver api, int eventId, params int[] numbers)

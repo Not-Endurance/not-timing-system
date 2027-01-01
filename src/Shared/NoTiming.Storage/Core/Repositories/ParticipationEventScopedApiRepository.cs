@@ -109,18 +109,17 @@ public class ParticipationEventScopedApiRepository
         return Send(x => $"participations/{x}/{participationId}/restore", null);
     }
 
-    public Task<IReadOnlyList<Participation>> ApplySnapshots(SnapshotGroup group)
+    public Task<SnapshotOutcome> ApplySnapshots(SnapshotGroup group)
     {
         var model = SnapshotGroupModel.MapFrom(group);
-        return TrackWrite<IReadOnlyList<Participation>>(
+        return TrackWrite(
             async () =>
             {
-                var models =
-                    await HandleRequest<IEnumerable<ParticipationModel>>(Client.Post($"snapshots/{EventId()}", model))
-                    ?? [];
-                return models.Select(x => MapEntity(x)!).ToList();
+                var outcome = await HandleRequest<SnapshotOutcomeModel>(Client.Post($"snapshots/{EventId()}", model));
+                GuardHelper.ThrowIfDefault(outcome);
+                return new SnapshotOutcome(outcome.Applied.Select(x => MapEntity(x)!).ToList(), outcome.Entries);
             },
-            applied => applied
+            outcome => outcome.Applied
         );
     }
 

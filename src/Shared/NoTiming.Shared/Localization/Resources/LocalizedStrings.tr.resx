@@ -1273,4 +1273,19 @@
   <data name="Times_not_saved_yet__string" xml:space="preserve">
     <value>Henüz kaydedilmemiş zamanlar: {0}</value>
   </data>
+  <data name="__is_already_recorded_at__string" xml:space="preserve">
+    <value>{0} zaten {1} olarak kayıtlı</value>
+  </data>
+  <data name="The_participation_is_already_complete_string" xml:space="preserve">
+    <value>Katılım zaten tamamlandı</value>
+  </data>
+  <data name="This_time_belongs_to_another_finish_line_string" xml:space="preserve">
+    <value>Bu zaman başka bir bitiş çizgisine ait</value>
+  </data>
+  <data name="No_participation_has_this_number_string" xml:space="preserve">
+    <value>Bu numaraya sahip katılım yok</value>
+  </data>
+  <data name="__recorded_Not_recorded___string" xml:space="preserve">
+    <value>{0} kaydedildi. Kaydedilmeyen: {1}.</value>
+  </data>
 </root>

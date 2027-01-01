@@ -382,7 +382,7 @@ public sealed class IntegrationHarnessCheckTest : IClassFixture<NoTimingIntegrat
 
         Assert.Equal(expectedTimestamp, restoredSnapshot.Timestamp?.ToString());
         Assert.DoesNotContain(restoredSnapshots.Participations, x => x.Combination.Number == participationNumber);
-        Assert.True(await restoredSnapshots.Publish(SnapshotType.Arrive));
+        Assert.False(Assert.Single(await restoredSnapshots.Publish(SnapshotType.Arrive)).IsRefused);
 
         var publishedSession = await WaitForUserSession(
             api,

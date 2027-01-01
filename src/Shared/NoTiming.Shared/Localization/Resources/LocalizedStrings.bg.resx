@@ -1476,4 +1476,19 @@
   <data name="Times_not_saved_yet__string" xml:space="preserve">
     <value>Незаписани времена: {0}</value>
   </data>
+  <data name="__is_already_recorded_at__string" xml:space="preserve">
+    <value>{0}: вече е записано в {1}</value>
+  </data>
+  <data name="The_participation_is_already_complete_string" xml:space="preserve">
+    <value>Участието вече е завършено</value>
+  </data>
+  <data name="This_time_belongs_to_another_finish_line_string" xml:space="preserve">
+    <value>Това време е за друга финална линия</value>
+  </data>
+  <data name="No_participation_has_this_number_string" xml:space="preserve">
+    <value>Няма участие с този номер</value>
+  </data>
+  <data name="__recorded_Not_recorded___string" xml:space="preserve">
+    <value>Записани: {0}. Незаписани: {1}.</value>
+  </data>
 </root>

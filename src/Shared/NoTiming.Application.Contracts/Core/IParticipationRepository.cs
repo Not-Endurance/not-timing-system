@@ -15,10 +15,10 @@ namespace NoTiming.Application.Contracts.Core;
 public interface IParticipationRepository : IRepository<Participation>
 {
     /// <summary>
-    /// Applies a witness's snapshots in the selected event and returns the participations the API applied. A snapshot the
-    /// API refuses is not applied, and it stops the snapshots after it.
+    /// Applies a witness's snapshots in the selected event, and returns an answer for each of them. A snapshot the API
+    /// refuses is not applied, and the ones after it still are. Sending a group again is safe.
     /// </summary>
-    Task<IReadOnlyList<Participation>> ApplySnapshots(SnapshotGroup group);
+    Task<SnapshotOutcome> ApplySnapshots(SnapshotGroup group);
 
     Task<Participation?> UpdatePhase(PhaseUpdateModel model);
 

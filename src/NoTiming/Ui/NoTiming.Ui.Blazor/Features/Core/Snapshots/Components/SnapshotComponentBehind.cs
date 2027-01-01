@@ -36,6 +36,11 @@ public class SnapshotComponentBehind : NComponent
         return Compact ? "width:90px" : "width:100px";
     }
 
+    protected string? GetRefusalReason(Snapshot snapshot)
+    {
+        return SnapshotService.GetRefusalReason(snapshot);
+    }
+
     protected void CaptureSnapshot(Snapshot snapshot)
     {
         try

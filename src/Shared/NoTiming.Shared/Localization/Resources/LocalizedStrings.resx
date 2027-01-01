@@ -1476,4 +1476,19 @@
   <data name="Times_not_saved_yet__string" xml:space="preserve">
     <value>Times not saved yet: {0}</value>
   </data>
+  <data name="__is_already_recorded_at__string" xml:space="preserve">
+    <value>{0} is already recorded at {1}</value>
+  </data>
+  <data name="The_participation_is_already_complete_string" xml:space="preserve">
+    <value>The participation is already complete</value>
+  </data>
+  <data name="This_time_belongs_to_another_finish_line_string" xml:space="preserve">
+    <value>This time belongs to another finish line</value>
+  </data>
+  <data name="No_participation_has_this_number_string" xml:space="preserve">
+    <value>No participation has this number</value>
+  </data>
+  <data name="__recorded_Not_recorded___string" xml:space="preserve">
+    <value>{0} recorded. Not recorded: {1}.</value>
+  </data>
 </root>

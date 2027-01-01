@@ -33,7 +33,6 @@ public class SnapshotController : ApiControllerBase
         LogInformation(request, nameof(Apply));
         var userId = User.GetRequiredSignedInUserId();
         var group = await ReadBody<SnapshotGroupModel>(request);
-        var applied = await _snapshots.Apply(userId, eventId, group);
-        return Ok(applied);
+        return Ok(await _snapshots.Apply(userId, eventId, group));
     }
 }

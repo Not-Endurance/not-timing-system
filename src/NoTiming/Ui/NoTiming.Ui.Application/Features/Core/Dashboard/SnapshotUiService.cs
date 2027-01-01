@@ -32,6 +32,7 @@ public class SnapshotUiService
     readonly IParticipationRepository _participations;
     readonly ISnapshotDrafts _drafts;
     readonly TimeProvider _time;
+    readonly Dictionary<int, (string Time, string? Reason)> _refusals = [];
 
     public SnapshotUiService(
         INoTimingSocketContext socketContext,
@@ -122,25 +123,54 @@ public class SnapshotUiService
         _drafts.Remove(snapshot);
     }
 
-    public async Task<bool> Publish(SnapshotType snapshotType)
+    public async Task<IReadOnlyList<SnapshotEntryOutcome>> Publish(SnapshotType snapshotType)
     {
         var readySnapshots = Snapshots.Where(x => x.Timestamp != null).ToList();
         if (readySnapshots.Count == 0)
         {
-            return false;
+            return [];
         }
 
-        var snapshotGroup = new SnapshotGroup(readySnapshots, snapshotType);
-        await _participations.ApplySnapshots(snapshotGroup);
-        _drafts.MarkSent(snapshotGroup);
-        return true;
+        var outcome = await _participations.ApplySnapshots(new SnapshotGroup(readySnapshots, snapshotType));
+        var refused = outcome.Entries.Where(x => x.IsRefused).ToDictionary(x => x.Number);
+        foreach (var snapshot in readySnapshots)
+        {
+            _refusals.Remove(snapshot.Number);
+            if (refused.TryGetValue(snapshot.Number, out var refusal))
+            {
+                _refusals[snapshot.Number] = (snapshot.Timestamp!.ToString(), refusal.Reason);
+            }
+        }
+
+        // Only an answer moves a time to the history. One without an answer stays selected too.
+        var answered = outcome.Entries.Select(x => x.Number).ToHashSet();
+        var recorded = readySnapshots
+            .Where(x => answered.Contains(x.Number) && !refused.ContainsKey(x.Number))
+            .ToList();
+        if (recorded.Count > 0)
+        {
+            _drafts.MarkSent(new SnapshotGroup(recorded, snapshotType));
+        }
+
+        EmitChanged();
+        return outcome.Entries;
     }
 
-    public async Task RePublish(SnapshotGroup snapshotGroup, SnapshotType snapshotType)
+    public string? GetRefusalReason(Snapshot snapshot)
+    {
+        return _refusals.TryGetValue(snapshot.Number, out var refusal) && refusal.Time == snapshot.Timestamp?.ToString()
+            ? refusal.Reason
+            : null;
+    }
+
+    public async Task<IReadOnlyList<SnapshotEntryOutcome>> RePublish(
+        SnapshotGroup snapshotGroup,
+        SnapshotType snapshotType
+    )
     {
         GuardHelper.ThrowIfDefault(snapshotGroup);
         var snapshotGroupToPublish = new SnapshotGroup(snapshotGroup.Entries, snapshotType);
-        await _participations.ApplySnapshots(snapshotGroupToPublish);
+        return (await _participations.ApplySnapshots(snapshotGroupToPublish)).Entries;
     }
 
     public void UpdateTimestamp(Snapshot snapshot, Timestamp timestamp)
@@ -173,6 +203,7 @@ public class SnapshotUiService
 
     public Task Handle(EventDisconnected notification, CancellationToken cancellationToken)
     {
+        _refusals.Clear();
         _drafts.Clear();
         ClearState();
         return Task.CompletedTask;

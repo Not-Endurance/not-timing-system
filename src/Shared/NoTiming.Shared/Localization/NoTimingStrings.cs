@@ -337,6 +337,16 @@ namespace NoTiming.Shared.Localization
         public static string Number__was_captured_twice_at__and__The_earlier_time_is_kept_string =>
             LocalizeString(nameof(Number__was_captured_twice_at__and__The_earlier_time_is_kept_string));
         public static string Times_not_saved_yet__string => LocalizeString(nameof(Times_not_saved_yet__string));
+        public static string __is_already_recorded_at__string =>
+            LocalizeString(nameof(__is_already_recorded_at__string));
+        public static string The_participation_is_already_complete_string =>
+            LocalizeString(nameof(The_participation_is_already_complete_string));
+        public static string This_time_belongs_to_another_finish_line_string =>
+            LocalizeString(nameof(This_time_belongs_to_another_finish_line_string));
+        public static string No_participation_has_this_number_string =>
+            LocalizeString(nameof(No_participation_has_this_number_string));
+        public static string __recorded_Not_recorded___string =>
+            LocalizeString(nameof(__recorded_Not_recorded___string));
         public static string Snapshots_sent_as__string => LocalizeString(nameof(Snapshots_sent_as__string));
         public static string Please_select_the_combination_string =>
             LocalizeString(nameof(Please_select_the_combination_string));

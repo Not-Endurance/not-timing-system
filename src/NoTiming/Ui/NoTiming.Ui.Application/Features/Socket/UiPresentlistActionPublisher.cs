@@ -1,3 +1,4 @@
+using NC.Domain.Exceptions;
 using NC.Injection;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Presentlists;
@@ -31,6 +32,11 @@ public class UiPresentlistActionPublisher : IPresentlistActionPublisher, IScoped
             new Timestamp(_time.GetLocalNow()),
             entry.EnglishNames
         );
-        await _participations.ApplySnapshots(new SnapshotGroup([snapshot], SnapshotType.Present));
+        var outcome = await _participations.ApplySnapshots(new SnapshotGroup([snapshot], SnapshotType.Present));
+        var refusal = outcome.Entries.FirstOrDefault(x => x.IsRefused);
+        if (refusal != null)
+        {
+            throw new DomainException($"#{refusal.Number}: {refusal.Reason}");
+        }
     }
 }
