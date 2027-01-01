@@ -48,6 +48,11 @@ public sealed class SnapshotSaveModelTests
 
     static SnapshotModel At(string? time)
     {
-        return new SnapshotModel { Number = 7, Name = "Rider", Timestamp = time };
+        return new SnapshotModel
+        {
+            Number = 7,
+            Name = "Rider",
+            Timestamp = time,
+        };
     }
 }

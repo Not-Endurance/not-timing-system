@@ -1,6 +1,6 @@
 using System.Globalization;
-using MongoDB.Driver.Linq;
 using MongoDB.Driver;
+using MongoDB.Driver.Linq;
 using NC.Application.Authentication.Abstractions;
 using NC.Injection;
 using NC.Storage.Mongo;
@@ -150,11 +150,7 @@ public class UserSessionMongoRepository
         return session?.State?.SnapshotSelections.FirstOrDefault(x => x.Number == change.Number);
     }
 
-    public async Task AppendSent(
-        int eventId,
-        SentSnapshotsModel change,
-        CancellationToken cancellationToken = default
-    )
+    public async Task AppendSent(int eventId, SentSnapshotsModel change, CancellationToken cancellationToken = default)
     {
         using var activity = _telemetry.StartActivity(nameof(UserSessionMongoRepository), nameof(AppendSent));
 
@@ -241,8 +237,7 @@ public class UserSessionMongoRepository
                 );
             return true;
         }
-        catch (MongoWriteException exception)
-            when (exception.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        catch (MongoWriteException exception) when (exception.WriteError.Category == ServerErrorCategory.DuplicateKey)
         {
             return false;
         }

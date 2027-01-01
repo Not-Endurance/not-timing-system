@@ -17,7 +17,11 @@ namespace NoTiming.IntegrationTests;
 /// <summary>A captured time stays until it is recorded or removed, whatever happens to the connection, the page or the other devices.</summary>
 public sealed class SnapshotDraftTests : IClassFixture<NoTimingIntegrationFixture>
 {
-    static readonly IntegrationUser OFFICIAL = new("official.drafts@integration.test", "drafts-user", "Drafts Official");
+    static readonly IntegrationUser OFFICIAL = new(
+        "official.drafts@integration.test",
+        "drafts-user",
+        "Drafts Official"
+    );
     static readonly IntegrationUser OTHER_PERSON = new("other.drafts@integration.test", "other-user", "Other Official");
     static readonly TimeSpan TIMEOUT = TimeSpan.FromSeconds(30);
 
@@ -209,7 +213,15 @@ public sealed class SnapshotDraftTests : IClassFixture<NoTimingIntegrationFixtur
             {
                 ChangeId = "the-same-change",
                 Type = SnapshotType.Arrive,
-                Entries = [new SnapshotModel { Number = 71, Name = "Rider", Timestamp = "11:00:01" }],
+                Entries =
+                [
+                    new SnapshotModel
+                    {
+                        Number = 71,
+                        Name = "Rider",
+                        Timestamp = "11:00:01",
+                    },
+                ],
             },
         };
 
@@ -248,7 +260,12 @@ public sealed class SnapshotDraftTests : IClassFixture<NoTimingIntegrationFixtur
             {
                 ChangeId = id,
                 UserIdentifier = userId,
-                Snapshot = new SnapshotModel { Number = 71, Name = "Rider", Timestamp = time },
+                Snapshot = new SnapshotModel
+                {
+                    Number = 71,
+                    Name = "Rider",
+                    Timestamp = time,
+                },
                 ReplacedTimestamp = replaced,
             };
         }
@@ -268,7 +285,12 @@ public sealed class SnapshotDraftTests : IClassFixture<NoTimingIntegrationFixtur
         var change = new SnapshotSaveModel
         {
             UserIdentifier = userId,
-            Snapshot = new SnapshotModel { Number = 71, Name = "Rider", Timestamp = "11:00:01" },
+            Snapshot = new SnapshotModel
+            {
+                Number = 71,
+                Name = "Rider",
+                Timestamp = "11:00:01",
+            },
         };
 
         var save = () => ui.GetRequiredService<INoTimingUserSessionRepository>().SaveSnapshot(@event.Id, change);

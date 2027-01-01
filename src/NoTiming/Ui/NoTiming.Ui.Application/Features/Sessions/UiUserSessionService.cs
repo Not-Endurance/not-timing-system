@@ -12,10 +12,7 @@ public class UiUserSessionService : IUiUserSession, IScoped
     readonly INoTimingUserSessionRepository _userSessions;
     int? _eventId;
 
-    public UiUserSessionService(
-        AuthenticationStateProvider authentication,
-        INoTimingUserSessionRepository userSessions
-    )
+    public UiUserSessionService(AuthenticationStateProvider authentication, INoTimingUserSessionRepository userSessions)
     {
         _authentication = authentication;
         _userSessions = userSessions;

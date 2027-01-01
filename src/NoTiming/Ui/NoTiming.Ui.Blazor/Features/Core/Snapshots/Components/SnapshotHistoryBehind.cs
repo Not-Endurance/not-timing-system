@@ -88,11 +88,7 @@ public class SnapshotHistoryBehind : NStatefulComponent
 
             _isResending = true;
             var outcomes = await SnapshotService.RePublish(group, snapshotType);
-            Notifier.ShowOutcome(
-                outcomes,
-                GetSnapshotTypeText(snapshotType),
-                x => $"#{x.Number} ({x.Reason})"
-            );
+            Notifier.ShowOutcome(outcomes, GetSnapshotTypeText(snapshotType), x => $"#{x.Number} ({x.Reason})");
         }
         catch (Exception ex)
         {

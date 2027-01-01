@@ -35,8 +35,10 @@ public sealed class SnapshotDrafts : ISnapshotDrafts, IScoped, IDisposable
     readonly TimeProvider _time;
     readonly ILogger<SnapshotDrafts> _logger;
     readonly Event _changed = new();
+
     // Held while talking to the server, so a list is never read while a change is on its way.
     readonly SemaphoreSlim _server = new(1, 1);
+
     // Guards every field that changes.
     readonly object _state = new();
     readonly List<UnsavedSnapshotChange> _unsaved = [];
@@ -331,7 +333,9 @@ public sealed class SnapshotDrafts : ISnapshotDrafts, IScoped, IDisposable
         {
             _logger.LogWarning(exception, "The server refused an unsaved snapshot change.");
             change.IsRefused = true;
-            _notifier.Error(string.Format(The_server_refused_to_save__It_is_kept_on_this_device_string, Describe(change)));
+            _notifier.Error(
+                string.Format(The_server_refused_to_save__It_is_kept_on_this_device_string, Describe(change))
+            );
             return true;
         }
         catch (Exception exception)
@@ -423,7 +427,7 @@ public sealed class SnapshotDrafts : ISnapshotDrafts, IScoped, IDisposable
                     && x.Save?.Snapshot.Number == number
                     && x.Save.Snapshot.Timestamp == seen
                 )
-                is { } refused
+                    is { } refused
             )
             {
                 _unsaved.Remove(refused);

@@ -46,7 +46,11 @@ public class UserSessionController : CrudControllerBase<NoTimingUserSessionModel
         LogInformation(request, nameof(SaveSnapshot));
 
         var change = await ReadBody<SnapshotSaveModel>(request);
-        if (change?.Snapshot is not { } snapshot || snapshot.Number != number || string.IsNullOrWhiteSpace(snapshot.Name))
+        if (
+            change?.Snapshot is not { } snapshot
+            || snapshot.Number != number
+            || string.IsNullOrWhiteSpace(snapshot.Name)
+        )
         {
             return InvalidPayload("The change must hold a named snapshot for the number in the address.");
         }

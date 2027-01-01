@@ -78,7 +78,9 @@ public sealed class DuplicateSessionMigrationTests : IAsyncLifetime
             .Where(x => !x.Contains("one-session-per-person-and-event"));
         await _database
             .GetCollection<BsonDocument>("changelog")
-            .InsertManyAsync(earlier.Select(x => new BsonDocument { { "fileName", x }, { "appliedAt", DateTime.UnixEpoch } }));
+            .InsertManyAsync(
+                earlier.Select(x => new BsonDocument { { "fileName", x }, { "appliedAt", DateTime.UnixEpoch } })
+            );
     }
 
     IMongoCollection<BsonDocument> Sessions()
@@ -88,7 +90,14 @@ public sealed class DuplicateSessionMigrationTests : IAsyncLifetime
 
     Task Insert(string user, int eventId, BsonDocument[] history, BsonDocument[] selections)
     {
-        var groups = history.Select(x => new BsonDocument { { "Entries", new BsonArray { x } }, { "Type", "Arrive" } });
+        var groups = history.Select(x => new BsonDocument
+        {
+            {
+                "Entries",
+                new BsonArray { x }
+            },
+            { "Type", "Arrive" },
+        });
         return Sessions()
             .InsertOneAsync(
                 new BsonDocument

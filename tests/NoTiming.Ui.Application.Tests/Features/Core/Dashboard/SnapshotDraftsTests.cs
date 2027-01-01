@@ -90,7 +90,17 @@ public sealed class SnapshotDraftsTests : IDisposable
     public async Task Save_WhenAnotherDeviceCapturedAnEarlierTime_ShouldShowItAndNameBothTimes()
     {
         using var drafts = await Open();
-        _server.State.Save(new() { Snapshot = new() { Number = 1, Name = "Rider", Timestamp = "10:59:59" } });
+        _server.State.Save(
+            new()
+            {
+                Snapshot = new()
+                {
+                    Number = 1,
+                    Name = "Rider",
+                    Timestamp = "10:59:59",
+                },
+            }
+        );
 
         drafts.Save(Captured(1), seen: null);
 
@@ -185,7 +195,15 @@ public sealed class SnapshotDraftsTests : IDisposable
         using var drafts = await Open();
         drafts.Save(Captured(1, "11:00:05"), seen: null);
         var seen = drafts.Selections.Single();
-        _server.State.SnapshotSelections = [new() { Number = 1, Name = "Rider", Timestamp = "11:00:03" }];
+        _server.State.SnapshotSelections =
+        [
+            new()
+            {
+                Number = 1,
+                Name = "Rider",
+                Timestamp = "11:00:03",
+            },
+        ];
         await drafts.Load(EVENT_ID);
 
         if (isRemoval)
@@ -241,7 +259,12 @@ public sealed class SnapshotDraftsTests : IDisposable
             new()
             {
                 ChangeId = "correction",
-                Snapshot = new() { Number = 1, Name = "Rider", Timestamp = "11:00:05" },
+                Snapshot = new()
+                {
+                    Number = 1,
+                    Name = "Rider",
+                    Timestamp = "11:00:05",
+                },
                 ReplacedTimestamp = "11:00:01",
             }
         );
@@ -316,6 +339,7 @@ public sealed class SnapshotDraftsTests : IDisposable
 
         /// <summary>Runs before a change is applied. What it throws is the answer.</summary>
         public Action<int> OnSave { get; set; } = _ => { };
+
         /// <summary>Runs after a time was saved, so what it throws is a lost answer.</summary>
         public Action OnSaved { get; set; } = () => { };
 
@@ -353,7 +377,9 @@ public sealed class SnapshotDraftsTests : IDisposable
         )
         {
             OnSave(change.Snapshot.Number);
-            var result = change.Resolve(For(eventId).SnapshotSelections.FirstOrDefault(x => x.Number == change.Snapshot.Number));
+            var result = change.Resolve(
+                For(eventId).SnapshotSelections.FirstOrDefault(x => x.Number == change.Snapshot.Number)
+            );
             For(eventId).Save(change);
             OnSaved();
             return Task.FromResult(result);

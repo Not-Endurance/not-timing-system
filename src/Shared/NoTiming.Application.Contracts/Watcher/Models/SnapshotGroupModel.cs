@@ -32,7 +32,7 @@ public class SnapshotGroupModel
 
     public SnapshotGroupModel Copy()
     {
-        return new SnapshotGroupModel 
+        return new SnapshotGroupModel
         {
             ChangeId = ChangeId,
             Entries = Entries.Select(entry => entry.Copy()).ToArray(),

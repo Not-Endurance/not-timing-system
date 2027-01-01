@@ -28,9 +28,7 @@ public class UserSessionApiRepository
     )
     {
         var endpoint = $"{Endpoint}/{eventId}/snapshots/{change.Snapshot.Number}";
-        return (
-            await HandleRequest<SnapshotSaveResultModel>(Client.Patch(endpoint, change, cancellationToken))
-        )!;
+        return (await HandleRequest<SnapshotSaveResultModel>(Client.Patch(endpoint, change, cancellationToken)))!;
     }
 
     public Task<SnapshotModel?> RemoveSnapshot(
@@ -43,11 +41,7 @@ public class UserSessionApiRepository
         return HandleRequest<SnapshotModel>(Client.Delete(endpoint, change, cancellationToken));
     }
 
-    public async Task AppendSent(
-        int eventId,
-        SentSnapshotsModel change,
-        CancellationToken cancellationToken = default
-    )
+    public async Task AppendSent(int eventId, SentSnapshotsModel change, CancellationToken cancellationToken = default)
     {
         var endpoint = $"{Endpoint}/{eventId}/snapshot-history";
         await HandleRequest<Result.Empty>(Client.Post(endpoint, change, cancellationToken));

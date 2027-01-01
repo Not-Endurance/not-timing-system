@@ -59,14 +59,16 @@ public sealed class SnapshotApiServiceTests
     {
         var participations = new RecordingParticipations(Started(1), Started(2), Started(3));
 
-        var outcome = await Send(participations, SnapshotType.Arrive, (1, "10:00:01"), (2, "08:00:00"), (3, "10:00:03"));
+        var outcome = await Send(
+            participations,
+            SnapshotType.Arrive,
+            (1, "10:00:01"),
+            (2, "08:00:00"),
+            (3, "10:00:03")
+        );
 
         Assert.Equal(
-            [
-                (1, SnapshotEntryStatus.Recorded),
-                (2, SnapshotEntryStatus.Refused),
-                (3, SnapshotEntryStatus.Recorded),
-            ],
+            [(1, SnapshotEntryStatus.Recorded), (2, SnapshotEntryStatus.Refused), (3, SnapshotEntryStatus.Recorded)],
             outcome.Entries.Select(x => (x.Number, x.Status))
         );
         Assert.Equal([1, 3], outcome.Applied.Select(x => x.Combination.Number));

@@ -186,9 +186,7 @@ public sealed class WatchlistTests : IClassFixture<NoTimingIntegrationFixture>
         await using var visitor = await Open(@event, isSignedIn: false);
 
         var watch = () =>
-            visitor
-                .GetRequiredService<INoTimingUserSessionRepository>()
-                .Watch(userId.ToString(), 7209, IdOf(7209, 11));
+            visitor.GetRequiredService<INoTimingUserSessionRepository>().Watch(userId.ToString(), 7209, IdOf(7209, 11));
 
         await Assert.ThrowsAsync<UnauthorizedException>(watch);
     }

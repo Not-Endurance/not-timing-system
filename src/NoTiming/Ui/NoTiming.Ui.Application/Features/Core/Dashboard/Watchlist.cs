@@ -20,6 +20,7 @@ public class Watchlist
 {
     readonly IUiUserSession _session;
     readonly ChangeListener<Participation> _changes;
+
     // A list read while a change is stored could miss that change.
     readonly SemaphoreSlim _gate = new(1, 1);
     HashSet<int> _watchedIds = [];
