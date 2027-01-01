@@ -18,10 +18,9 @@ public class Watchlist
         INotificationHandler<EventDisconnected>,
         IScoped
 {
+    // _gate keeps a list from being read while a change is stored, because it could miss that change.
     readonly IUiUserSession _session;
     readonly ChangeListener<Participation> _changes;
-
-    // A list read while a change is stored could miss that change.
     readonly SemaphoreSlim _gate = new(1, 1);
     HashSet<int> _watchedIds = [];
 

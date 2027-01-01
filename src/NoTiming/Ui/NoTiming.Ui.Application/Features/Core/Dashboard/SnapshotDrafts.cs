@@ -28,6 +28,8 @@ public sealed class SnapshotDrafts : ISnapshotDrafts, IScoped, IDisposable
     static readonly TimeSpan RETRY_INTERVAL = TimeSpan.FromSeconds(8);
     static readonly TimeSpan REQUEST_TIMEOUT = TimeSpan.FromSeconds(10);
 
+    // _server is held while talking to the server, so a list is never read while a change is on its way.
+    // _state guards every field that changes.
     readonly INoTimingUserSessionRepository _sessions;
     readonly IBrowserLocalStorage _browser;
     readonly AuthenticationStateProvider _authentication;
@@ -35,11 +37,7 @@ public sealed class SnapshotDrafts : ISnapshotDrafts, IScoped, IDisposable
     readonly TimeProvider _time;
     readonly ILogger<SnapshotDrafts> _logger;
     readonly Event _changed = new();
-
-    // Held while talking to the server, so a list is never read while a change is on its way.
     readonly SemaphoreSlim _server = new(1, 1);
-
-    // Guards every field that changes.
     readonly object _state = new();
     readonly List<UnsavedSnapshotChange> _unsaved = [];
     Dictionary<SnapshotGroupModel, SnapshotGroup> _groups = [];
