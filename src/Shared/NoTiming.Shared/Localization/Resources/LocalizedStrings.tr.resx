@@ -1261,4 +1261,16 @@
   <data name="Reinspection_heart_rate_short_string" xml:space="preserve">
     <value>RHR</value>
   </data>
+  <data name="This_device_could_not_keep_a_copy_Do_not_close_the_page_until_it_is_saved_string" xml:space="preserve">
+    <value>Bu cihaz zamanın bir kopyasını saklayamadı. Kaydedilene kadar sayfayı kapatmayın.</value>
+  </data>
+  <data name="The_server_refused_to_save__It_is_kept_on_this_device_string" xml:space="preserve">
+    <value>Sunucu {0} kaydını reddetti. Bu cihazda saklanıyor.</value>
+  </data>
+  <data name="Number__was_captured_twice_at__and__The_earlier_time_is_kept_string" xml:space="preserve">
+    <value>#{0} iki kez kaydedildi: {1} ve {2}. Daha erken olan zaman korundu.</value>
+  </data>
+  <data name="Times_not_saved_yet__string" xml:space="preserve">
+    <value>Henüz kaydedilmemiş zamanlar: {0}</value>
+  </data>
 </root>

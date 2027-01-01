@@ -104,3 +104,16 @@ It can't be reversed. Take a backup and dry run it first. The dry run counts the
 ```bash
 MIGRATION_DRY_RUN=1 npm run migrate:up --prefix database
 ```
+
+## The one session per person and event migration
+
+`20270101120000-one-session-per-person-and-event.js` merges the sessions of the same person and event into one. Two devices that connected at the same moment could each create one, and then only one of them was read. It also adds the unique index on `UserIdentifier` and `EventId` that the app relies on when its first write creates a session.
+
+- The merged session has every sent group. A number that was selected in several has its earliest captured time.
+- It refuses to run while an event is live. The merge can't be reversed, and `down` only removes the index.
+
+Dry run it first. The dry run counts the duplicates:
+
+```bash
+MIGRATION_DRY_RUN=1 npm run migrate:up --prefix database
+```

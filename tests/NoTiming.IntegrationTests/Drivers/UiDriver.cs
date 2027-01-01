@@ -9,6 +9,7 @@ using NC.Application.RealtimeChange;
 using NC.Application.RPC;
 using NC.Application.RPC.Clients;
 using NC.Blazor.Client.Authentication.Services;
+using NC.Blazor.Client.Browser;
 using NC.Startup;
 using NoTiming.Application.Contracts;
 using NoTiming.Application.Contracts.Core;
@@ -53,12 +54,16 @@ internal sealed class UiDriver : IAsyncDisposable
     /// The clock the Ui reads. Null uses the system clock. Pass the same clock as the judge and the test's expectations so
     /// they agree on what is started, late and due.
     /// </param>
+    /// <param name="browser">
+    /// The browser the Ui runs in. Null is a new browser. Pass the one of an earlier driver to reload its page.
+    /// </param>
     public UiDriver(
         Uri noTimingBaseUrl,
         string? sessionCookie,
         string clientName,
         Uri? uiBaseAddress = null,
-        TimeProvider? time = null
+        TimeProvider? time = null,
+        IBrowserLocalStorage? browser = null
     )
     {
         _clientName = clientName;
@@ -92,6 +97,8 @@ internal sealed class UiDriver : IAsyncDisposable
                 )
             );
         }
+
+        services.Replace(ServiceDescriptor.Singleton(browser ?? new InMemoryBrowserStorage()));
 
         _provider = services.BuildServiceProvider();
         _socketService = _provider.GetRequiredService<INoTimingSocketService>();

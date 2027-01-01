@@ -330,6 +330,13 @@ namespace NoTiming.Shared.Localization
         public static string No_roles_assigned_string => LocalizeString(nameof(No_roles_assigned_string));
         public static string An_error_occurred_while_sending_snapshots_Please_try_again_string =>
             LocalizeString(nameof(An_error_occurred_while_sending_snapshots_Please_try_again_string));
+        public static string This_device_could_not_keep_a_copy_Do_not_close_the_page_until_it_is_saved_string =>
+            LocalizeString(nameof(This_device_could_not_keep_a_copy_Do_not_close_the_page_until_it_is_saved_string));
+        public static string The_server_refused_to_save__It_is_kept_on_this_device_string =>
+            LocalizeString(nameof(The_server_refused_to_save__It_is_kept_on_this_device_string));
+        public static string Number__was_captured_twice_at__and__The_earlier_time_is_kept_string =>
+            LocalizeString(nameof(Number__was_captured_twice_at__and__The_earlier_time_is_kept_string));
+        public static string Times_not_saved_yet__string => LocalizeString(nameof(Times_not_saved_yet__string));
         public static string Snapshots_sent_as__string => LocalizeString(nameof(Snapshots_sent_as__string));
         public static string Please_select_the_combination_string =>
             LocalizeString(nameof(Please_select_the_combination_string));

@@ -1464,4 +1464,16 @@
   <data name="Reinspection_heart_rate_short_string" xml:space="preserve">
     <value>RHR</value>
   </data>
+  <data name="This_device_could_not_keep_a_copy_Do_not_close_the_page_until_it_is_saved_string" xml:space="preserve">
+    <value>Устройството не можа да запази копие на времето. Не затваряйте страницата, докато не бъде записано.</value>
+  </data>
+  <data name="The_server_refused_to_save__It_is_kept_on_this_device_string" xml:space="preserve">
+    <value>Сървърът отказа да запише {0}. Запазено е на това устройство.</value>
+  </data>
+  <data name="Number__was_captured_twice_at__and__The_earlier_time_is_kept_string" xml:space="preserve">
+    <value>#{0} е засечен два пъти, в {1} и {2}. Запазено е по-ранното време.</value>
+  </data>
+  <data name="Times_not_saved_yet__string" xml:space="preserve">
+    <value>Незаписани времена: {0}</value>
+  </data>
 </root>

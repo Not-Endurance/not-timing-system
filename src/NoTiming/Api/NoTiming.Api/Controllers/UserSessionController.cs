@@ -32,52 +32,77 @@ public class UserSessionController : CrudControllerBase<NoTimingUserSessionModel
         _sessions = sessions;
     }
 
-    [HttpPost("user-sessions")]
-    public async Task<IActionResult> Create()
+    /// <summary>Adds or changes one number in the caller's snapshot selection, and returns what is stored for it.</summary>
+    [HttpPatch("user-sessions/{eventId:int}/snapshots/{number:int}")]
+    public async Task<IActionResult> SaveSnapshot(int eventId, int number)
     {
         var request = Request;
-        using var activity = StartFunctionActivity(nameof(Create));
+        using var activity = StartFunctionActivity(nameof(SaveSnapshot));
         TagRequest(request);
-        LogInformation(request, nameof(Create));
+        LogInformation(request, nameof(SaveSnapshot));
 
-        var userId = User.GetRequiredSignedInUserId();
+        var change = await ReadBody<SnapshotSaveModel>(request);
+        if (change?.Snapshot is not { } snapshot || snapshot.Number != number || string.IsNullOrWhiteSpace(snapshot.Name))
+        {
+            return InvalidPayload("The change must hold a named snapshot for the number in the address.");
+        }
 
-        request.EnableBuffering();
-        var payload = await ReadBody<NoTimingUserSessionModel>(request);
-        if (!IsOwnedBy(payload.UserIdentifier, userId))
+        if (!IsOwnedBy(change.UserIdentifier, User.GetRequiredSignedInUserId()))
         {
             return Forbidden();
         }
 
-        request.Body.Position = 0;
-        return await CreateCore(request);
+        return Ok(await _sessions.SaveSnapshot(eventId, change, HttpContext.RequestAborted));
     }
 
-    [HttpPatch("user-sessions")]
-    public async Task<IActionResult> Update()
+    /// <summary>
+    /// Removes one number from the caller's snapshot selection, if its time is the one in the request. Returns what is
+    /// still stored for the number otherwise.
+    /// </summary>
+    [HttpDelete("user-sessions/{eventId:int}/snapshots/{number:int}")]
+    public async Task<IActionResult> RemoveSnapshot(int eventId, int number)
     {
         var request = Request;
-        using var activity = StartFunctionActivity(nameof(Update));
+        using var activity = StartFunctionActivity(nameof(RemoveSnapshot));
         TagRequest(request);
-        LogInformation(request, nameof(Update));
+        LogInformation(request, nameof(RemoveSnapshot));
 
-        var userId = User.GetRequiredSignedInUserId();
+        var change = await ReadBody<SnapshotRemovalModel>(request);
+        if (change?.Number != number)
+        {
+            return InvalidPayload("The change must name the number in the address.");
+        }
 
-        request.EnableBuffering();
-        var payload = await ReadBody<NoTimingUserSessionModel>(request);
-        var stored = await Repository.Read(payload.Id);
-        if (stored is not null && !IsOwnedBy(stored.UserIdentifier, userId))
+        if (!IsOwnedBy(change.UserIdentifier, User.GetRequiredSignedInUserId()))
         {
             return Forbidden();
         }
 
-        if (!IsOwnedBy(payload.UserIdentifier, userId))
+        return Ok(await _sessions.RemoveSnapshot(eventId, change, HttpContext.RequestAborted));
+    }
+
+    /// <summary>Moves recorded times from the caller's snapshot selection to their history. Repeating it changes nothing.</summary>
+    [HttpPost("user-sessions/{eventId:int}/snapshot-history")]
+    public async Task<IActionResult> AppendSent(int eventId)
+    {
+        var request = Request;
+        using var activity = StartFunctionActivity(nameof(AppendSent));
+        TagRequest(request);
+        LogInformation(request, nameof(AppendSent));
+
+        var change = await ReadBody<SentSnapshotsModel>(request);
+        if (change?.Group is not { Entries.Length: > 0 } group || string.IsNullOrWhiteSpace(group.ChangeId))
+        {
+            return InvalidPayload("The group must have a change id and at least one snapshot.");
+        }
+
+        if (!IsOwnedBy(change.UserIdentifier, User.GetRequiredSignedInUserId()))
         {
             return Forbidden();
         }
 
-        request.Body.Position = 0;
-        return await UpdateCore(request);
+        await _sessions.AppendSent(eventId, change, HttpContext.RequestAborted);
+        return Ok();
     }
 
     [HttpDelete("user-sessions/{id:int}")]
@@ -109,8 +134,8 @@ public class UserSessionController : CrudControllerBase<NoTimingUserSessionModel
 
         var userId = User.GetRequiredSignedInUserId();
 
-        var stored = await Repository.Read(id);
-        if (stored is not null && !IsOwnedBy(stored.UserIdentifier, userId))
+        // A session has its owner's id, so the id alone tells whose it is.
+        if (id != userId)
         {
             return Forbidden();
         }

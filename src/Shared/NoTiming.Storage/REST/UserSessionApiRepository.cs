@@ -21,6 +21,38 @@ public class UserSessionApiRepository
         await HandleRequest<Result.Empty>(Client.Delete($"{Endpoint}/{item.EventId}/{item.Id}"));
     }
 
+    public async Task<SnapshotSaveResultModel> SaveSnapshot(
+        int eventId,
+        SnapshotSaveModel change,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var endpoint = $"{Endpoint}/{eventId}/snapshots/{change.Snapshot.Number}";
+        return (
+            await HandleRequest<SnapshotSaveResultModel>(Client.Patch(endpoint, change, cancellationToken))
+        )!;
+    }
+
+    public Task<SnapshotModel?> RemoveSnapshot(
+        int eventId,
+        SnapshotRemovalModel change,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var endpoint = $"{Endpoint}/{eventId}/snapshots/{change.Number}";
+        return HandleRequest<SnapshotModel>(Client.Delete(endpoint, change, cancellationToken));
+    }
+
+    public async Task AppendSent(
+        int eventId,
+        SentSnapshotsModel change,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var endpoint = $"{Endpoint}/{eventId}/snapshot-history";
+        await HandleRequest<Result.Empty>(Client.Post(endpoint, change, cancellationToken));
+    }
+
     public async Task<NoTimingUserSessionModel?> ReadByUserIdentifier(string userIdentifier)
     {
         if (string.IsNullOrWhiteSpace(userIdentifier))

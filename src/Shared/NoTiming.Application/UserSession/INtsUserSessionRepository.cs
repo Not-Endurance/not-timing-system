@@ -1,14 +1,28 @@
 using NC.Application.Authentication.Abstractions;
-using NC.Application.CRUD.Ports;
-using NoTiming.Application.Contracts.Watcher;
 using NoTiming.Application.Contracts.Watcher.Models;
 
 namespace NoTiming.Application.UserSession;
 
-public interface INoTimingUserSessionRepository
-    : IRepository<NoTimingUserSessionModel>,
-        INUserSessionRepository<NoTimingUserSessionModel>
+/// <summary>
+/// What a person keeps for one event: the numbers they selected for a snapshot, with the times captured so far, and the
+/// snapshots they sent. Each write changes only the part it names, and the first one creates the session, so devices of
+/// the same person never overwrite each other.
+/// </summary>
+public interface INoTimingUserSessionRepository : INUserSessionRepository<NoTimingUserSessionModel>
 {
     Task<NoTimingUserSessionModel?> ReadByUserIdentifier(string userIdentifier, int eventId);
-    new Task Delete(NoTimingUserSessionModel item);
+    Task<SnapshotSaveResultModel> SaveSnapshot(
+        int eventId,
+        SnapshotSaveModel change,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>Returns what is still stored for the number, when another device captured a time for it meanwhile.</summary>
+    Task<SnapshotModel?> RemoveSnapshot(
+        int eventId,
+        SnapshotRemovalModel change,
+        CancellationToken cancellationToken = default
+    );
+    Task AppendSent(int eventId, SentSnapshotsModel change, CancellationToken cancellationToken = default);
+    Task Delete(NoTimingUserSessionModel item);
 }

@@ -1464,4 +1464,16 @@
   <data name="Reinspection_heart_rate_short_string" xml:space="preserve">
     <value>RHR</value>
   </data>
+  <data name="This_device_could_not_keep_a_copy_Do_not_close_the_page_until_it_is_saved_string" xml:space="preserve">
+    <value>This device could not keep a copy of the time. Do not close the page until it is saved.</value>
+  </data>
+  <data name="The_server_refused_to_save__It_is_kept_on_this_device_string" xml:space="preserve">
+    <value>The server refused to save {0}. It is kept on this device.</value>
+  </data>
+  <data name="Number__was_captured_twice_at__and__The_earlier_time_is_kept_string" xml:space="preserve">
+    <value>#{0} was captured twice, at {1} and {2}. The earlier time is kept.</value>
+  </data>
+  <data name="Times_not_saved_yet__string" xml:space="preserve">
+    <value>Times not saved yet: {0}</value>
+  </data>
 </root>

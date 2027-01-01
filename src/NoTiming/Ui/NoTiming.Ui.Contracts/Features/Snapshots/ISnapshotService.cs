@@ -12,6 +12,9 @@ public interface ISnapshotService : IStatefulService
     IReadOnlyList<Participation> ParticipationsToSnapshot { get; }
     IReadOnlyList<Snapshot> Snapshots { get; }
     IReadOnlyList<SnapshotGroup> History { get; }
+
+    /// <summary>How many of the captured times are only on this device so far.</summary>
+    int UnsavedCount { get; }
     Task<bool> Publish(SnapshotType snapshotType);
     Task RePublish(SnapshotGroup snapshotGroup, SnapshotType snapshotType);
     void Capture(Snapshot snapshot);

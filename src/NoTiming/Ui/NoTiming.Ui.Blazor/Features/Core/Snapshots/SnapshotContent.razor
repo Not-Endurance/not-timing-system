@@ -13,6 +13,13 @@
     <Main>
         <MudStack Spacing="4">
 
+            @if (SnapshotService.UnsavedCount > 0)
+            {
+                <MudAlert Severity="Severity.Warning" Dense>
+                    @string.Format(Times_not_saved_yet__string, SnapshotService.UnsavedCount)
+                </MudAlert>
+            }
+
             <MudHidden Breakpoint="Breakpoint.SmAndDown">
                 <SnapshotComponent Snapshots="@Snapshots" />
             </MudHidden>

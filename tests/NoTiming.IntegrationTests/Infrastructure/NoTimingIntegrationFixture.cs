@@ -56,6 +56,8 @@ public sealed class NoTimingIntegrationFixture : IAsyncLifetime
         var paths = RepositoryPaths.Discover();
         _mongo = new MongoDbBuilder().WithImage("mongo:6.0").Build();
         await _mongo.StartAsync();
+        // The app relies on an index that a migration adds.
+        await MigrateMongo.UpAsync(paths, _mongo.GetConnectionString());
 
         _noTiming = new NoTimingProcess(paths, PortAllocator.GetFreeTcpPort(), _mongo.GetConnectionString());
         await _noTiming.Start();
