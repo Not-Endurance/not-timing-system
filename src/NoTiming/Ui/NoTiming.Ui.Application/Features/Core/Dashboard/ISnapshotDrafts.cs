@@ -1,4 +1,5 @@
 using NC.Observables;
+using NoTiming.Domain.Objects;
 using NoTiming.Domain.Watcher;
 
 namespace NoTiming.Ui.Application.Features.Core.Dashboard;
@@ -23,13 +24,18 @@ public interface ISnapshotDrafts : IObservable
     /// </summary>
     Task Load(int eventId);
 
-    /// <summary>Selects a number, or sets its time.</summary>
-    void Save(Snapshot snapshot);
-    void Remove(Snapshot snapshot);
+    /// <summary>
+    /// Selects a number, or sets its time. It replaces only the time the person saw, so a time that arrived from another
+    /// device meanwhile is not overwritten.
+    /// </summary>
+    void Save(Snapshot snapshot, Timestamp? seen);
 
-    /// <summary>Moves recorded times to the history.</summary>
-    void MarkSent(SnapshotGroup group);
+    /// <summary>Removes a number, if its time is still the one in the snapshot the person saw.</summary>
+    void Remove(Snapshot seen);
 
-    /// <summary>Leaves the event. Unsaved changes stay in the browser until the event is loaded again.</summary>
+    /// <summary>Moves recorded times to the history of the event they were sent for, also when it isn't shown any more.</summary>
+    void MarkSent(int eventId, SnapshotGroup group);
+
+    /// <summary>Leaves the event. Its unsaved changes are still sent.</summary>
     void Clear();
 }

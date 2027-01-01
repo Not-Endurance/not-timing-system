@@ -11,30 +11,51 @@ public class SnapshotSaveModel
     public SnapshotModel Snapshot { get; set; } = default!;
     public string? ReplacedTimestamp { get; set; }
 
+    /// <summary>Tells a repeat from a new change.</summary>
+    public string ChangeId { get; set; } = "";
+
     /// <summary>
     /// What is stored after this change. A captured time is never replaced by a selection without one. When two devices
-    /// captured the same number, the earlier time is kept and the other is returned as discarded.
+    /// captured the same number, the earlier time is kept and the other is returned as discarded. A change that was
+    /// applied before returns the stored snapshot itself.
     /// </summary>
     public SnapshotSaveResultModel Resolve(SnapshotModel? stored)
     {
+        if (ChangeId != "" && stored?.AppliedChanges.FirstOrDefault(x => x.Id == ChangeId) is { } applied)
+        {
+            return new SnapshotSaveResultModel { Stored = stored, DiscardedTimestamp = applied.DiscardedTimestamp };
+        }
+
+        var (kept, discarded) = Choose(stored);
+        var result = kept.Copy();
+        result.AppliedChanges =
+        [
+            .. stored?.AppliedChanges ?? [],
+            new AppliedSnapshotChangeModel { Id = ChangeId, DiscardedTimestamp = discarded },
+        ];
+        return new SnapshotSaveResultModel { Stored = result, DiscardedTimestamp = discarded };
+    }
+
+    (SnapshotModel Kept, string? Discarded) Choose(SnapshotModel? stored)
+    {
         if (stored?.Timestamp == null || stored.Timestamp == Snapshot.Timestamp)
         {
-            return new SnapshotSaveResultModel { Stored = Snapshot };
+            return (Snapshot, null);
         }
 
         if (Snapshot.Timestamp == null)
         {
-            return new SnapshotSaveResultModel { Stored = stored };
+            return (stored, null);
         }
 
         if (stored.Timestamp == ReplacedTimestamp)
         {
-            return new SnapshotSaveResultModel { Stored = Snapshot };
+            return (Snapshot, null);
         }
 
         // Times are stored as HH:mm:ss, so the order of the text is the order of the times.
         return string.CompareOrdinal(stored.Timestamp, Snapshot.Timestamp) < 0
-            ? new SnapshotSaveResultModel { Stored = stored, DiscardedTimestamp = Snapshot.Timestamp }
-            : new SnapshotSaveResultModel { Stored = Snapshot, DiscardedTimestamp = stored.Timestamp };
+            ? (stored, Snapshot.Timestamp)
+            : (Snapshot, stored.Timestamp);
     }
 }

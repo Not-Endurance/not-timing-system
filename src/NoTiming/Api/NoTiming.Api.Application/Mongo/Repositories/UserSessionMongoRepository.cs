@@ -107,7 +107,7 @@ public class UserSessionMongoRepository
                 continue;
             }
 
-            if (stored.Timestamp == result.Stored.Timestamp)
+            if (ReferenceEquals(result.Stored, stored))
             {
                 return result;
             }

@@ -23,9 +23,12 @@ public class DashboardContentBehind : NStatefulComponent
     IVetGateAccess VetGateAccess { get; set; } = default!;
 
     [Inject]
-    protected IWatchlist Watchlist { get; set; } = default!;
+    IWatchlist Watchlist { get; set; } = default!;
 
     protected bool CanRecordVetGate => VetGateAccess.CanRecordVetGate;
+    protected bool CanWatch => Watchlist.CanWatch;
+    protected bool IsSelectedWatched => Selected != null && Watchlist.IsWatched(Selected.Id);
+    protected IReadOnlyList<Participation> Watched => Watchlist.Watched;
     protected IReadOnlyList<int> Recent => Context.RecentlyChanged;
 
     protected Participation? Selected

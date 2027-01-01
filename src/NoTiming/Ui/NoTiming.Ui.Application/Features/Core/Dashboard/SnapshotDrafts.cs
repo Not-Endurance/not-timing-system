@@ -12,6 +12,7 @@ using NC.Notify;
 using NC.Serialization.JSON;
 using NoTiming.Application.Contracts.Watcher.Models;
 using NoTiming.Application.UserSession;
+using NoTiming.Domain.Objects;
 using NoTiming.Domain.Watcher;
 
 namespace NoTiming.Ui.Application.Features.Core.Dashboard;
@@ -90,6 +91,15 @@ public sealed class SnapshotDrafts : ISnapshotDrafts, IScoped, IDisposable
 
             await ResolveUser();
             await RestoreFromBrowser(eventId);
+            lock (_state)
+            {
+                // The reason may be gone, for example when another person was signed in for a moment.
+                foreach (var change in _unsaved.Where(x => x.EventId == eventId))
+                {
+                    change.IsRefused = false;
+                }
+            }
+
             Show();
             await ReadStored();
         }
@@ -101,55 +111,58 @@ public sealed class SnapshotDrafts : ISnapshotDrafts, IScoped, IDisposable
         RequestSend();
     }
 
-    public void Save(Snapshot snapshot)
+    public void Save(Snapshot snapshot, Timestamp? seen)
     {
         GuardHelper.ThrowIfDefault(snapshot);
-        var current = Selections.FirstOrDefault(x => x.Number == snapshot.Number);
+        var eventId = GetLoadedEvent();
+        var corrected = TakeRefused(eventId, snapshot.Number, seen?.ToString());
         Add(
+            eventId,
             new UnsavedSnapshotChange
             {
                 Save = new SnapshotSaveModel
                 {
                     Snapshot = SnapshotModel.MapFrom(snapshot),
-                    ReplacedTimestamp = current?.Timestamp?.ToString(),
+                    ReplacedTimestamp = GetTimeBefore(corrected, seen),
                 },
+                Corrected = corrected,
             }
         );
     }
 
-    public void Remove(Snapshot snapshot)
+    public void Remove(Snapshot seen)
     {
-        GuardHelper.ThrowIfDefault(snapshot);
-        var current = Selections.FirstOrDefault(x => x.Number == snapshot.Number);
-        if (current == null)
-        {
-            return;
-        }
-
-        DropRefused(snapshot.Number);
+        GuardHelper.ThrowIfDefault(seen);
+        var eventId = GetLoadedEvent();
+        var corrected = TakeRefused(eventId, seen.Number, seen.Timestamp?.ToString());
         Add(
+            eventId,
             new UnsavedSnapshotChange
             {
                 Removal = new SnapshotRemovalModel
                 {
-                    Number = current.Number,
-                    Timestamp = current.Timestamp?.ToString(),
+                    Number = seen.Number,
+                    Timestamp = GetTimeBefore(corrected, seen.Timestamp),
                 },
+                Corrected = corrected,
             }
         );
     }
 
-    public void MarkSent(SnapshotGroup group)
+    public void MarkSent(int eventId, SnapshotGroup group)
     {
         GuardHelper.ThrowIfDefault(group);
         var model = SnapshotGroupModel.MapFrom(group);
         model.ChangeId = Guid.NewGuid().ToString("N");
         lock (_state)
         {
-            _groups[model] = group;
+            if (eventId == _eventId)
+            {
+                _groups[model] = group;
+            }
         }
 
-        Add(new UnsavedSnapshotChange { Sent = new SentSnapshotsModel { Group = model } });
+        Add(eventId, new UnsavedSnapshotChange { Sent = new SentSnapshotsModel { Group = model } });
     }
 
     public void Clear()
@@ -159,7 +172,6 @@ public sealed class SnapshotDrafts : ISnapshotDrafts, IScoped, IDisposable
             _eventId = null;
             _stored = new NoTimingUserSessionStateModel();
             _isStoredStale = false;
-            _unsaved.RemoveAll(x => x.IsInBrowser);
         }
 
         Show();
@@ -174,13 +186,17 @@ public sealed class SnapshotDrafts : ISnapshotDrafts, IScoped, IDisposable
         }
     }
 
-    void Add(UnsavedSnapshotChange change)
+    void Add(int eventId, UnsavedSnapshotChange change)
     {
         lock (_state)
         {
-            GuardHelper.ThrowIfDefault(_eventId, "Cannot change snapshots before selecting an event.");
-            change.EventId = _eventId.Value;
+            change.EventId = eventId;
             change.Id = NextChangeId();
+            if (change.Save != null)
+            {
+                change.Save.ChangeId = change.Id;
+            }
+
             if (_userIdentifier != null)
             {
                 change.SetUser(_userIdentifier);
@@ -195,7 +211,11 @@ public sealed class SnapshotDrafts : ISnapshotDrafts, IScoped, IDisposable
 
     async Task KeepAndSend(UnsavedSnapshotChange change)
     {
-        if (!await KeepInBrowser(change) && !_hasWarnedAboutBrowser)
+        if (await KeepInBrowser(change))
+        {
+            await ClearInBrowser(change.Corrected);
+        }
+        else if (!_hasWarnedAboutBrowser)
         {
             _hasWarnedAboutBrowser = true;
             _notifier.Warn(This_device_could_not_keep_a_copy_Do_not_close_the_page_until_it_is_saved_string);
@@ -320,6 +340,11 @@ public sealed class SnapshotDrafts : ISnapshotDrafts, IScoped, IDisposable
             return false;
         }
 
+        // A change that was refused before this one was made on top of it would undo it.
+        var corrected =
+            change.Save == null
+                ? []
+                : TakeRefused(change.EventId, change.Save.Snapshot.Number, change.Save.ReplacedTimestamp);
         lock (_state)
         {
             _unsaved.Remove(change);
@@ -329,7 +354,7 @@ public sealed class SnapshotDrafts : ISnapshotDrafts, IScoped, IDisposable
             }
         }
 
-        await _browser.Clear(BrowserKey(change));
+        await ClearInBrowser([.. corrected, .. change.Corrected, change]);
         Show();
 
         if (saved?.DiscardedTimestamp != null)
@@ -375,18 +400,52 @@ public sealed class SnapshotDrafts : ISnapshotDrafts, IScoped, IDisposable
         return string.Join(", ", numbers.Select(x => $"#{x}"));
     }
 
-    void DropRefused(int number)
+    int GetLoadedEvent()
     {
-        List<UnsavedSnapshotChange> dropped;
         lock (_state)
         {
-            dropped = _unsaved.Where(x => x.IsRefused && x.Save?.Snapshot.Number == number).ToList();
-            _unsaved.RemoveAll(dropped.Contains);
+            GuardHelper.ThrowIfDefault(_eventId, "Cannot change snapshots before selecting an event.");
+            return _eventId.Value;
+        }
+    }
+
+    /// <summary>Takes out the refused changes that led to the time the person saw, the latest one first.</summary>
+    List<UnsavedSnapshotChange> TakeRefused(int eventId, int number, string? seen)
+    {
+        var taken = new List<UnsavedSnapshotChange>();
+        lock (_state)
+        {
+            while (
+                _unsaved.LastOrDefault(x =>
+                    x.IsRefused
+                    && x.EventId == eventId
+                    && x.UserIdentifier == _userIdentifier
+                    && x.Save?.Snapshot.Number == number
+                    && x.Save.Snapshot.Timestamp == seen
+                )
+                is { } refused
+            )
+            {
+                _unsaved.Remove(refused);
+                taken.Add(refused);
+                seen = refused.Save!.ReplacedTimestamp;
+            }
         }
 
-        foreach (var change in dropped)
+        return taken;
+    }
+
+    /// <summary>The time the server knows: the one the person saw, or the one before the refused changes.</summary>
+    static string? GetTimeBefore(List<UnsavedSnapshotChange> refused, Timestamp? seen)
+    {
+        return refused.Count == 0 ? seen?.ToString() : refused[^1].Save!.ReplacedTimestamp;
+    }
+
+    async Task ClearInBrowser(IReadOnlyList<UnsavedSnapshotChange> changes)
+    {
+        foreach (var change in changes)
         {
-            _ = _browser.Clear(BrowserKey(change));
+            await _browser.Clear(BrowserKey(change));
         }
     }
 

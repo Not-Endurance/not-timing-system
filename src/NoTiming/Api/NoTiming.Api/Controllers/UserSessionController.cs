@@ -139,25 +139,6 @@ public class UserSessionController : CrudControllerBase<NoTimingUserSessionModel
         return Ok();
     }
 
-    [HttpDelete("user-sessions/{id:int}")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var request = Request;
-        using var activity = StartFunctionActivity(nameof(Delete));
-        TagRequest(request);
-        LogInformation(request, nameof(Delete));
-
-        var userId = User.GetRequiredSignedInUserId();
-
-        var stored = await Repository.Read(id);
-        if (stored is not null && !IsOwnedBy(stored.UserIdentifier, userId))
-        {
-            return Forbidden();
-        }
-
-        return await DeleteCore(id);
-    }
-
     [HttpDelete("user-sessions/{eventId:int}/{id:int}")]
     public async Task<IActionResult> DeleteForEvent(int eventId, int id)
     {

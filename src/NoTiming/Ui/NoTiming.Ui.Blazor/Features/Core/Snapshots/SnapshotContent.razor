@@ -17,8 +17,8 @@
             <MudText Typo="Typo.body2"
                      Color="Color.Warning"
                      role="status"
-                     Style="@(SnapshotService.UnsavedCount > 0 ? null : "visibility: hidden")">
-                <strong>@string.Format(Times_not_saved_yet__string, SnapshotService.UnsavedCount)</strong>
+                     Style="@(UnsavedCount > 0 ? null : "visibility: hidden")">
+                <strong>@string.Format(Times_not_saved_yet__string, UnsavedCount)</strong>
             </MudText>
 
             <MudHidden Breakpoint="Breakpoint.SmAndDown">

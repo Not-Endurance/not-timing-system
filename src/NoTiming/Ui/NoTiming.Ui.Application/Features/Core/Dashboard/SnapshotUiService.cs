@@ -113,7 +113,8 @@ public class SnapshotUiService
                 participation.Combination.Athlete.Name,
                 participation.Combination.Athlete.NameEnglish,
                 englishNames: participation.Competition.EnglishNames
-            )
+            ),
+            seen: null
         );
     }
 
@@ -131,9 +132,12 @@ public class SnapshotUiService
             return [];
         }
 
+        // The person may open another event before the answer arrives.
+        GuardHelper.ThrowIfDefault(_socketContext.Event);
+        var eventId = _socketContext.Event.Id;
         var outcome = await _participations.ApplySnapshots(new SnapshotGroup(readySnapshots, snapshotType));
         var refused = outcome.Entries.Where(x => x.IsRefused).ToDictionary(x => x.Number);
-        foreach (var snapshot in readySnapshots)
+        foreach (var snapshot in readySnapshots.Where(_ => _socketContext.Event?.Id == eventId))
         {
             _refusals.Remove(snapshot.Number);
             if (refused.TryGetValue(snapshot.Number, out var refusal))
@@ -149,7 +153,7 @@ public class SnapshotUiService
             .ToList();
         if (recorded.Count > 0)
         {
-            _drafts.MarkSent(new SnapshotGroup(recorded, snapshotType));
+            _drafts.MarkSent(eventId, new SnapshotGroup(recorded, snapshotType));
         }
 
         EmitChanged();
@@ -185,7 +189,8 @@ public class SnapshotUiService
         }
 
         _drafts.Save(
-            new Snapshot(selected.Number, selected.Name, selected.NameEnglish, timestamp, selected.EnglishNames)
+            new Snapshot(selected.Number, selected.Name, selected.NameEnglish, timestamp, selected.EnglishNames),
+            snapshot.Timestamp
         );
     }
 

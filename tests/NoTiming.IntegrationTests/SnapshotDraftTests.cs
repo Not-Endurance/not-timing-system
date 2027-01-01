@@ -222,6 +222,39 @@ public sealed class SnapshotDraftTests : IClassFixture<NoTimingIntegrationFixtur
     }
 
     [Fact]
+    public async Task SaveSnapshot_WhenTheAnswerWasLostAndItIsRepeated_ShouldKeepTheCorrectionMadeMeanwhile()
+    {
+        using var api = new NoTimingApiDriver(_fixture);
+        var (_, userId) = await Seed(api, 7113, 71);
+        await using var ui = new UiDriver(
+            _fixture.NoTimingBaseUrl,
+            await _fixture.SignInAsync(OFFICIAL),
+            "RepeatedSave"
+        );
+        var sessions = ui.GetRequiredService<INoTimingUserSessionRepository>();
+        var capture = Change("capture", "11:00:05", replaced: null);
+        await sessions.SaveSnapshot(7113, Change("other-device", "11:00:09", replaced: null));
+        await sessions.SaveSnapshot(7113, capture);
+        await sessions.SaveSnapshot(7113, Change("correction", "11:00:07", replaced: "11:00:05"));
+
+        var repeated = await sessions.SaveSnapshot(7113, capture);
+
+        Assert.Equal(("11:00:07", "11:00:09"), (repeated.Stored.Timestamp, repeated.DiscardedTimestamp));
+        await WaitForStored(api, userId, 7113, ("71", "11:00:07"));
+
+        SnapshotSaveModel Change(string id, string time, string? replaced)
+        {
+            return new SnapshotSaveModel
+            {
+                ChangeId = id,
+                UserIdentifier = userId,
+                Snapshot = new SnapshotModel { Number = 71, Name = "Rider", Timestamp = time },
+                ReplacedTimestamp = replaced,
+            };
+        }
+    }
+
+    [Fact]
     public async Task SaveSnapshot_WhenSomeoneElseIsSignedInByNow_ShouldBeRefused()
     {
         using var api = new NoTimingApiDriver(_fixture);

@@ -23,6 +23,10 @@ internal sealed class UnsavedSnapshotChange
     [JsonIgnore]
     public bool IsInBrowser { get; set; }
 
+    /// <summary>The refused changes that this one corrects. Their copies leave the browser once this one is safe.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<UnsavedSnapshotChange> Corrected { get; set; } = [];
+
     public void ApplyTo(NoTimingUserSessionStateModel state)
     {
         if (Save != null)

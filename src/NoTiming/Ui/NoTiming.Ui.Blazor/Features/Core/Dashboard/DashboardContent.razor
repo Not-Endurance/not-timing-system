@@ -12,24 +12,22 @@
 <NContent Title="@Dashboard_string" IsEmpty="!Participations.Any()">
     <Main>
         <MudStack AlignItems="AlignItems.Stretch">
-            @if (Watchlist.Watched.Count > 0)
+            @if (Watched.Count > 0)
             {
-                <WatchedParticipations Participations="@Watchlist.Watched" OnStopWatchingSafe="ToggleWatch" />
+                <WatchedParticipations Participations="@Watched" OnStopWatchingSafe="ToggleWatch" />
             }
 
             @if (Selected != null)
             {
-                @if (Watchlist.CanWatch)
+                @if (CanWatch)
                 {
-                    var isWatched = Watchlist.IsWatched(Selected.Id);
-
                     <MudButton Variant="Variant.Text"
                                Color="Color.Primary"
                                Size="Size.Small"
-                               StartIcon="@(isWatched ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                               StartIcon="@(IsSelectedWatched ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
                                OnClick="() => ToggleWatch(Selected.Id)"
                                Style="align-self: flex-end;">
-                        @(isWatched ? Stop_watching_string : Watch_string)
+                        @(IsSelectedWatched ? Stop_watching_string : Watch_string)
                     </MudButton>
                 }
 

@@ -4,9 +4,9 @@ using NoTiming.Application.Contracts.Watcher.Models;
 namespace NoTiming.Application.UserSession;
 
 /// <summary>
-/// What a person keeps for one event: the numbers they selected for a snapshot, with the times captured so far, and the
-/// snapshots they sent, and the participations they watch. Each write changes only the part it names, and the first one creates the session, so devices of
-/// the same person never overwrite each other.
+/// What a person keeps for one event: the numbers they selected for a snapshot, with the times captured so far, the
+/// snapshots they sent, and the participations they watch. Each write changes only the part it names, and the first one
+/// creates the session, so devices of the same person never overwrite each other.
 /// </summary>
 public interface INoTimingUserSessionRepository : INUserSessionRepository<NoTimingUserSessionModel>
 {
