@@ -32,13 +32,13 @@ public sealed class WatchlistTests : IClassFixture<NoTimingIntegrationFixture>
         var (@event, _) = await Seed(api, 7201, 13, 11, 12);
         await using (var ui = await Open(@event))
         {
-            await ui.GetRequiredService<IWatchlist>().Toggle(IdOf(7201, 13));
-            await ui.GetRequiredService<IWatchlist>().Toggle(IdOf(7201, 11));
+            await ui.GetRequiredService<IWatchlistService>().Toggle(IdOf(7201, 13));
+            await ui.GetRequiredService<IWatchlistService>().Toggle(IdOf(7201, 11));
         }
 
         await using var reopened = await Open(@event);
 
-        var watchlist = reopened.GetRequiredService<IWatchlist>();
+        var watchlist = reopened.GetRequiredService<IWatchlistService>();
         Assert.True(watchlist.CanWatch);
         Assert.Equal([11, 13], watchlist.Watched.Select(x => x.Combination.Number));
     }
@@ -49,7 +49,7 @@ public sealed class WatchlistTests : IClassFixture<NoTimingIntegrationFixture>
         using var api = new NoTimingApiDriver(_fixture);
         var (@event, _) = await Seed(api, 7202, 11, 12);
         await using var ui = await Open(@event);
-        var watchlist = ui.GetRequiredService<IWatchlist>();
+        var watchlist = ui.GetRequiredService<IWatchlistService>();
         await watchlist.Toggle(IdOf(7202, 11));
         await watchlist.Toggle(IdOf(7202, 12));
 
@@ -74,10 +74,10 @@ public sealed class WatchlistTests : IClassFixture<NoTimingIntegrationFixture>
         {
             foreach (var number in numbers)
             {
-                await watching.GetRequiredService<IWatchlist>().Toggle(IdOf(7203, number));
+                await watching.GetRequiredService<IWatchlistService>().Toggle(IdOf(7203, number));
             }
 
-            await watching.GetRequiredService<IWatchlist>().Toggle(IdOf(7203, 11));
+            await watching.GetRequiredService<IWatchlistService>().Toggle(IdOf(7203, 11));
         });
         foreach (var number in numbers)
         {
@@ -104,7 +104,7 @@ public sealed class WatchlistTests : IClassFixture<NoTimingIntegrationFixture>
         var (first, _) = await Seed(api, 7204, 11);
         var (second, _) = await Seed(api, 7205, 11);
         await using var ui = await Open(first);
-        var watchlist = ui.GetRequiredService<IWatchlist>();
+        var watchlist = ui.GetRequiredService<IWatchlistService>();
         await watchlist.Toggle(IdOf(7204, 11));
 
         await ui.Connect(second);
@@ -121,7 +121,7 @@ public sealed class WatchlistTests : IClassFixture<NoTimingIntegrationFixture>
         using var api = new NoTimingApiDriver(_fixture);
         var (@event, _) = await Seed(api, 7206, 11);
         await using var ui = await Open(@event);
-        var watchlist = ui.GetRequiredService<IWatchlist>();
+        var watchlist = ui.GetRequiredService<IWatchlistService>();
         await watchlist.Toggle(IdOf(7206, 11));
 
         await ui.Disconnect();
@@ -136,7 +136,7 @@ public sealed class WatchlistTests : IClassFixture<NoTimingIntegrationFixture>
         using var api = new NoTimingApiDriver(_fixture);
         var (@event, _) = await Seed(api, 7212, 11);
         await using var ui = await Open(@event);
-        await ui.GetRequiredService<IWatchlist>().Toggle(IdOf(7212, 11));
+        await ui.GetRequiredService<IWatchlistService>().Toggle(IdOf(7212, 11));
 
         await api.ResetEvent(7212);
 
@@ -151,7 +151,7 @@ public sealed class WatchlistTests : IClassFixture<NoTimingIntegrationFixture>
         await api.Create(IntegrationPayloadFactory.Official(7207, userId, id: 16207));
         await using var ui = await Open(@event);
         await using var official = await Open(@event);
-        var watchlist = ui.GetRequiredService<IWatchlist>();
+        var watchlist = ui.GetRequiredService<IWatchlistService>();
         await watchlist.Toggle(IdOf(7207, 11));
 
         await official.Publish(
@@ -170,7 +170,7 @@ public sealed class WatchlistTests : IClassFixture<NoTimingIntegrationFixture>
         using var api = new NoTimingApiDriver(_fixture);
         var (@event, _) = await Seed(api, 7208, 11);
         await using var visitor = await Open(@event, isSignedIn: false);
-        var watchlist = visitor.GetRequiredService<IWatchlist>();
+        var watchlist = visitor.GetRequiredService<IWatchlistService>();
 
         await watchlist.Toggle(IdOf(7208, 11));
 
@@ -241,7 +241,7 @@ public sealed class WatchlistTests : IClassFixture<NoTimingIntegrationFixture>
         await ui.Start();
         await ui.Connect(@event);
         await ui.GetRequiredService<IDashboardParticipations>().Load();
-        await ui.GetRequiredService<IWatchlist>().Load();
+        await ui.GetRequiredService<IWatchlistService>().Load();
         return ui;
     }
 

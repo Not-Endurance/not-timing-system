@@ -10,9 +10,9 @@ using NoTiming.Ui.Contracts.Features.Dashboard;
 namespace NoTiming.Ui.Application.Features.Core.Dashboard;
 
 /// <summary>Keeps only the ids of the watched participations. The participations come from the realtime cache.</summary>
-public class Watchlist
+public class WatchlistService
     : NStatefulService,
-        IWatchlist,
+        IWatchlistService,
         INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
         INotificationHandler<EventDisconnected>,
@@ -24,7 +24,7 @@ public class Watchlist
     readonly SemaphoreSlim _gate = new(1, 1);
     HashSet<int> _watchedIds = [];
 
-    public Watchlist(IUiUserSession session, ChangeListener<Participation> changes)
+    public WatchlistService(IUiUserSession session, ChangeListener<Participation> changes)
     {
         _session = session;
         _changes = changes;

@@ -23,12 +23,12 @@ public class DashboardContentBehind : NStatefulComponent
     IVetGateAccess VetGateAccess { get; set; } = default!;
 
     [Inject]
-    IWatchlist Watchlist { get; set; } = default!;
+    IWatchlistService WatchlistService { get; set; } = default!;
 
     protected bool CanRecordVetGate => VetGateAccess.CanRecordVetGate;
-    protected bool CanWatch => Watchlist.CanWatch;
-    protected bool IsSelectedWatched => Selected != null && Watchlist.IsWatched(Selected.Id);
-    protected IReadOnlyList<Participation> Watched => Watchlist.Watched;
+    protected bool CanWatch => WatchlistService.CanWatch;
+    protected bool IsSelectedWatched => Selected != null && WatchlistService.IsWatched(Selected.Id);
+    protected IReadOnlyList<Participation> Watched => WatchlistService.Watched;
     protected IReadOnlyList<int> Recent => Context.RecentlyChanged;
 
     protected Participation? Selected
@@ -43,7 +43,7 @@ public class DashboardContentBehind : NStatefulComponent
     {
         await Observe(Context);
         await Observe(DashboardParticipations);
-        await Observe(Watchlist);
+        await Observe(WatchlistService);
         await Observe(VetGateAccess);
     }
 
@@ -59,7 +59,7 @@ public class DashboardContentBehind : NStatefulComponent
     {
         try
         {
-            await Watchlist.Toggle(participationId);
+            await WatchlistService.Toggle(participationId);
         }
         catch (Exception ex)
         {

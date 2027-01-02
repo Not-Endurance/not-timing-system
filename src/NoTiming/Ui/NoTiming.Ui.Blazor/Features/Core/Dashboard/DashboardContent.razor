@@ -14,7 +14,7 @@
         <MudStack AlignItems="AlignItems.Stretch">
             @if (Watched.Count > 0)
             {
-                <WatchedParticipations Participations="@Watched" OnStopWatchingSafe="ToggleWatch" />
+                <Watchlist Participations="@Watched" OnStopWatchingSafe="ToggleWatch" />
             }
 
             @if (Selected != null)

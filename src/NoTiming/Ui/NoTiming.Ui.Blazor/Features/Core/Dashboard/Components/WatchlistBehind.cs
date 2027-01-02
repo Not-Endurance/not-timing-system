@@ -4,7 +4,7 @@ using NoTiming.Domain.Core.Aggregates;
 namespace NoTiming.Ui.Blazor.Features.Core.Dashboard.Components;
 
 /// <summary>The participations a person watches: one line with the totals for each, and its phases when it is open.</summary>
-public class WatchedParticipationsBehind : NComponent
+public class WatchlistBehind : NComponent
 {
     readonly HashSet<int> _open = [];
 
