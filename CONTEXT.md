@@ -33,6 +33,12 @@ Deployable hosts and the capabilities they are built from.
 - **Cardiac recovery** - the heart rate after the trot minus the one at the last presentation. Not to be confused with CRI, which here is the compulsory re-inspection time.
 - **Veterinary Writer** - an official role that records vet-gate exams and sends no snapshots. Operators, managers, Stewards and the Ground Jury record them too.
 
+## Snapshots and the dashboard
+- **Snapshot** - a time that event staff capture for a start number, sent as an arrival or a presentation. Api answers for each one: recorded, already recorded, or refused with the reason.
+- **Snapshot drafts** - the numbers a person selected, with the times captured so far. A captured time stays there until it is recorded or the person removes it. Changes are kept in the browser until Api confirms them.
+- **Event session** - what a person keeps for one event: their snapshot drafts, the snapshots they sent and their watchlist. There is one per person and event, and each write changes only the part it names. Not to be confused with a sign-in Session.
+- **Watchlist** - the participations a signed-in person follows at the top of the Ui's dashboard.
+
 ## Track record
 - **Track record** - every ride of one athlete or horse in past events, computed from the rankings. Any signed-in user reads it.
 - **Track record subject** - the athlete or horse a track record is about. It is told apart by its id, or by its name when an old event stored the id as 0.

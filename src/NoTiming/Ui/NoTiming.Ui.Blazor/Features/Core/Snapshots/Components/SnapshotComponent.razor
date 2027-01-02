@@ -42,6 +42,11 @@
                 </MudTooltip>
             </MudStack>
 
+            @if (GetRefusalReason(snapshot) is { } reason)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Error" Class="snapshot-refusal">@reason</MudText>
+            }
+
         </TrailingCell>
 
     </NTable>

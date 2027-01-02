@@ -19,6 +19,8 @@ public class SnapshotGroupModel
         };
     }
 
+    /// <summary>Identifies the change that added the group to a history. Groups stored before it existed have none.</summary>
+    public string? ChangeId { get; set; }
     public SnapshotModel[] Entries { get; set; } = [];
     public SnapshotType Type { get; set; }
 
@@ -30,6 +32,11 @@ public class SnapshotGroupModel
 
     public SnapshotGroupModel Copy()
     {
-        return new SnapshotGroupModel { Entries = Entries.Select(entry => entry.Copy()).ToArray(), Type = Type };
+        return new SnapshotGroupModel
+        {
+            ChangeId = ChangeId,
+            Entries = Entries.Select(entry => entry.Copy()).ToArray(),
+            Type = Type,
+        };
     }
 }

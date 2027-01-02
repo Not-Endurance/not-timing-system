@@ -6,15 +6,15 @@ using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Socket;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Events;
-using NoTiming.Ui.Contracts.Features.Performance;
+using NoTiming.Ui.Contracts.Features.Dashboard;
 
-namespace NoTiming.Ui.Application.Features.Core.Performance;
+namespace NoTiming.Ui.Application.Features.Core.Dashboard;
 
 /// <summary>Every participation in the event, read straight from the realtime cache.</summary>
 // TODO: Simplify the participation flow for snapshoting and probably remove this
-public class PerformanceParticipations
+public class DashboardParticipations
     : NStatefulService,
-        IPerformanceParticipations,
+        IDashboardParticipations,
         INotificationHandler<Changed<Participation>>,
         INotificationHandler<EventConnected>,
         INotificationHandler<EventDisconnected>,
@@ -23,7 +23,7 @@ public class PerformanceParticipations
     readonly ChangeListener<Participation> _changes;
     readonly INoTimingSocketContext _socketContext;
 
-    public PerformanceParticipations(ChangeListener<Participation> changes, INoTimingSocketContext socketContext)
+    public DashboardParticipations(ChangeListener<Participation> changes, INoTimingSocketContext socketContext)
     {
         _changes = changes;
         _socketContext = socketContext;

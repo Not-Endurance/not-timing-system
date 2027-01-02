@@ -5,7 +5,6 @@ using NC.Exceptions;
 using NC.Injection;
 using NoTiming.Application.Contracts.Core;
 using NoTiming.Application.Contracts.Socket;
-using NoTiming.Application.UserSession;
 using NoTiming.Domain.Core.Aggregates;
 using NoTiming.Domain.Core.Events;
 using NoTiming.Domain.Enums;
@@ -16,8 +15,9 @@ using NoTiming.Ui.Contracts.Features.Snapshots;
 namespace NoTiming.Ui.Application.Features.Core.Dashboard;
 
 /// <summary>
-/// Snapshot selection for the dashboard. The participations come from the realtime cache, so this service only keeps
-/// the selection itself: the snapshot numbers and their snapshot entries. A participation is never copied here.
+/// Snapshot selection for the dashboard. The participations come from the realtime cache and the selected numbers from
+/// <see cref="ISnapshotDrafts"/>, which keeps the captured times until they are recorded. A participation is never copied
+/// here.
 /// </summary>
 public class SnapshotUiService
     : NStatefulService,
@@ -27,41 +27,55 @@ public class SnapshotUiService
         INotificationHandler<EventDisconnected>,
         IScoped
 {
-    readonly List<SnapshotGroup> _history = [];
     readonly INoTimingSocketContext _socketContext;
     readonly ChangeListener<Participation> _changes;
-    readonly List<int> _selectedNumbers = [];
     readonly IParticipationRepository _participations;
-    readonly object _snapshotSelectionPersistenceLock = new();
-    readonly List<Snapshot> _snapshots = [];
+    readonly ISnapshotDrafts _drafts;
     readonly TimeProvider _time;
-    readonly IUiUserSession _userSessionService;
-    Task _snapshotSelectionPersistence = Task.CompletedTask;
+    readonly Dictionary<int, (string Time, string? Reason)> _refusals = [];
 
     public SnapshotUiService(
         INoTimingSocketContext socketContext,
-        IUiUserSession userSessionService,
+        ISnapshotDrafts drafts,
         IParticipationRepository participations,
         ChangeListener<Participation> changes,
         TimeProvider time
     )
     {
         _socketContext = socketContext;
-        _userSessionService = userSessionService;
+        _drafts = drafts;
         _participations = participations;
         _changes = changes;
         _time = time;
+        Observe(_drafts, EmitChanged);
     }
 
     /// <summary>The in-progress participations that are not selected for a snapshot.</summary>
-    public IReadOnlyList<Participation> Participations =>
-        _changes.Cache.Where(x => IsInProgress(x) && !_selectedNumbers.Contains(x.Combination.Number)).ToList();
+    public IReadOnlyList<Participation> Participations
+    {
+        get
+        {
+            var selected = _drafts.Selections.Select(x => x.Number).ToHashSet();
+            return _changes.Cache.Where(x => IsInProgress(x) && !selected.Contains(x.Combination.Number)).ToList();
+        }
+    }
 
     public IReadOnlyList<Participation> ParticipationsToSnapshot =>
-        _selectedNumbers.Select(FindByNumber).OfType<Participation>().ToList();
+        Snapshots.Select(x => FindByNumber(x.Number)).OfType<Participation>().ToList();
 
-    public IReadOnlyList<Snapshot> Snapshots => _snapshots;
-    public IReadOnlyList<SnapshotGroup> History => _history;
+    /// <summary>
+    /// The selected numbers. A captured time is always here, even if the participation finished or was eliminated meanwhile,
+    /// so that it is never lost without the person knowing.
+    /// </summary>
+    public IReadOnlyList<Snapshot> Snapshots =>
+        _drafts
+            .Selections.Where(x =>
+                x.Timestamp != null || FindByNumber(x.Number) is not { } participation || IsInProgress(participation)
+            )
+            .ToList();
+
+    public IReadOnlyList<SnapshotGroup> History => _drafts.History;
+    public int UnsavedCount => _drafts.UnsavedCount;
 
     protected override async Task<bool> InitializeState()
     {
@@ -70,16 +84,11 @@ public class SnapshotUiService
             return false;
         }
 
+        // The captured times come first, because they have to show even when the participations can't be read.
+        await _drafts.Load(_socketContext.Event.Id);
         await _changes.Reload();
-        var session = await _userSessionService.GetCurrent();
 
-        _selectedNumbers.Clear();
-        _snapshots.Clear();
-        _history.Clear();
-        _history.AddRange(session?.GetSnapshotHistory() ?? []);
-        RestoreSnapshotSelections(session?.GetSnapshotSelections() ?? []);
-
-        return Participations.Any() || _selectedNumbers.Any() || _history.Any();
+        return Participations.Any() || _drafts.Selections.Any() || _drafts.History.Any();
     }
 
     public void Capture(Snapshot snapshot)
@@ -93,62 +102,79 @@ public class SnapshotUiService
         GuardHelper.ThrowIfDefault(participation);
 
         var number = participation.Combination.Number;
-        if (_selectedNumbers.Contains(number))
+        if (_drafts.Selections.Any(x => x.Number == number))
         {
             return;
         }
 
-        _selectedNumbers.Add(number);
-        _snapshots.Add(
+        _drafts.Save(
             new Snapshot(
                 number,
                 participation.Combination.Athlete.Name,
                 participation.Combination.Athlete.NameEnglish,
                 englishNames: participation.Competition.EnglishNames
-            )
+            ),
+            seen: null
         );
-        QueueSnapshotSelectionPersistence();
-        EmitChanged();
     }
 
     public void Remove(Snapshot snapshot)
     {
         GuardHelper.ThrowIfDefault(snapshot);
-
-        if (_snapshots.All(x => x.Number != snapshot.Number))
-        {
-            return;
-        }
-
-        FlushSnapshots([snapshot.Number]);
-        QueueSnapshotSelectionPersistence();
-        EmitChanged();
+        _drafts.Remove(snapshot);
     }
 
-    public async Task<bool> Publish(SnapshotType snapshotType)
+    public async Task<IReadOnlyList<SnapshotEntryOutcome>> Publish(SnapshotType snapshotType)
     {
-        var readySnapshots = _snapshots.Where(x => x.Timestamp != null).ToList();
+        var readySnapshots = Snapshots.Where(x => x.Timestamp != null).ToList();
         if (readySnapshots.Count == 0)
         {
-            return false;
+            return [];
         }
 
-        var snapshotGroup = new SnapshotGroup(readySnapshots, snapshotType);
-        await _participations.ApplySnapshots(snapshotGroup);
-        await DrainSnapshotSelectionPersistence();
-        await _userSessionService.AppendSnapshot(snapshotGroup);
+        // The person may open another event before the answer arrives.
+        GuardHelper.ThrowIfDefault(_socketContext.Event);
+        var eventId = _socketContext.Event.Id;
+        var outcome = await _participations.ApplySnapshots(new SnapshotGroup(readySnapshots, snapshotType));
+        var refused = outcome.Entries.Where(x => x.IsRefused).ToDictionary(x => x.Number);
+        foreach (var snapshot in readySnapshots.Where(_ => _socketContext.Event?.Id == eventId))
+        {
+            _refusals.Remove(snapshot.Number);
+            if (refused.TryGetValue(snapshot.Number, out var refusal))
+            {
+                _refusals[snapshot.Number] = (snapshot.Timestamp!.ToString(), refusal.Reason);
+            }
+        }
 
-        _history.Add(snapshotGroup);
-        FlushSnapshots(readySnapshots.Select(x => x.Number).ToHashSet());
+        // Only an answer moves a time to the history. One without an answer stays selected too.
+        var answered = outcome.Entries.Select(x => x.Number).ToHashSet();
+        var recorded = readySnapshots
+            .Where(x => answered.Contains(x.Number) && !refused.ContainsKey(x.Number))
+            .ToList();
+        if (recorded.Count > 0)
+        {
+            _drafts.MarkSent(eventId, new SnapshotGroup(recorded, snapshotType));
+        }
+
         EmitChanged();
-        return true;
+        return outcome.Entries;
     }
 
-    public async Task RePublish(SnapshotGroup snapshotGroup, SnapshotType snapshotType)
+    public string? GetRefusalReason(Snapshot snapshot)
+    {
+        return _refusals.TryGetValue(snapshot.Number, out var refusal) && refusal.Time == snapshot.Timestamp?.ToString()
+            ? refusal.Reason
+            : null;
+    }
+
+    public async Task<IReadOnlyList<SnapshotEntryOutcome>> RePublish(
+        SnapshotGroup snapshotGroup,
+        SnapshotType snapshotType
+    )
     {
         GuardHelper.ThrowIfDefault(snapshotGroup);
         var snapshotGroupToPublish = new SnapshotGroup(snapshotGroup.Entries, snapshotType);
-        await _participations.ApplySnapshots(snapshotGroupToPublish);
+        return (await _participations.ApplySnapshots(snapshotGroupToPublish)).Entries;
     }
 
     public void UpdateTimestamp(Snapshot snapshot, Timestamp timestamp)
@@ -156,15 +182,16 @@ public class SnapshotUiService
         GuardHelper.ThrowIfDefault(snapshot);
         GuardHelper.ThrowIfDefault(timestamp);
 
-        var existingSnapshot = _snapshots.FirstOrDefault(x => x.Number == snapshot.Number);
-        if (existingSnapshot == null)
+        var selected = _drafts.Selections.FirstOrDefault(x => x.Number == snapshot.Number);
+        if (selected == null)
         {
             return;
         }
 
-        existingSnapshot.Timestamp = timestamp;
-        QueueSnapshotSelectionPersistence();
-        EmitChanged();
+        _drafts.Save(
+            new Snapshot(selected.Number, selected.Name, selected.NameEnglish, timestamp, selected.EnglishNames),
+            snapshot.Timestamp
+        );
     }
 
     public Task Handle(Changed<Participation> notification, CancellationToken cancellationToken)
@@ -181,36 +208,10 @@ public class SnapshotUiService
 
     public Task Handle(EventDisconnected notification, CancellationToken cancellationToken)
     {
-        _selectedNumbers.Clear();
-        _snapshots.Clear();
-        _history.Clear();
+        _refusals.Clear();
+        _drafts.Clear();
         ClearState();
         return Task.CompletedTask;
-    }
-
-    void FlushSnapshots(HashSet<int> participationNumbers)
-    {
-        if (participationNumbers.Count == 0)
-        {
-            return;
-        }
-
-        _selectedNumbers.RemoveAll(participationNumbers.Contains);
-        _snapshots.RemoveAll(x => participationNumbers.Contains(x.Number));
-    }
-
-    void RestoreSnapshotSelections(IReadOnlyList<Snapshot> snapshots)
-    {
-        foreach (var snapshot in snapshots)
-        {
-            if (_selectedNumbers.Contains(snapshot.Number) || FindInProgress(snapshot.Number) is null)
-            {
-                continue;
-            }
-
-            _selectedNumbers.Add(snapshot.Number);
-            _snapshots.Add(CopySnapshot(snapshot));
-        }
     }
 
     Participation? FindByNumber(int number)
@@ -218,87 +219,8 @@ public class SnapshotUiService
         return _changes.Cache.FirstOrDefault(x => x.Combination.Number == number);
     }
 
-    Participation? FindInProgress(int number)
-    {
-        return _changes.Cache.FirstOrDefault(x => x.Combination.Number == number && IsInProgress(x));
-    }
-
     static bool IsInProgress(Participation participation)
     {
         return !participation.IsComplete() && !participation.IsEliminated();
-    }
-
-    void QueueSnapshotSelectionPersistence()
-    {
-        var snapshots = _snapshots.Select(CopySnapshot).ToArray();
-
-        lock (_snapshotSelectionPersistenceLock)
-        {
-            _snapshotSelectionPersistence = PersistSnapshotSelectionsAfter(_snapshotSelectionPersistence, snapshots);
-        }
-    }
-
-    async Task PersistSnapshotSelectionsAfter(Task previous, IReadOnlyCollection<Snapshot> snapshots)
-    {
-        await Task.Yield();
-
-        try
-        {
-            await previous;
-        }
-        catch
-        {
-            // Previous selection persistence is intentionally best effort.
-        }
-
-        try
-        {
-            await _userSessionService.ReplaceSnapshotSelections(snapshots);
-        }
-        catch
-        {
-            // Snapshot selection persistence must not block witness timing flow.
-        }
-    }
-
-    async Task DrainSnapshotSelectionPersistence()
-    {
-        while (true)
-        {
-            var persistence = GetSnapshotSelectionPersistence();
-
-            try
-            {
-                await persistence;
-            }
-            catch
-            {
-                // Background persistence failures are intentionally ignored.
-            }
-
-            if (ReferenceEquals(persistence, GetSnapshotSelectionPersistence()))
-            {
-                return;
-            }
-        }
-    }
-
-    Task GetSnapshotSelectionPersistence()
-    {
-        lock (_snapshotSelectionPersistenceLock)
-        {
-            return _snapshotSelectionPersistence;
-        }
-    }
-
-    static Snapshot CopySnapshot(Snapshot snapshot)
-    {
-        return new Snapshot(
-            snapshot.Number,
-            snapshot.Name,
-            snapshot.NameEnglish,
-            snapshot.Timestamp == null ? null : Timestamp.Copy(snapshot.Timestamp),
-            snapshot.EnglishNames
-        );
     }
 }

@@ -37,3 +37,9 @@
 .snapshot-component ::deep .snapshot-table-compact .snapshot-actions {
     flex-wrap: nowrap;
 }
+
+.snapshot-component ::deep .snapshot-refusal {
+    display: block;
+    max-width: 160px;
+    white-space: normal;
+}

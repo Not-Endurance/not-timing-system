@@ -16,7 +16,7 @@ public class SnapshotContentBehind : NStatefulComponent
     INotifier Notifier { get; set; } = default!;
 
     [Inject]
-    ISnapshotService SnapshotState { get; set; } = default!;
+    ISnapshotService SnapshotService { get; set; } = default!;
 
     [Inject]
     BlazorSocketService BlazorSocketService { get; set; } = default!;
@@ -27,7 +27,6 @@ public class SnapshotContentBehind : NStatefulComponent
     [Inject]
     NavigationManager Navigator { get; set; } = default!;
 
-    protected ISnapshotService SnapshotService => SnapshotState;
     protected IReadOnlyList<Participation> Participations => SnapshotService.Participations;
     protected IReadOnlyList<Snapshot> Snapshots => SnapshotService.Snapshots;
     protected IReadOnlyList<NDropdownButtonDescriptor> PublishDescriptors =>
@@ -35,6 +34,7 @@ public class SnapshotContentBehind : NStatefulComponent
             new(Arrive_string, () => SendHandler(SnapshotType.Arrive)),
             new(Presentation_string, () => SendHandler(SnapshotType.Present)),
         ];
+    protected int UnsavedCount => SnapshotService.UnsavedCount;
     protected int CapturedSnapshotsCount => Snapshots.Count(x => x.Timestamp != null);
 
     protected override async Task OnInitializedAsync()
@@ -62,12 +62,12 @@ public class SnapshotContentBehind : NStatefulComponent
     {
         try
         {
-            if (!await SnapshotService.Publish(snapshotType))
+            var outcomes = await SnapshotService.Publish(snapshotType);
+            if (outcomes.Count > 0)
             {
-                return;
+                // The reasons show beside the times, which stay on the page.
+                Notifier.ShowOutcome(outcomes, GetSnapshotTypeText(snapshotType), x => $"#{x.Number}");
             }
-
-            Notifier.Success(string.Format(Snapshots_sent_as__string, GetSnapshotTypeText(snapshotType)));
         }
         catch (Exception ex)
         {

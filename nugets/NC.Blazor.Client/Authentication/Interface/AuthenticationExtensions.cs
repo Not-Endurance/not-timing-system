@@ -9,7 +9,7 @@ using NC.Application.RPC;
 using NC.Blazor.Client.Authentication.Passkeys;
 using NC.Blazor.Client.Authentication.Services;
 using NC.Blazor.Client.Authentication.Stored;
-using NC.BLazor.Client.Browser;
+using NC.Blazor.Client.Browser;
 
 namespace NC.Blazor.Client.Authentication.Interface;
 

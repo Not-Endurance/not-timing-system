@@ -75,6 +75,11 @@ internal sealed class NoTimingApiDriver : IDisposable
         return Send(HttpMethod.Post, "api/event", EventInformationModel.From(eventInformation));
     }
 
+    public Task ResetEvent(int eventId)
+    {
+        return Send(HttpMethod.Delete, $"api/event/{eventId}/reset");
+    }
+
     public Task Create(Participation participation)
     {
         return Send(HttpMethod.Post, "api/participations", ParticipationModel.MapFrom(participation));

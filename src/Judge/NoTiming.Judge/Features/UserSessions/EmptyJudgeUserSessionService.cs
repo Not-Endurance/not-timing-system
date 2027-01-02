@@ -1,19 +1,17 @@
 using NC.Injection;
-using NoTiming.Application.Contracts.Watcher;
 using NoTiming.Application.Contracts.Watcher.Models;
 using NoTiming.Application.UserSession;
-using NoTiming.Domain.Watcher;
 
 namespace NoTiming.Judge.Features.UserSessions;
 
 internal class EmptyJudgeUserSessionService : IUiUserSession, IScoped
 {
-    public Task AppendSnapshot(SnapshotGroup snapshot)
+    public Task Watch(int participationId)
     {
         return Task.CompletedTask;
     }
 
-    public Task ReplaceSnapshotSelections(IReadOnlyCollection<Snapshot> snapshots)
+    public Task Unwatch(int participationId)
     {
         return Task.CompletedTask;
     }

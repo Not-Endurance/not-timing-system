@@ -3,15 +3,34 @@
 @using NoTiming.Domain.Core.Aggregates.Participations
 @using NC.Blazor.Components.Input
 @using NC.Blazor.Components.Layout
+@using NoTiming.Ui.Blazor.Features.Core.Dashboard.Components
 
-@attribute [Route(PERFORMANCE_PAGE)]
-@inherits PerformanceContentBehind
+@attribute [Route(DASHBOARD_PAGE)]
+@attribute [Route(FORMER_DASHBOARD_PAGE)]
+@inherits DashboardContentBehind
 
-<NContent Title="@Performance_string" IsEmpty="!Participations.Any()">
+<NContent Title="@Dashboard_string" IsEmpty="!Participations.Any()">
     <Main>
         <MudStack AlignItems="AlignItems.Stretch">
+            @if (Watched.Count > 0)
+            {
+                <Watchlist Participations="@Watched" OnStopWatchingSafe="ToggleWatch" />
+            }
+
             @if (Selected != null)
             {
+                @if (CanWatch)
+                {
+                    <MudButton Variant="Variant.Text"
+                               Color="Color.Primary"
+                               Size="Size.Small"
+                               StartIcon="@(IsSelectedWatched ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                               OnClick="() => ToggleWatch(Selected.Id)"
+                               Style="align-self: flex-end;">
+                        @(IsSelectedWatched ? Stop_watching_string : Watch_string)
+                    </MudButton>
+                }
+
                 <ParticipationTable Class="mb-10" Phases="@Selected.Phases" Number="@Selected.Combination.Number" Restrictions="@Selected.Combination.Restrictions" ParticipationId="@Selected.Id" RenderVetData VetDataEditable="@CanRecordVetGate" />
             }
         
@@ -19,7 +38,7 @@
                            @bind-Value="Selected"
                            SearchSafe="Search"
                            TextUpdateSuppression="false"
-                           Class="performance-autocomplete" />
+                           Class="dashboard-autocomplete" />
 
             <ParticipationChips Participations="@Participations"
                                 RecentlyChanged="@Recent"
@@ -29,11 +48,11 @@
 </NContent>
 
 <style>
-    .performance-autocomplete .mud-select-input {
+    .dashboard-autocomplete .mud-select-input {
         margin-top: 0 !important;
     }
 
-    .performance-autocomplete input {
+    .dashboard-autocomplete input {
         font-size: 1.25rem !important;
     }
 </style>

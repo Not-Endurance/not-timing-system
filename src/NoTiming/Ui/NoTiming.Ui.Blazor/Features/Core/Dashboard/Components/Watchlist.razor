@@ -1,0 +1,92 @@
+@using MudBlazor
+@using NC.Blazor.Components
+@using NoTiming.Blazor.Components.Results
+
+@inherits WatchlistBehind
+
+<section class="watched-participations">
+    <NHeadline2 Content="@Watched_string" />
+
+    @foreach (var participation in Participations)
+    {
+        var combination = participation.Combination;
+        var englishNames = participation.Competition.EnglishNames;
+        var isOpen = IsOpen(participation.Id);
+
+        <div @key="participation.Id">
+            <ParticipationRowComponent Participation="participation" ShowTable="isOpen" RenderVetData>
+                <Header>
+                    <button type="button"
+                            class="watched-participation-toggle mud-typography mud-typography-button results-row-identity-item"
+                            title="@Click_for_details_string"
+                            aria-expanded="@(isOpen ? "true" : "false")"
+                            @onclick="() => ToggleOpen(participation.Id)">
+                        <MudIcon Icon="@(isOpen ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                 Size="Size.Small" />
+                        #@combination.Number
+                    </button>
+
+                    <MudText Typo="Typo.button" Class="results-row-identity-item">
+                        @combination.Athlete.GetDisplayName(englishNames)
+                    </MudText>
+
+                    <MudText Typo="Typo.button" Class="results-row-identity-item">
+                        @combination.Horse.GetDisplayName(englishNames)
+                    </MudText>
+
+                    <MudText Typo="Typo.button" Class="results-row-identity-item">
+                        @combination.Distance @km_string
+                    </MudText>
+
+                    <MudTooltip Text="@Stop_watching_string">
+                        <MudIconButton Icon="@Icons.Material.Filled.VisibilityOff"
+                                       Size="Size.Small"
+                                       aria-label="@($"{Stop_watching_string} #{combination.Number}")"
+                                       OnClick="() => OnStopWatchingSafe.InvokeAsync(participation.Id)" />
+                    </MudTooltip>
+                </Header>
+            </ParticipationRowComponent>
+        </div>
+    }
+</section>
+
+<style>
+    /* Every part of the row matters here, so it takes another line instead of being cut. */
+    .watched-participations .results-row-identity {
+        flex-wrap: wrap;
+        align-items: center !important;
+        row-gap: 0;
+    }
+
+    .watched-participations .results-row-identity-item {
+        white-space: normal;
+        text-align: start;
+    }
+
+    /* On a narrow screen the totals stay in view above the open table, on as few lines as they fit. */
+    .watched-participations .results-row-body {
+        flex-direction: column-reverse !important;
+        align-items: safe center !important;
+    }
+
+    .watched-participations .results-row-side-summary {
+        width: 100%;
+        flex-flow: row wrap !important;
+        justify-content: flex-start !important;
+        gap: 0 12px !important;
+    }
+
+    .watched-participations .results-row-side-summary br {
+        display: none;
+    }
+
+    .watched-participation-toggle {
+        display: inline-flex;
+        align-items: center;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--mud-palette-primary);
+        cursor: pointer;
+    }
+</style>

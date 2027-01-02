@@ -42,19 +42,19 @@ public class ApiClient
         return Send(HttpMethod.Delete, endpoint, null, CancellationToken.None);
     }
 
-    public Task<NHttpResponse> Delete(string endpoint, object payload)
+    public Task<NHttpResponse> Delete(string endpoint, object payload, CancellationToken cancellationToken = default)
     {
-        return Send(HttpMethod.Delete, endpoint, payload.ToJson(), CancellationToken.None);
+        return Send(HttpMethod.Delete, endpoint, payload.ToJson(), cancellationToken);
     }
 
-    public Task<NHttpResponse> Post(string endpoint, object? payload)
+    public Task<NHttpResponse> Post(string endpoint, object? payload, CancellationToken cancellationToken = default)
     {
-        return Send(HttpMethod.Post, endpoint, payload?.ToJson(), CancellationToken.None);
+        return Send(HttpMethod.Post, endpoint, payload?.ToJson(), cancellationToken);
     }
 
-    public Task<NHttpResponse> Patch(string endpoint, object? payload)
+    public Task<NHttpResponse> Patch(string endpoint, object? payload, CancellationToken cancellationToken = default)
     {
-        return Send(HttpMethod.Patch, endpoint, payload?.ToJson(), CancellationToken.None);
+        return Send(HttpMethod.Patch, endpoint, payload?.ToJson(), cancellationToken);
     }
 
     public Task<NHttpResponse> PostContent(

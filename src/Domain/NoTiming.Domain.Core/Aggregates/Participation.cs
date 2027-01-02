@@ -64,6 +64,17 @@ public class Participation : Aggregate, IEventScoped
         return Combine(Combination.GetDisplayName(Competition.EnglishNames), Phases, Eliminated);
     }
 
+    /// <summary>
+    /// Whether a phase already has this very time, so sending it again changes nothing. Times are kept to the second.
+    /// </summary>
+    public bool HasRecorded(Snapshot snapshot)
+    {
+        var time = snapshot.Timestamp.ToString();
+        return snapshot.Type == SnapshotType.Present
+            ? Phases.Any(x => x.PresentTime?.ToString() == time || x.RepresentTime?.ToString() == time)
+            : Phases.Any(x => x.ArriveTime?.ToString() == time);
+    }
+
     //TODO rename to smthing better (including ISnapshotProcessor, IManualProcessor and other mentions..)
     public SnapshotResult Process(Snapshot snapshot)
     {

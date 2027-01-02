@@ -273,7 +273,6 @@ namespace NoTiming.Shared.Localization
         public static string Login_page_string => LocalizeString(nameof(Login_page_string));
         public static string Snapshot_string => LocalizeString(nameof(Snapshot_string));
         public static string Snapshot_page_string => LocalizeString(nameof(Snapshot_page_string));
-        public static string Performance_string => LocalizeString(nameof(Performance_string));
         public static string Resend_string => LocalizeString(nameof(Resend_string));
         public static string Vetin_string => LocalizeString(nameof(Vetin_string));
         public static string Participant_string => LocalizeString(nameof(Participant_string));
@@ -330,6 +329,26 @@ namespace NoTiming.Shared.Localization
         public static string No_roles_assigned_string => LocalizeString(nameof(No_roles_assigned_string));
         public static string An_error_occurred_while_sending_snapshots_Please_try_again_string =>
             LocalizeString(nameof(An_error_occurred_while_sending_snapshots_Please_try_again_string));
+        public static string This_device_could_not_keep_a_copy_Do_not_close_the_page_until_it_is_saved_string =>
+            LocalizeString(nameof(This_device_could_not_keep_a_copy_Do_not_close_the_page_until_it_is_saved_string));
+        public static string The_server_refused_to_save__It_is_kept_on_this_device_string =>
+            LocalizeString(nameof(The_server_refused_to_save__It_is_kept_on_this_device_string));
+        public static string Number__was_captured_twice_at__and__The_earlier_time_is_kept_string =>
+            LocalizeString(nameof(Number__was_captured_twice_at__and__The_earlier_time_is_kept_string));
+        public static string Times_not_saved_yet__string => LocalizeString(nameof(Times_not_saved_yet__string));
+        public static string __is_already_recorded_at__string =>
+            LocalizeString(nameof(__is_already_recorded_at__string));
+        public static string The_participation_is_already_complete_string =>
+            LocalizeString(nameof(The_participation_is_already_complete_string));
+        public static string This_time_belongs_to_another_finish_line_string =>
+            LocalizeString(nameof(This_time_belongs_to_another_finish_line_string));
+        public static string No_participation_has_this_number_string =>
+            LocalizeString(nameof(No_participation_has_this_number_string));
+        public static string __recorded_Not_recorded___string =>
+            LocalizeString(nameof(__recorded_Not_recorded___string));
+        public static string Watch_string => LocalizeString(nameof(Watch_string));
+        public static string Stop_watching_string => LocalizeString(nameof(Stop_watching_string));
+        public static string Watched_string => LocalizeString(nameof(Watched_string));
         public static string Snapshots_sent_as__string => LocalizeString(nameof(Snapshots_sent_as__string));
         public static string Please_select_the_combination_string =>
             LocalizeString(nameof(Please_select_the_combination_string));

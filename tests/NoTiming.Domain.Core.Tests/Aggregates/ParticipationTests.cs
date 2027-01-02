@@ -90,6 +90,28 @@ public sealed class ParticipationTests
         Assert.DoesNotContain(participation.DequeueDomainEvents(), x => x is ParticipationArrived);
     }
 
+    [Theory]
+    [InlineData(SnapshotType.Arrive, 60, true)]
+    [InlineData(SnapshotType.Arrive, 70, false)]
+    [InlineData(SnapshotType.Present, 70, true)]
+    [InlineData(SnapshotType.Present, 60, false)]
+    [InlineData(SnapshotType.Present, 80, false)]
+    public void HasRecorded_WhenAPhaseHasAnArrivalAndAPresentation_ShouldCompareOnlyTheSameKind(
+        SnapshotType type,
+        int minutes,
+        bool expected
+    )
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var phase = CreatePhase(start, start.AddMinutes(60), start.AddMinutes(70), id: 1);
+        var participation = CreateParticipation(start, phase, CreatePhase(start.AddMinutes(110), id: 2));
+        var snapshot = new Snapshot(1, type, SnapshotMethod.Manual, new Timestamp(start.AddMinutes(minutes)));
+
+        var hasRecorded = participation.HasRecorded(snapshot);
+
+        Assert.Equal(expected, hasRecorded);
+    }
+
     [Fact]
     public void RecordVetGate_WhenPhaseHasNoExam_ShouldSetItOnThatPhaseOnly()
     {

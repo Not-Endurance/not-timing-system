@@ -224,10 +224,9 @@ internal sealed class DashboardFeature
                 snapshots.UpdateTimestamp(snapshot, new Timestamp(timestamp(entry)));
             }
 
-            Assert.True(
-                await snapshots.Publish(snapshotType),
-                $"Ui did not publish a {snapshotType} snapshot group for #{string.Join(", #", group.Select(x => x.Number))}."
-            );
+            var outcomes = await snapshots.Publish(snapshotType);
+            Assert.Equal(group.Count, outcomes.Count);
+            Assert.DoesNotContain(outcomes, x => x.IsRefused);
 
             var published = snapshots.History.Skip(historyCount).Single();
             Assert.Equal(snapshotType, published.Type);

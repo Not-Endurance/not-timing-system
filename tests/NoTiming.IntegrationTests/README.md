@@ -26,8 +26,8 @@ Requirements:
 - Verifies one Ui resolves official access while the other resolves participant/default access.
 - Reads the persisted participation and snapshot results back through the NoTiming REST API.
 - Verifies NoTiming's CORS preflight allows the PATCH and DELETE methods used by the Ui.
+- Verifies captured times survive a lost connection, a reloaded page and changes from the person's other devices.
 
 ## Next Expansion
 
-- Add snapshot submission and pending-snapshot flush scenarios.
 - Add a thin Playwright smoke suite for browser-only behavior.

@@ -23,6 +23,12 @@ public class SnapshotModel
     public bool EnglishNames { get; set; }
     public string? Timestamp { get; set; }
 
+    /// <summary>
+    /// The changes that made this what it is, so that one which is sent again because its answer was lost gets the same
+    /// answer and changes nothing. Empty outside a stored selection.
+    /// </summary>
+    public AppliedSnapshotChangeModel[] AppliedChanges { get; set; } = [];
+
     public Snapshot MapToDomain()
     {
         var timestamp = string.IsNullOrWhiteSpace(Timestamp) ? null : new Timestamp(Timestamp);
@@ -38,6 +44,7 @@ public class SnapshotModel
             NameEnglish = NameEnglish,
             EnglishNames = EnglishNames,
             Timestamp = Timestamp,
+            AppliedChanges = [.. AppliedChanges],
         };
     }
 }

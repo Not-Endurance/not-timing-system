@@ -15,7 +15,7 @@ public static class UiAccessPolicy
         {
             UiAccessLevel.Official => Routes.SNAPSHOT_PAGE,
             UiAccessLevel.VeterinaryWriter => Routes.VET_GATE_PAGE,
-            _ => Routes.PERFORMANCE_PAGE,
+            _ => Routes.DASHBOARD_PAGE,
         };
     }
 
@@ -26,6 +26,6 @@ public static class UiAccessPolicy
 
     public static string ResolveSnapshotFallbackRoute()
     {
-        return Routes.PERFORMANCE_PAGE;
+        return Routes.DASHBOARD_PAGE;
     }
 }
